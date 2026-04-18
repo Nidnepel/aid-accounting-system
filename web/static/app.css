@@ -93,3 +93,22 @@ body {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-weight: 600;
 }
+
+.workspace-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.nav-card {
+  display: block;
+  padding: 18px 20px;
+  border: 1px solid rgba(73, 45, 16, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.92);
+  color: #1f2933;
+  text-decoration: none;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 700;
+  box-shadow: 0 14px 30px rgba(73, 45, 16, 0.07);
+}

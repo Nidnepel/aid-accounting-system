@@ -10,6 +10,8 @@ import (
 	"github.com/alexedwards/scs/v2"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
+	centralnav "github.com/Nidnepel/aid-accounting-system/internal/web/central"
+	regionalnav "github.com/Nidnepel/aid-accounting-system/internal/web/regional"
 	webassets "github.com/Nidnepel/aid-accounting-system/web"
 )
 
@@ -51,8 +53,8 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	mux.HandleFunc("GET /login", loginPageHandler(renderer, deps.SessionManager))
 	mux.HandleFunc("POST /login", loginSubmitHandler(renderer, deps.Authenticator, deps.SessionManager))
 	mux.Handle("POST /logout", protectedHandler(deps.SessionManager, logoutHandler(deps.SessionManager)))
-	mux.Handle("/central/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Central workspace", "Central route family is mounted and ready for protected pages.")))
-	mux.Handle("/regional/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Regional workspace", "Regional route family is mounted and ready for protected pages.")))
+	mux.Handle("/central/", protectedHandler(deps.SessionManager, workspaceSection(renderer, centralWorkspacePageData())))
+	mux.Handle("/regional/", protectedHandler(deps.SessionManager, workspaceSection(renderer, regionalWorkspacePageData())))
 	mux.Handle("/photos/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Protected photos", "Authorized photo access will be attached in the shipment slice.")))
 
 	return deps.SessionManager.LoadAndSave(mux), nil
@@ -71,6 +73,14 @@ func placeholderSection(renderer *Renderer, heading, message string) http.Handle
 		Title:   heading,
 		Heading: heading,
 		Message: message,
+	})
+}
+
+func workspaceSection(renderer *Renderer, data WorkspacePageData) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := renderer.Render(w, http.StatusOK, "workspace", data); err != nil {
+			http.Error(w, "template rendering failed", http.StatusInternalServerError)
+		}
 	})
 }
 
@@ -155,4 +165,34 @@ func workspacePath(user access.SessionUser) string {
 	}
 
 	return "/regional/"
+}
+
+func centralWorkspacePageData() WorkspacePageData {
+	page := centralnav.LandingPageData()
+	nav := make([]WorkspaceNavItem, 0, len(page.Nav))
+	for _, item := range page.Nav {
+		nav = append(nav, WorkspaceNavItem{Label: item.Label, Href: item.Href})
+	}
+
+	return WorkspacePageData{
+		Title:   page.Title,
+		Heading: page.Heading,
+		Intro:   page.Intro,
+		Nav:     nav,
+	}
+}
+
+func regionalWorkspacePageData() WorkspacePageData {
+	page := regionalnav.LandingPageData()
+	nav := make([]WorkspaceNavItem, 0, len(page.Nav))
+	for _, item := range page.Nav {
+		nav = append(nav, WorkspaceNavItem{Label: item.Label, Href: item.Href})
+	}
+
+	return WorkspacePageData{
+		Title:   page.Title,
+		Heading: page.Heading,
+		Intro:   page.Intro,
+		Nav:     nav,
+	}
 }

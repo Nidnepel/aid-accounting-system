@@ -23,6 +23,20 @@ type LoginPageData struct {
 	Error   string
 }
 
+// WorkspaceNavItem is a role-aware navigation link in a workspace shell.
+type WorkspaceNavItem struct {
+	Label string
+	Href  string
+}
+
+// WorkspacePageData is the shared view model for role-specific landing screens.
+type WorkspacePageData struct {
+	Title   string
+	Heading string
+	Intro   string
+	Nav     []WorkspaceNavItem
+}
+
 // Renderer renders shared HTML templates for the server-rendered UI shell.
 type Renderer struct {
 	templates *template.Template
