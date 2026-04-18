@@ -46,3 +46,17 @@ overview article is captured in
 [docs/consolidated-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/consolidated-baseline.md).
 Use it as the starting point for the next `requirements + SDD + architecture`
 chat.
+
+## Implementation Status
+
+Current implemented Batch 1 scope on the active implementation branch:
+
+- `S0`: login/logout, session-backed role boundaries, central/regional landing shells
+- `S1`: central intake registration, movement-ledger write path, derived central stock page, intake confirmation flow
+
+Current verification evidence:
+
+- `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`
+- `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
+- `go test ./tests/smoke`
+- `go test ./...`

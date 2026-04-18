@@ -51,6 +51,12 @@ evidence expectations.
   - smoke scenario for intake -> stock refresh
 - Main risk:
   - stock truth drifting away from the movement ledger
+- Implemented evidence:
+  - `internal/logistics/intake_service_test.go` covers intake success, input validation, and movement-entry creation from intake registration
+  - `internal/inventory/stock_service_test.go` covers derived central stock reads from ledger rows and headquarters validation
+  - `tests/smoke/s1_central_intake_test.go` covers login -> intake confirmation -> stock refresh in the central route family
+  - `tests/smoke/s1-central-intake.md` records the manual smoke path and expected outcome
+  - fresh verification command set: `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`, `go test ./tests/smoke`, and `go test ./...`
 
 ### S2
 
@@ -113,10 +119,11 @@ Minimum Batch 1 evidence package:
 - updated acceptance checklist
 - updated handoff docs
 
-Current status after `T013`:
+Current status after `T019`:
 
 - S0 evidence is complete and recorded in repo tests plus `tests/smoke/`
-- Batch 1 still carries one open top-level risk area until `S1`: ledger-based stock truth
+- S1 evidence is complete and records the first verified stock-affecting slice
+- Batch 1 foundation is now verified for both access boundaries and ledger-based stock truth
 
 ## Evidence Recording
 

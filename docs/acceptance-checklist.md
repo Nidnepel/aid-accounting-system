@@ -29,12 +29,20 @@ Evidence:
 
 ### S1 - Central intake and central stock
 
-- [ ] Central admin can register intake by category and quantity
-- [ ] Intake creates movement-ledger entries
-- [ ] Central stock is derived correctly after intake
-- [ ] Central admin sees only central stock
-- [ ] Confirmation and validation behavior is present for intake flow
-- [ ] Verification evidence is recorded in tests and smoke scenario notes
+- [x] Central admin can register intake by category and quantity
+- [x] Intake creates movement-ledger entries
+- [x] Central stock is derived correctly after intake
+- [x] Central admin sees only central stock
+- [x] Confirmation and validation behavior is present for intake flow
+- [x] Verification evidence is recorded in tests and smoke scenario notes
+
+Evidence:
+
+- `internal/logistics/intake_service_test.go`
+- `internal/inventory/stock_service_test.go`
+- `tests/smoke/s1-central-intake.md`
+- `tests/smoke/s1_central_intake_test.go`
+- fresh verification commands: `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`, `go test ./tests/smoke`, and `go test ./...`
 
 ## Later Slice Acceptance Targets
 
