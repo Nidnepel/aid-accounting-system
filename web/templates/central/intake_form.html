@@ -1,0 +1,28 @@
+{{ define "central_intake_form" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    <form class="auth-form" method="post" action="/central/intake">
+      <label>
+        <span>Category</span>
+        <select name="category_id" required>
+          <option value="">Select category</option>
+          {{ range .Categories }}
+            <option value="{{ .ID }}"{{ if eq $.SelectedCategoryID .ID }} selected{{ end }}>
+              {{ .Name }} ({{ .UnitOfMeasure }})
+            </option>
+          {{ end }}
+        </select>
+      </label>
+      <label>
+        <span>Quantity</span>
+        <input type="number" min="1" name="quantity" value="{{ .Quantity }}" required>
+      </label>
+      <button type="submit">Continue to confirmation</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

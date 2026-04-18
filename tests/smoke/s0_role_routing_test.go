@@ -10,11 +10,36 @@ import (
 	"testing"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
+	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
+	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
 
 type stubAuthenticator struct {
 	users map[string]access.SessionUser
+}
+
+type stubCentralStockService struct{}
+
+func (stubCentralStockService) CentralStock(_ context.Context, _ int64) ([]inventory.CentralStockRow, error) {
+	return []inventory.CentralStockRow{
+		{CategoryID: 10, CategoryName: "Rice", UnitOfMeasure: "kg", Quantity: 25},
+	}, nil
+}
+
+type stubIntakeService struct{}
+
+func (stubIntakeService) RegisterIntake(_ context.Context, _ logistics.RegisterIntakeCommand) (logistics.RegisterIntakeResult, error) {
+	return logistics.RegisterIntakeResult{IntakeID: 101}, nil
+}
+
+type stubCategoryCatalog struct{}
+
+func (stubCategoryCatalog) ListCategories(_ context.Context) ([]reference.Category, error) {
+	return []reference.Category{
+		{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
+	}, nil
 }
 
 func (s stubAuthenticator) Authenticate(_ context.Context, login, password string) (access.SessionUser, error) {
@@ -103,7 +128,10 @@ func mustNewSmokeHandler(t *testing.T) http.Handler {
 				},
 			},
 		},
-		SessionManager: access.NewSessionManager(),
+		SessionManager:  access.NewSessionManager(),
+		CentralStock:    stubCentralStockService{},
+		IntakeService:   stubIntakeService{},
+		CategoryCatalog: stubCategoryCatalog{},
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

@@ -1,0 +1,19 @@
+{{ define "central_intake_confirm" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>Confirm this intake before it affects central stock.</p>
+    <dl class="confirm-list">
+      <dt>Category</dt>
+      <dd>{{ .Category }}</dd>
+      <dt>Quantity</dt>
+      <dd>{{ .Quantity }} {{ .UnitOfMeasure }}</dd>
+    </dl>
+    <form class="auth-form" method="post" action="/central/intake">
+      <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+      <input type="hidden" name="quantity" value="{{ .Quantity }}">
+      <input type="hidden" name="confirm" value="yes">
+      <button type="submit">Confirm intake</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

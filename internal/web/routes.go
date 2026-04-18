@@ -10,6 +10,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
+	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 	centralnav "github.com/Nidnepel/aid-accounting-system/internal/web/central"
 	regionalnav "github.com/Nidnepel/aid-accounting-system/internal/web/regional"
 	webassets "github.com/Nidnepel/aid-accounting-system/web"
@@ -21,9 +22,12 @@ type Authenticator interface {
 
 // HandlerDependencies carries the injected web-layer collaborators for S0.
 type HandlerDependencies struct {
-	Logger         *slog.Logger
-	Authenticator  Authenticator
-	SessionManager *scs.SessionManager
+	Logger          *slog.Logger
+	Authenticator   Authenticator
+	SessionManager  *scs.SessionManager
+	CentralStock    centralnav.StockService
+	IntakeService   centralnav.IntakeService
+	CategoryCatalog reference.CategoryRepository
 }
 
 // NewHandler builds the application HTTP handler for S0 login and route boundaries.
@@ -36,6 +40,15 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	}
 	if deps.SessionManager == nil {
 		return nil, errors.New("session manager is required")
+	}
+	if deps.CentralStock == nil {
+		return nil, errors.New("central stock service is required")
+	}
+	if deps.IntakeService == nil {
+		return nil, errors.New("intake service is required")
+	}
+	if deps.CategoryCatalog == nil {
+		return nil, errors.New("category catalog is required")
 	}
 
 	renderer, err := NewRenderer()
@@ -50,6 +63,19 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	mux := http.NewServeMux()
 	RegisterOperationalRoutes(mux)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServerFS(staticFS)))
+	centralHandlers, err := centralnav.NewHandlers(centralnav.Dependencies{
+		Renderer:        renderer,
+		SessionManager:  deps.SessionManager,
+		StockService:    deps.CentralStock,
+		IntakeService:   deps.IntakeService,
+		CategoryCatalog: deps.CategoryCatalog,
+	})
+	if err != nil {
+		return nil, err
+	}
+	centralHandlers.Register(mux, func(handler http.Handler) http.Handler {
+		return protectedHandler(deps.SessionManager, handler)
+	})
 	mux.HandleFunc("GET /login", loginPageHandler(renderer, deps.SessionManager))
 	mux.HandleFunc("POST /login", loginSubmitHandler(renderer, deps.Authenticator, deps.SessionManager))
 	mux.Handle("POST /logout", protectedHandler(deps.SessionManager, logoutHandler(deps.SessionManager)))

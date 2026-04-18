@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
+	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
+	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
 
@@ -58,6 +61,15 @@ func NewApplication(cfg Config) (*Application, error) {
 		Logger:         logger,
 		Authenticator:  access.NewService(access.NewRepository(db)),
 		SessionManager: access.NewSessionManager(),
+		CentralStock:   inventory.NewService(inventory.NewSQLLedgerRepository(db)),
+		IntakeService: logistics.NewServiceWithTransactor(
+			logistics.NewSQLIntakeRepository(db),
+			logistics.NewSQLCategoryRepository(db),
+			logistics.NewSQLMovementRepository(db),
+			time.Now,
+			logistics.NewSQLTransactor(db),
+		),
+		CategoryCatalog: reference.NewSQLCategoryRepository(db),
 	})
 	if err != nil {
 		_ = db.Close()

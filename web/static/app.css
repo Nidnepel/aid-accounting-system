@@ -75,6 +75,14 @@ body {
   font: inherit;
 }
 
+.auth-form select {
+  padding: 12px 14px;
+  border: 1px solid rgba(73, 45, 16, 0.2);
+  border-radius: 12px;
+  background: #fffdfa;
+  font: inherit;
+}
+
 .auth-form button {
   width: fit-content;
   padding: 12px 18px;
@@ -90,6 +98,13 @@ body {
 .error-message {
   margin-top: 0;
   color: #9f1239;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 600;
+}
+
+.success-message {
+  margin-top: 0;
+  color: #166534;
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-weight: 600;
 }
@@ -111,4 +126,32 @@ body {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-weight: 700;
   box-shadow: 0 14px 30px rgba(73, 45, 16, 0.07);
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stock-table th,
+.stock-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(73, 45, 16, 0.12);
+  text-align: left;
+}
+
+.confirm-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0 0 24px;
+}
+
+.confirm-list dt {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 700;
+}
+
+.confirm-list dd {
+  margin: 0;
 }

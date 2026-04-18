@@ -1,0 +1,35 @@
+{{ define "central_stock" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    <p><a class="nav-card" href="/central/intake">Register intake</a></p>
+  </section>
+  <section class="panel">
+    {{ if .HasRows }}
+      <table class="stock-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Unit</th>
+            <th>Quantity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .Rows }}
+            <tr>
+              <td>{{ .CategoryName }}</td>
+              <td>{{ .UnitOfMeasure }}</td>
+              <td>{{ .Quantity }}</td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    {{ else }}
+      <p>No central stock has been recorded yet.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}
