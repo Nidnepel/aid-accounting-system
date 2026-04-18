@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
 
 // Application is the single approved startup path for the MVP server.
@@ -39,6 +41,7 @@ func NewApplication(cfg Config) (*Application, error) {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	mux := newServeMux()
+	web.RegisterOperationalRoutes(mux)
 	startupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -63,7 +66,7 @@ func NewApplication(cfg Config) (*Application, error) {
 
 	app.server = &http.Server{
 		Addr:              ":" + cfg.AppPort,
-		Handler:           mux,
+		Handler:           withRequestLogging(logger, withRequestID(mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
