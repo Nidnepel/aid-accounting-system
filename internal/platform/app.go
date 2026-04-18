@@ -42,6 +42,9 @@ func NewApplication(cfg Config) (*Application, error) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	mux := newServeMux()
 	web.RegisterOperationalRoutes(mux)
+	if err := web.RegisterShellRoutes(mux, logger); err != nil {
+		return nil, fmt.Errorf("register shell routes: %w", err)
+	}
 	startupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
