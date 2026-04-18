@@ -1,0 +1,97 @@
+# Aid Accounting System MVP Requirements
+
+## Purpose
+
+This document is the repo-friendly requirements snapshot for the approved MVP.
+It summarizes the agreed product scope from the baseline, the approved feature
+spec, and clarification outcomes. The detailed Spec Kit source remains
+[`specs/001-aid-logistics-mvp/spec.md`](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md).
+
+**Source of truth status**: approved requirements summary  
+**Primary detailed source**: `specs/001-aid-logistics-mvp/spec.md`
+
+## Scope Summary
+
+The MVP covers humanitarian-aid logistics between the central headquarters and
+regional headquarters:
+
+- intake to the central headquarters
+- stock tracking per headquarters
+- shipment creation from center to region
+- shipment reception in region with discrepancy recording
+- regional distribution
+- low-stock alerting
+- replenishment request messaging through VK
+
+## Actors
+
+- **Central admin**: manages central intake, central stock, shipments, category
+  and headquarters reference data, and receives discrepancy/replenishment
+  notifications.
+- **Regional admin**: is bound to exactly one regional headquarters and manages
+  shipment reception, discrepancy capture, regional distribution, replenishment
+  requests, and threshold configuration for the administered headquarters.
+
+## Core User Flows
+
+1. Central admin registers aid intake to the central headquarters.
+2. Central admin creates a shipment from central stock to a regional
+   headquarters and may attach zero or more shipment photos.
+3. Regional admin receives the shipment in one final action, either confirming
+   or recording discrepancy.
+4. Regional admin records distribution from regional stock.
+5. Admin configures low-stock thresholds for the administered headquarters.
+6. System notifies the responsible headquarters admin through VK on low stock.
+7. Regional admin sends a replenishment request through the interface; the
+   request is delivered to the central admin through VK without becoming a
+   stored inventory entity.
+
+## Business Rules
+
+- Inventory is tracked separately for each headquarters.
+- Unit of measure is defined at the category level.
+- Low-stock threshold is defined per category within a specific headquarters.
+- Shipment reception updates regional stock by actual received quantity.
+- Missing quantity during discrepancy does not return to any stock balance and
+  remains only as discrepancy outcome.
+- Replenishment requests are transient and are not stored as database entities.
+- Donor and recipient data are excluded from MVP.
+- Expiration dates are fully excluded from MVP.
+- Shipment photos are optional and are only supported for shipments.
+- History-preserving behavior is preferred; edit/delete based correction is not
+  part of MVP.
+
+## Interface-Level Requirements
+
+- Central admin sees central-headquarters stock only.
+- Regional admin sees and acts only within the assigned headquarters.
+- Inventory-affecting actions require explicit confirmation before finalization.
+- Shipment photos are not shown by default and are opened only on explicit
+  request, such as discrepancy investigation.
+- Replenishment request failure in VK must be visible to the user and must not
+  be treated as success.
+
+## Non-Functional Requirements
+
+- The MVP must favor delivery simplicity and reliability over architectural
+  flexibility.
+- Core logistics flows must be testable as small vertical slices.
+- The system must preserve a traceable movement history from central intake to
+  regional distribution.
+- Desktop-first operation is the target; mobile optimization is deferred.
+
+## Edge Cases
+
+- Shipment cannot be created from insufficient central stock.
+- Regional admin cannot receive a shipment outside the assigned headquarters.
+- Distribution cannot reduce regional stock below valid levels.
+- Low-stock alert triggers when stock reaches or falls below the configured
+  threshold.
+- Replenishment request is not considered sent if VK is unavailable.
+
+## Artifact Traceability
+
+- **Baseline source**: [docs/consolidated-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/consolidated-baseline.md)
+- **Detailed approved spec**: [specs/001-aid-logistics-mvp/spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md)
+- **Architecture source**: [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
+- **Delivery source**: [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)

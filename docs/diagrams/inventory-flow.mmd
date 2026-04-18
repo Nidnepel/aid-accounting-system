@@ -1,0 +1,11 @@
+flowchart LR
+    INTAKE["Central Intake"] --> LEDGER["Movement Ledger"]
+    SHIPMENT["Shipment Created"] --> LEDGER
+    RECEPTION["Regional Reception"] --> LEDGER
+    DISTRIBUTION["Distribution"] --> LEDGER
+    LEDGER --> CENTRAL["Central Stock View"]
+    LEDGER --> REGIONAL["Regional Stock View"]
+    REGIONAL --> ALERT["Low-Stock Detection"]
+    ALERT --> VK["VK Alert"]
+    REGIONAL --> REPLENISH["Replenishment Request"]
+    REPLENISH --> VK

@@ -1,0 +1,13 @@
+flowchart LR
+    CA["Central Admin"]
+    RA["Regional Admin"]
+    APP["Aid Accounting System MVP"]
+    VK["VK"]
+    DB["PostgreSQL"]
+    FS["Protected Photo Storage"]
+
+    CA --> APP
+    RA --> APP
+    APP --> DB
+    APP --> FS
+    APP --> VK

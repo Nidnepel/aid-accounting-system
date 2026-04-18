@@ -1,0 +1,285 @@
+# Implementation Plan: Aid Logistics MVP
+
+**Branch**: `001-aid-logistics-mvp` | **Date**: 2026-04-18 | **Spec**: [spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md)
+**Input**: Feature specification from `/specs/001-aid-logistics-mvp/spec.md`
+
+## Summary
+
+Deliver the approved logistics MVP in the smallest possible end-to-end slices on
+top of the chosen architecture: Go modular monolith, server-rendered desktop-
+first web UI, one-server deployment, PostgreSQL for operational data, and
+protected local file storage for shipment photos.
+
+## Technical Context
+
+**Language/Version**: Go for backend and server-rendered web delivery  
+**Primary Dependencies**: server-rendered web UI, PostgreSQL, VK integration,
+protected local file storage  
+**Storage**: PostgreSQL for operational data, protected local file storage for
+shipment photos  
+**Testing**: backend business rules verified test-first; integration checks for
+VK and photo access; slice-level smoke checks  
+**Target Platform**: one server hosting one Go application  
+**Project Type**: internal admin web application  
+**Performance Goals**: support day-to-day admin operations within agreed MVP
+flows  
+**Constraints**: 3-day deadline, desktop-first, no overengineering, no
+low-level design at plan phase  
+**Scale/Scope**: two admin roles, central headquarters plus multiple regional
+headquarters, focused MVP logistics scope
+
+## Constitution Check
+
+- Approved source chain is respected: baseline -> spec -> clarify -> architecture
+- Plan is organized around vertical slices, not horizontal subsystems
+- Delivery is simplicity-first and MVP-scoped
+- No requirement introduces hidden architecture expansion or speculative scope
+- Plan keeps verification and documentation coupled to each slice
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-aid-logistics-mvp/
+├── spec.md
+└── plan.md
+```
+
+### Source Code (planned high-level shape)
+
+```text
+single Go application
+single server-rendered web UI
+single PostgreSQL database
+single protected local photo storage area
+```
+
+**Structure Decision**: keep one deployable Go application with internal
+modules aligned to business responsibilities, not separate services or a
+separate SPA frontend.
+
+## Delivery Strategy
+
+- Deliver in small, testable, end-to-end slices.
+- Front-load slices that create operational value earliest and de-risk stock
+  behavior.
+- Keep reference-data management screens late and cuttable.
+- Treat VK and photo handling as bounded integration edges, not standalone
+  workstreams.
+
+## Must Have / Should Have / Cut
+
+### Must Have
+
+- access shell and role boundaries
+- central intake and central stock visibility
+- shipment creation
+- shipment photo attachment and on-demand opening
+- regional reception
+- discrepancy handling
+- VK discrepancy notification
+- regional distribution
+- threshold configuration for an admin's own headquarters
+- low-stock alert in UI and VK
+- replenishment request with failure-visible retry behavior
+
+### Should Have
+
+- category management screen
+- headquarters management screen
+
+### Cut First If Needed
+
+- reference-data management screens
+- richer list polish and convenience filters
+- any photo previewing beyond explicit open-on-demand
+
+## Vertical Slice Overview
+
+- `S0`: Access shell and role boundaries
+- `S1`: Central intake and central stock
+- `S2`: Shipment creation and shipment photos
+- `S3`: Regional reception and discrepancy handling
+- `S4`: Regional distribution and low-stock alerts
+- `S5`: Replenishment request and VK failure handling
+- `S6`: Reference-data management screens
+
+## Detailed Slice Plan
+
+### Slice S0
+
+- **Goal**: establish usable login, role boundaries, and headquarters scoping
+- **User value**: both roles can safely enter the system and see only their
+  allowed workspace
+- **Scenario covered**: central admin and regional admin log in and land in
+  their role-specific work area
+- **Backend work**: local accounts, role checks, regional-headquarters scoping,
+  baseline reference-data availability assumptions
+- **Frontend work**: login screen, role-aware landing screens, nav shell, empty
+  states
+- **Integration work**: none
+- **Verification approach**: test-first for role and headquarters boundaries;
+  smoke check for login and role routing
+- **Documentation impact**: update startup/login instructions and role behavior
+- **Risks / simplifications**: no password reset, no account management UI
+- **Done condition**: both roles can access only their allowed working area
+- **Dependencies**: none
+
+### Slice S1
+
+- **Goal**: record intake to the central headquarters and show central stock
+- **User value**: central admin gets the first real accounting flow with visible
+  result
+- **Scenario covered**: intake registration updates central stock and movement
+  history
+- **Backend work**: intake registration, stock increase logic, movement history
+- **Frontend work**: intake form, central stock view, confirmation and error
+  states
+- **Integration work**: none
+- **Verification approach**: test-first for stock increase and movement history;
+  smoke check for intake -> stock refresh
+- **Documentation impact**: describe intake and central stock behavior
+- **Risks / simplifications**: only central stock visibility is in scope
+- **Done condition**: central intake updates stock and history correctly
+- **Dependencies**: S0
+
+### Slice S2
+
+- **Goal**: create shipments from central stock and support shipment photos
+- **User value**: center can dispatch aid to regions through the system
+- **Scenario covered**: shipment creation decreases central stock and creates a
+  pending shipment with optional photos
+- **Backend work**: shipment creation, central stock decrease, pending shipment
+  lifecycle, photo association, protected file-access rules
+- **Frontend work**: shipment form with multiple lines, optional photo attach,
+  pending shipment list/detail, on-demand photo open
+- **Integration work**: protected local photo storage
+- **Verification approach**: test-first for shipment stock logic; access checks
+  for photo open behavior; smoke check for create shipment flow
+- **Documentation impact**: document shipment and photo behavior
+- **Risks / simplifications**: no previews, no image processing, no gallery
+- **Done condition**: shipment can be created from central stock and optional
+  photos can be attached and opened on demand
+- **Dependencies**: S1
+
+### Slice S3
+
+- **Goal**: complete shipment reception and discrepancy handling in the region
+- **User value**: regional admin can finalize receipt and center is informed of
+  problems
+- **Scenario covered**: regional admin accepts or records discrepancy, stock is
+  updated by actual quantity, discrepancy is sent to VK
+- **Backend work**: reception finalization, actual-vs-shipped stock rules,
+  missing-quantity discrepancy rule, regional stock increase, movement history
+- **Frontend work**: reception screen, expected vs actual outcome entry, final
+  confirmation, discrepancy feedback
+- **Integration work**: VK discrepancy notification
+- **Verification approach**: test-first for discrepancy and stock rules;
+  integration check for VK trigger; smoke check for shipment -> reception path
+- **Documentation impact**: document reception and discrepancy semantics
+- **Risks / simplifications**: no partial reception, no reconciliation workflow
+- **Done condition**: regional reception works in one action and discrepancy
+  behavior matches approved rules
+- **Dependencies**: S2
+
+### Slice S4
+
+- **Goal**: support regional distribution and threshold-driven low-stock alerts
+- **User value**: regional headquarters becomes operationally complete for
+  issue and shortage detection
+- **Scenario covered**: admin records distribution, stock decreases, threshold
+  is configured for the administered headquarters, threshold breach becomes
+  visible and sends VK alert
+- **Backend work**: distribution registration, regional stock decrease,
+  threshold storage and evaluation per headquarters/category, low-stock
+  detection
+- **Frontend work**: distribution form, threshold configuration for the
+  admin's own headquarters, low-stock indication in the workspace
+- **Integration work**: VK low-stock notification to the responsible admin
+- **Verification approach**: test-first for distribution and threshold logic;
+  integration check for alert trigger; smoke check for distribution -> alert
+- **Documentation impact**: document threshold configuration and low-stock
+  behavior
+- **Risks / simplifications**: no alert center, no analytics dashboard
+- **Done condition**: distribution changes stock and threshold breach becomes
+  visible and sends the correct alert
+- **Dependencies**: S3
+
+### Slice S5
+
+- **Goal**: close the coordination loop with replenishment requests
+- **User value**: region can request more aid directly through the system
+- **Scenario covered**: replenishment request is sent through VK or explicitly
+  shown as failed and retryable
+- **Backend work**: transient request composition, VK send behavior, explicit
+  non-success handling without persistence
+- **Frontend work**: replenishment request form, success/failure states, retry
+- **Integration work**: VK replenishment request delivery
+- **Verification approach**: integration checks for success/failure paths and
+  smoke check for retry behavior
+- **Documentation impact**: describe non-persisted request semantics and VK
+  failure behavior
+- **Risks / simplifications**: no outbox, no background retry worker
+- **Done condition**: request is either delivered through VK or shown as not
+  sent with retry available
+- **Dependencies**: S0, logically after S4
+
+### Slice S6
+
+- **Goal**: remove dependence on manual preloading for categories and
+  headquarters
+- **User value**: central admin can manage reference data through UI
+- **Scenario covered**: central admin creates or updates categories and
+  headquarters used by later flows
+- **Backend work**: category and headquarters reference-data management
+- **Frontend work**: basic category and headquarters management screens
+- **Integration work**: none
+- **Verification approach**: focused CRUD verification plus smoke check that
+  core flows can use created reference data
+- **Documentation impact**: update startup assumptions and admin reference-data
+  instructions
+- **Risks / simplifications**: this is the first cut candidate if time is
+  tight
+- **Done condition**: reference data can be managed through UI
+- **Dependencies**: S0
+
+## Dependencies and Implementation Order
+
+- `S0 -> S1 -> S2 -> S3 -> S4 -> S5`
+- `S6` depends on S0 but stays late and cuttable
+- Within each slice:
+  - backend rules first
+  - frontend flow bound to approved behavior
+  - integration wiring
+  - verification
+  - documentation update
+
+## Delivery Risks and Simplifications
+
+### Main Risks
+
+- stock-rule drift across logistics steps
+- role boundary leakage
+- VK failure behavior causing false sense of success
+- photo handling expanding beyond MVP
+- time loss on low-value UI polish
+
+### Simplifications
+
+- server-rendered desktop-first UI
+- one server
+- no mobile optimization as an MVP target
+- no correction workflows
+- no partial reception
+- no image previews or processing
+- no background retry subsystem for VK
+
+## Preparation for Tasks Phase
+
+- Break `S0`, `S1`, `S2`, and `S3` first; they unlock the main logistics loop.
+- Treat stock-affecting business rules as TDD-first task groups.
+- Treat VK-dependent paths and photo-access behavior as integration-check
+  groups.
+- Attach documentation update tasks to each completed slice, not as a final
+  cleanup batch.

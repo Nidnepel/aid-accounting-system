@@ -1,0 +1,320 @@
+# Feature Specification: Aid Logistics MVP
+
+**Feature Branch**: `001-aid-logistics-mvp`  
+**Created**: 2026-04-18  
+**Status**: Draft  
+**Input**: User description: "MVP system for humanitarian aid logistics between central and regional headquarters with per-headquarters inventory, shipments, receptions, distributions, VK notifications, optional shipment photos, and managed reference data under a strict Spec Kit workflow."
+
+## Clarifications
+
+### Session 2026-04-18
+
+- Q: Если при приемке поставки обнаружено расхождение, по какому количеству должен обновляться остаток регионального штаба в MVP? → A: Остаток регионального штаба увеличивается по фактически принятому количеству.
+- Q: Если региональный админ отправляет запрос пополнения, а VK в этот момент недоступен, что должен делать MVP? → A: Показать ошибку отправки, не считать запрос отправленным, предложить повторить попытку.
+- Q: Кому должен уходить low-stock alert для конкретного штаба в MVP? → A: Алерт уходит админу этого штаба: для центрального штаба — центральному админу, для регионального — региональному админу.
+- Q: Какие остатки должен видеть центральный админ в MVP? → A: Центральный админ видит только остатки центрального штаба.
+- Q: Если при приемке фактически получено меньше, чем было отправлено, как система должна трактовать недостающее количество в MVP? → A: Недостающее количество считается потерянным или неполученным и не возвращается ни на один остаток; в системе остается только факт расхождения.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Register Intake And Dispatch Shipments (Priority: P1)
+
+As a central admin, I need to register incoming aid at the central headquarters,
+see central-headquarters stock, and create outbound shipments to regional
+headquarters so that the organization can control what enters the system and
+what is sent to each region.
+
+**Why this priority**: Without this flow, the system cannot establish trusted
+inventory at the central headquarters or move aid to regions.
+
+**Independent Test**: Can be fully tested by creating required reference data,
+registering central intake, verifying central stock changes, creating a shipment
+to a regional headquarters, and verifying that the outbound shipment is visible
+for reception.
+
+**Acceptance Scenarios**:
+
+1. **Given** a central admin has available categories and a target regional
+   headquarters, **When** the admin registers an intake to the central
+   headquarters, **Then** the central stock increases for the selected category.
+2. **Given** the central headquarters has sufficient stock, **When** the central
+   admin creates a shipment containing one or more category lines for a regional
+   headquarters, **Then** the shipment is recorded as pending reception and
+   the central headquarters stock decreases by the shipped quantities.
+3. **Given** a shipment is being prepared, **When** the central admin attaches
+   zero, one, or multiple photos to the shipment, **Then** the shipment remains
+   valid because shipment photos are optional.
+
+---
+
+### User Story 2 - Receive Shipments And Record Regional Distribution (Priority: P2)
+
+As a regional admin, I need to receive inbound shipments in one final action and
+record distributions from my own headquarters so that the system reflects what
+was actually received and issued in the region.
+
+**Why this priority**: This completes the core logistics chain from central
+intake to regional distribution and ensures stock remains meaningful outside the
+central headquarters.
+
+**Independent Test**: Can be fully tested by receiving an existing shipment for
+one regional headquarters, confirming or reporting mismatches in a single final
+step, then recording a distribution and verifying regional stock decreases.
+
+**Acceptance Scenarios**:
+
+1. **Given** a pending shipment exists for the regional admin's headquarters,
+   **When** the regional admin accepts the shipment with the expected contents,
+   **Then** the shipment is marked as received and the regional headquarters
+   stock increases accordingly.
+2. **Given** a pending shipment exists for the regional admin's headquarters,
+   **When** the regional admin records a mismatch during the final reception
+   action, **Then** the reception is recorded, the regional headquarters stock
+   increases by the actual received quantities, the missing quantity does not
+   return to any stock balance, and the central admin is notified through VK
+   about the discrepancy.
+3. **Given** a regional headquarters has available stock, **When** the regional
+   admin records a distribution, **Then** the stock of that headquarters
+   decreases for the selected categories without storing recipient identity.
+
+---
+
+### User Story 3 - Monitor Stock And Request Replenishment (Priority: P3)
+
+As an admin, I need low-stock visibility and a fast way to request
+replenishment so that shortages are surfaced early and coordination happens
+without separate tracking tools.
+
+**Why this priority**: Once stock is being tracked, shortage awareness and
+replenishment communication are the next highest-value operational capabilities.
+
+**Independent Test**: Can be fully tested by configuring a low-stock threshold
+for one headquarters, reducing stock to the threshold, verifying VK alert
+delivery, and sending a replenishment request that is delivered as a VK message
+without creating a stored request record.
+
+**Acceptance Scenarios**:
+
+1. **Given** a low-stock threshold is defined for a category in a specific
+   headquarters, **When** the stock reaches or falls below that threshold,
+   **Then** the system sends a VK low-stock alert to the admin responsible for
+   that headquarters.
+2. **Given** a regional admin needs more aid, **When** the admin submits a
+   replenishment request from the interface, **Then** the central admin receives
+   the request as a VK message and no replenishment-request record is stored as
+   an inventory document.
+
+---
+
+### User Story 4 - Maintain Reference Data For MVP Operations (Priority: P4)
+
+As a central admin, I need to maintain headquarters and category reference data,
+and as a headquarters admin, I need to configure my own thresholds, so that
+core logistics can continue without manual back-office workarounds.
+
+**Why this priority**: This improves operational self-sufficiency, but the core
+MVP logistics chain can still function before these administrative screens are
+fully delivered.
+
+**Independent Test**: Can be fully tested by creating or updating categories and
+headquarters through the interface, assigning threshold values for one
+headquarters, and verifying that later logistics operations use the updated
+reference data.
+
+**Acceptance Scenarios**:
+
+1. **Given** the central admin needs a new tracked aid type, **When** the admin
+   creates a category with its unit of measure, **Then** that category becomes
+   available for future intake, shipment, and distribution operations.
+2. **Given** an admin is responsible for a headquarters, **When** the admin
+   updates low-stock thresholds for categories in that headquarters, **Then**
+   those thresholds apply to alerts for that headquarters only.
+
+### Edge Cases
+
+- Attempting to create a shipment with quantities that exceed available central
+  stock for one or more category lines.
+- Attempting to receive a shipment from a headquarters other than the regional
+  admin's assigned headquarters.
+- Recording a shipment reception with mismatched actual quantities.
+- Recording a shipment reception with actual quantities lower than shipped
+  quantities; the missing quantity remains only as a discrepancy record.
+- Recording a distribution that would reduce regional stock below zero.
+- Submitting a replenishment request while VK delivery is temporarily
+  unavailable; the request must not be treated as sent.
+- Reaching the low-stock threshold exactly rather than falling below it.
+- Creating a shipment without photos.
+- Attaching multiple photos to a single shipment.
+- Operating the MVP without the late-stage reference-data UI and relying on
+  preloaded data.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The system MUST support exactly two MVP roles: central admin and
+  regional admin.
+- **FR-002**: The system MUST restrict each regional admin to exactly one
+  regional headquarters.
+- **FR-003**: The system MUST allow the central admin to register aid intake to
+  the central headquarters by category and quantity.
+- **FR-004**: The system MUST maintain stock balances separately for each
+  headquarters.
+- **FR-005**: The system MUST define the unit of measure at the category level.
+- **FR-006**: The system MUST allow the central admin to create outbound
+  shipments from the central headquarters to a selected regional headquarters.
+- **FR-007**: A shipment MUST support one or more category lines with quantities.
+- **FR-008**: A shipment MUST allow zero, one, or multiple photos in MVP.
+- **FR-009**: The system MUST allow a regional admin to receive a shipment in
+  one final action only.
+- **FR-010**: The system MUST allow a regional admin to record whether received
+  shipment contents match expected contents.
+- **FR-011**: When shipment reception includes a discrepancy, the regional
+  headquarters stock MUST increase by the actual received quantities recorded
+  during reception.
+- **FR-012**: When shipment reception includes a shortage versus shipped
+  quantities, the missing quantity MUST NOT be returned to any headquarters
+  stock balance in MVP and MUST remain represented only through the discrepancy
+  outcome.
+- **FR-013**: The system MUST notify the central admin through VK when a
+  shipment reception includes a discrepancy.
+- **FR-014**: The system MUST allow a regional admin to register aid
+  distribution from the regional headquarters by category and quantity.
+- **FR-015**: The system MUST NOT store donor data in MVP.
+- **FR-016**: The system MUST NOT store recipient data in MVP.
+- **FR-017**: The system MUST exclude expiration-date handling from all MVP
+  workflows.
+- **FR-018**: The system MUST preserve movement history for intake, shipment,
+  shipment reception, and distribution operations.
+- **FR-019**: The system MUST allow headquarters-specific low-stock thresholds
+  to be configured per category.
+- **FR-020**: The system MUST send a VK low-stock alert to the admin
+  responsible for the affected headquarters when stock reaches or falls below
+  the configured threshold for a category in that headquarters.
+- **FR-021**: The system MUST allow a regional admin to create a replenishment
+  request from the interface by selecting categories and quantities.
+- **FR-022**: The system MUST deliver each replenishment request to the central
+  admin as a VK message.
+- **FR-023**: If VK is unavailable during replenishment-request submission, the
+  system MUST show a sending error, MUST NOT treat the request as sent, and
+  MUST allow the user to retry.
+- **FR-024**: The system MUST NOT store replenishment requests as persisted
+  inventory records in MVP.
+- **FR-025**: The system MUST allow the central admin to create and maintain
+  categories used in logistics operations.
+- **FR-026**: The system MUST allow the central admin to create and maintain
+  headquarters reference data.
+- **FR-027**: The system MUST allow an admin to configure low-stock thresholds
+  for the headquarters they administer.
+- **FR-028**: The system MUST prevent logistics operations from being silently
+  corrected after registration in MVP; accidental-operation correction is out of
+  scope.
+- **FR-029**: The system MUST present a deliberate confirmation step before
+  finalizing inventory-affecting actions in MVP to reduce accidental
+  registrations.
+- **FR-030**: The system MUST support core logistics workflows even if
+  reference-data management screens are delivered later than the initial core
+  flows, provided the required reference data exists.
+
+### Interface-Facing Requirements
+
+- **UIR-001**: The interface MUST present different working areas for central
+  admins and regional admins based on their role.
+- **UIR-002**: The central admin interface MUST provide access to central stock
+  visibility for the central headquarters only, intake registration, shipment
+  creation, shipment tracking, and later-stage reference-data management.
+- **UIR-003**: The regional admin interface MUST provide access to stock
+  visibility for the assigned headquarters, shipment reception, distribution
+  registration, replenishment request submission, and threshold configuration.
+- **UIR-004**: A regional admin MUST NOT be shown or allowed to act on
+  headquarters outside the admin's assigned headquarters.
+- **UIR-005**: The interface MUST show current stock by headquarters and
+  category in a way that supports day-to-day operational decisions without
+  requiring external tracking tools.
+- **UIR-006**: The shipment-creation flow MUST allow the central admin to add
+  multiple category lines and optionally attach multiple photos before the
+  shipment is finalized.
+- **UIR-007**: The shipment-reception flow MUST present the expected shipment
+  contents, allow the regional admin to record the actual outcome, and complete
+  reception in one final action only.
+- **UIR-008**: The distribution flow MUST allow a regional admin to select
+  categories and quantities for issue from regional stock without collecting
+  recipient identity data.
+- **UIR-009**: The replenishment-request flow MUST allow a regional admin to
+  compose a request by category and quantity and understand that the result is
+  a VK message rather than a stored inventory document.
+- **UIR-010**: If replenishment-request delivery to VK fails, the interface
+  MUST show a clear sending error and let the user retry without implying that
+  the request was accepted.
+- **UIR-011**: The threshold-management flow MUST allow an admin to define or
+  update low-stock thresholds only for the headquarters they administer.
+- **UIR-012**: The interface MUST require an explicit confirmation step before
+  finalizing inventory-affecting actions such as shipment creation, shipment
+  reception, and distribution registration.
+- **UIR-013**: The interface MUST provide clear validation feedback when a user
+  attempts an invalid operation, including insufficient stock, inaccessible
+  headquarters, or incomplete required fields.
+- **UIR-014**: The interface MUST provide clear empty states for situations
+  such as no pending shipments, no configured categories, or no stock yet
+  recorded for a headquarters.
+- **UIR-015**: The interface MUST make low-stock conditions visible to the
+  admin responsible for the affected headquarters in addition to sending VK
+  notifications.
+- **UIR-016**: Reference-data management screens for headquarters and categories
+  remain part of MVP scope, but they MAY be delivered after the first core
+  logistics screens if baseline data can be prepared beforehand.
+
+### Key Entities *(include if feature involves data)*
+
+- **Headquarters**: A central or regional operating unit that owns its own stock
+  balances, threshold settings, and operational context.
+- **Category**: A tracked aid type with a name and unit of measure that is used
+  consistently across intake, shipment, reception, and distribution.
+- **Receipt To Central**: A recorded intake event that increases stock at the
+  central headquarters.
+- **Shipment**: An outbound transfer from the central headquarters to a regional
+  headquarters containing one or more category lines and optional photos.
+- **Shipment Reception**: The final regional confirmation of what was actually
+  received for a shipment, including possible discrepancies.
+- **Distribution**: A regional issue event that decreases stock without storing
+  recipient identity.
+- **Low-Stock Threshold**: A headquarters-specific rule for when a category
+  should trigger a shortage alert.
+- **Replenishment Request Message**: A transient user-initiated request for more
+  stock that is sent through VK without becoming a persisted inventory document.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: A central admin can complete the intake-to-shipment preparation
+  flow for a regional headquarters in under 5 minutes for a typical operation
+  involving up to 10 shipment lines, without relying on spreadsheets or other
+  out-of-band tracking tools.
+- **SC-002**: A regional admin can complete shipment reception and record a
+  distribution for their headquarters in under 5 minutes for a typical
+  day-to-day operation without leaving the system.
+- **SC-003**: 100% of inventory-affecting MVP operations produce a traceable
+  movement history that allows staff to reconstruct the chain from central
+  intake to regional distribution.
+- **SC-004**: At least 95% of low-stock alerts and replenishment requests reach
+  their intended VK recipients within 5 minutes under normal operating
+  conditions.
+- **SC-005**: The MVP supports separate stock visibility for every headquarters
+  included in the system without mixing balances across headquarters.
+- **SC-006**: Staff can operate the MVP without entering donor or recipient
+  personal data.
+
+## Assumptions
+
+- Access is limited to authenticated admins, but the exact authentication and
+  session model will be chosen later during architecture.
+- The central headquarters is unique in MVP, while multiple regional
+  headquarters may exist.
+- VK delivery is available for operational notifications during normal use.
+- Photos are optional evidence for shipments and are not required to create or
+  receive a shipment.
+- Reference data management screens may be delivered after the first core
+  logistics slices if baseline data can be prepared beforehand.
+- Correction or compensation workflows for already registered operations are
+  intentionally deferred beyond MVP.

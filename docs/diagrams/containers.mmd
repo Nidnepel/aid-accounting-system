@@ -1,0 +1,25 @@
+flowchart TB
+    subgraph UI["Admin Web UI"]
+        CENTRAL["Central Admin Screens"]
+        REGIONAL["Regional Admin Screens"]
+    end
+
+    subgraph APP["Go Modular Monolith"]
+        ACCESS["Access and Roles"]
+        REF["Reference Data"]
+        INV["Inventory Ledger"]
+        LOG["Logistics"]
+        DIST["Distribution"]
+        MSG["Operational Messaging"]
+        MEDIA["Media Handling"]
+    end
+
+    DB["PostgreSQL"]
+    FS["Protected Local Photo Storage"]
+    VK["VK"]
+
+    CENTRAL --> APP
+    REGIONAL --> APP
+    APP --> DB
+    APP --> FS
+    MSG --> VK
