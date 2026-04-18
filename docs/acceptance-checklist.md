@@ -11,12 +11,21 @@ for the MVP.
 
 ### S0 - Access shell and role boundaries
 
-- [ ] Central admin can authenticate and reach the central workspace
-- [ ] Regional admin can authenticate and reach only the assigned regional workspace
-- [ ] Anonymous user is redirected away from protected routes
-- [ ] Authenticated regional admin cannot access central routes
-- [ ] Authenticated regional admin cannot access another headquarters context
-- [ ] Verification evidence is recorded in tests and smoke scenario notes
+- [x] Central admin can authenticate and reach the central workspace
+- [x] Regional admin can authenticate and reach only the assigned regional workspace
+- [x] Anonymous user is redirected away from protected routes
+- [x] Authenticated regional admin cannot access central routes
+- [x] Authenticated regional admin cannot access another headquarters context
+- [x] Verification evidence is recorded in tests and smoke scenario notes
+
+Evidence:
+
+- `internal/access/service_test.go`
+- `internal/web/auth_test.go`
+- `internal/web/landing_test.go`
+- `tests/smoke/s0-role-routing.md`
+- `tests/smoke/s0_role_routing_test.go`
+- fresh verification commands: `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v` and `go test ./...`
 
 ### S1 - Central intake and central stock
 

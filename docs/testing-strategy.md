@@ -35,6 +35,12 @@ evidence expectations.
   - smoke scenario for central and regional route access
 - Main risk:
   - role leakage across route families or headquarters
+- Implemented evidence:
+  - `internal/access/service_test.go` covers credential verification, anonymous redirect, central-route allow, forbidden cross-role access, and cross-headquarters `404`
+  - `internal/web/auth_test.go` covers `GET/POST /login`, `POST /logout`, protected-route redirect, and role-aware middleware behavior
+  - `internal/web/landing_test.go` covers role-specific landing screens and absence of cross-role navigation links
+  - `tests/smoke/s0_role_routing_test.go` covers the slice smoke path for anonymous, central-admin, and regional-admin routing
+  - fresh verification command set: `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v` and `go test ./...`
 
 ### S1
 
@@ -106,6 +112,11 @@ Minimum Batch 1 evidence package:
 - S1 smoke scenario
 - updated acceptance checklist
 - updated handoff docs
+
+Current status after `T013`:
+
+- S0 evidence is complete and recorded in repo tests plus `tests/smoke/`
+- Batch 1 still carries one open top-level risk area until `S1`: ledger-based stock truth
 
 ## Evidence Recording
 
