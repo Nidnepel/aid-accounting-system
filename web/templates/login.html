@@ -1,0 +1,20 @@
+{{ define "login" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    <form class="auth-form" method="post" action="/login">
+      <label>
+        <span>Login</span>
+        <input type="text" name="login" autocomplete="username" required>
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

@@ -10,6 +10,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/Nidnepel/aid-accounting-system/internal/access"
 	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
 
@@ -40,11 +41,6 @@ func NewApplication(cfg Config) (*Application, error) {
 	}
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	mux := newServeMux()
-	web.RegisterOperationalRoutes(mux)
-	if err := web.RegisterShellRoutes(mux, logger); err != nil {
-		return nil, fmt.Errorf("register shell routes: %w", err)
-	}
 	startupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -58,10 +54,19 @@ func NewApplication(cfg Config) (*Application, error) {
 		return nil, err
 	}
 
+	handler, err := web.NewHandler(web.HandlerDependencies{
+		Logger:         logger,
+		Authenticator:  access.NewService(access.NewRepository(db)),
+		SessionManager: access.NewSessionManager(),
+	})
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("build web handler: %w", err)
+	}
+
 	app := &Application{
 		config:     cfg,
 		logger:     logger,
-		mux:        mux,
 		timezone:   timezone,
 		storageDir: cfg.StorageRoot,
 		db:         db,
@@ -69,7 +74,7 @@ func NewApplication(cfg Config) (*Application, error) {
 
 	app.server = &http.Server{
 		Addr:              ":" + cfg.AppPort,
-		Handler:           withRequestLogging(logger, withRequestID(mux)),
+		Handler:           withRequestLogging(logger, withRequestID(handler)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

@@ -1,4 +1,4 @@
-{{ define "layout" }}
+{{ define "layout_start" }}
 <!doctype html>
 <html lang="en">
   <head>
@@ -14,7 +14,9 @@
         <h1>{{ .Heading }}</h1>
       </header>
       <main class="app-main">
-        {{ block "content" . }}{{ end }}
+{{ end }}
+
+{{ define "layout_end" }}
       </main>
     </div>
   </body>

@@ -1,30 +1,61 @@
 package web
 
 import (
+	"context"
+	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
+
+	"github.com/alexedwards/scs/v2"
+
+	"github.com/Nidnepel/aid-accounting-system/internal/access"
+	webassets "github.com/Nidnepel/aid-accounting-system/web"
 )
 
-// RegisterShellRoutes mounts the shared HTML shell, static assets, and route families.
-func RegisterShellRoutes(mux *http.ServeMux, logger *slog.Logger) error {
-	renderer, err := NewRenderer()
-	if err != nil {
-		return err
+type Authenticator interface {
+	Authenticate(ctx context.Context, login, password string) (access.SessionUser, error)
+}
+
+// HandlerDependencies carries the injected web-layer collaborators for S0.
+type HandlerDependencies struct {
+	Logger         *slog.Logger
+	Authenticator  Authenticator
+	SessionManager *scs.SessionManager
+}
+
+// NewHandler builds the application HTTP handler for S0 login and route boundaries.
+func NewHandler(deps HandlerDependencies) (http.Handler, error) {
+	if deps.Logger == nil {
+		return nil, errors.New("logger is required")
+	}
+	if deps.Authenticator == nil {
+		return nil, errors.New("authenticator is required")
+	}
+	if deps.SessionManager == nil {
+		return nil, errors.New("session manager is required")
 	}
 
-	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("web/static"))))
-	mux.HandleFunc("GET /login", renderPlaceholder(renderer, PlaceholderPageData{
-		Title:   "Sign In",
-		Heading: "Aid Accounting System",
-		Message: "Authentication flow will be attached in the access slice.",
-	}))
-	mux.HandleFunc("POST /login", notImplementedHandler(logger, "login submit"))
-	mux.HandleFunc("POST /logout", notImplementedHandler(logger, "logout"))
-	mux.Handle("/central/", placeholderSection(renderer, "Central workspace", "Central route family is mounted and ready for protected pages."))
-	mux.Handle("/regional/", placeholderSection(renderer, "Regional workspace", "Regional route family is mounted and ready for protected pages."))
-	mux.Handle("/photos/", placeholderSection(renderer, "Protected photos", "Authorized photo access will be attached in the shipment slice."))
+	renderer, err := NewRenderer()
+	if err != nil {
+		return nil, err
+	}
+	staticFS, err := fs.Sub(webassets.Files, "static")
+	if err != nil {
+		return nil, err
+	}
 
-	return nil
+	mux := http.NewServeMux()
+	RegisterOperationalRoutes(mux)
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServerFS(staticFS)))
+	mux.HandleFunc("GET /login", loginPageHandler(renderer, deps.SessionManager))
+	mux.HandleFunc("POST /login", loginSubmitHandler(renderer, deps.Authenticator, deps.SessionManager))
+	mux.Handle("POST /logout", protectedHandler(deps.SessionManager, logoutHandler(deps.SessionManager)))
+	mux.Handle("/central/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Central workspace", "Central route family is mounted and ready for protected pages.")))
+	mux.Handle("/regional/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Regional workspace", "Regional route family is mounted and ready for protected pages.")))
+	mux.Handle("/photos/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Protected photos", "Authorized photo access will be attached in the shipment slice.")))
+
+	return deps.SessionManager.LoadAndSave(mux), nil
 }
 
 func renderPlaceholder(renderer *Renderer, data PlaceholderPageData) http.HandlerFunc {
@@ -43,9 +74,85 @@ func placeholderSection(renderer *Renderer, heading, message string) http.Handle
 	})
 }
 
-func notImplementedHandler(logger *slog.Logger, action string) http.HandlerFunc {
+func loginPageHandler(renderer *Renderer, sessions *scs.SessionManager) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		logger.Info("route skeleton invoked", "action", action, "path", r.URL.Path)
-		http.Error(w, "route skeleton only", http.StatusNotImplemented)
+		if user, ok := access.GetSessionUser(r.Context(), sessions); ok {
+			http.Redirect(w, r, workspacePath(*user), http.StatusSeeOther)
+			return
+		}
+
+		if err := renderer.Render(w, http.StatusOK, "login", LoginPageData{
+			Title:   "Sign In",
+			Heading: "Aid Accounting System",
+		}); err != nil {
+			http.Error(w, "template rendering failed", http.StatusInternalServerError)
+		}
 	}
+}
+
+func loginSubmitHandler(renderer *Renderer, authenticator Authenticator, sessions *scs.SessionManager) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "invalid form payload", http.StatusBadRequest)
+			return
+		}
+
+		user, err := authenticator.Authenticate(r.Context(), r.FormValue("login"), r.FormValue("password"))
+		if err != nil {
+			if err := renderer.Render(w, http.StatusUnauthorized, "login", LoginPageData{
+				Title:   "Sign In",
+				Heading: "Aid Accounting System",
+				Error:   "Invalid login or password.",
+			}); err != nil {
+				http.Error(w, "template rendering failed", http.StatusInternalServerError)
+			}
+			return
+		}
+
+		if err := sessions.RenewToken(r.Context()); err != nil {
+			http.Error(w, "failed to renew session", http.StatusInternalServerError)
+			return
+		}
+
+		access.PutSessionUser(r.Context(), sessions, user)
+		http.Redirect(w, r, workspacePath(user), http.StatusSeeOther)
+	}
+}
+
+func logoutHandler(sessions *scs.SessionManager) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		access.ClearSessionUser(r.Context(), sessions)
+		if err := sessions.Destroy(r.Context()); err != nil {
+			http.Error(w, "failed to clear session", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	})
+}
+
+func protectedHandler(sessions *scs.SessionManager, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, _ := access.GetSessionUser(r.Context(), sessions)
+		decision := access.CheckRouteAccess(user, r.URL.Path, r.URL.Query())
+		if decision.Allowed {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		if decision.RedirectTo != "" {
+			http.Redirect(w, r, decision.RedirectTo, decision.StatusCode)
+			return
+		}
+
+		http.Error(w, http.StatusText(decision.StatusCode), decision.StatusCode)
+	})
+}
+
+func workspacePath(user access.SessionUser) string {
+	if user.Role == access.RoleCentralAdmin {
+		return "/central/"
+	}
+
+	return "/regional/"
 }

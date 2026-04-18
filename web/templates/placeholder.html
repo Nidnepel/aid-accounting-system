@@ -1,9 +1,7 @@
 {{ define "placeholder" }}
-  {{ template "layout" . }}
-{{ end }}
-
-{{ define "content" }}
+  {{ template "layout_start" . }}
   <section class="panel">
     <p>{{ .Message }}</p>
   </section>
+  {{ template "layout_end" . }}
 {{ end }}

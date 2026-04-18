@@ -4,8 +4,9 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
-	"os"
 	"path/filepath"
+
+	webassets "github.com/Nidnepel/aid-accounting-system/web"
 )
 
 // PlaceholderPageData is the shared view model for baseline shell screens.
@@ -15,6 +16,13 @@ type PlaceholderPageData struct {
 	Message string
 }
 
+// LoginPageData is the shared view model for the login form.
+type LoginPageData struct {
+	Title   string
+	Heading string
+	Error   string
+}
+
 // Renderer renders shared HTML templates for the server-rendered UI shell.
 type Renderer struct {
 	templates *template.Template
@@ -22,7 +30,12 @@ type Renderer struct {
 
 // NewRenderer parses the repository templates directory.
 func NewRenderer() (*Renderer, error) {
-	return newRendererFromFS(os.DirFS("web/templates"))
+	templateFS, err := fs.Sub(webassets.Files, "templates")
+	if err != nil {
+		return nil, err
+	}
+
+	return newRendererFromFS(templateFS)
 }
 
 func newRendererFromFS(templateFS fs.FS) (*Renderer, error) {
