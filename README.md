@@ -60,3 +60,39 @@ Current verification evidence:
 - `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
 - `go test ./tests/smoke`
 - `go test ./...`
+
+## Trying The Current Interface
+
+You can already try the current Batch 1 UI shell locally, but there is one important caveat:
+the app does not yet include automatic demo seeding, so the database must contain at least
+one central headquarters, one regional headquarters, a central admin user, a regional admin
+user, and one category before login and central intake become meaningful.
+
+Current manually testable UI scope:
+
+- `/login`
+- central-admin and regional-admin role routing
+- `/central/stock`
+- `/central/intake`
+- intake confirmation flow
+
+Recommended local flow:
+
+1. Copy `.env.example` to `.env`.
+2. If you plan to run the Go app on the host machine with `go run`, change `AAS_DATABASE_DSN`
+   from `db:5432` to `localhost:5432`.
+3. Start PostgreSQL with `docker compose up db`.
+4. Apply migrations by starting the app.
+5. Insert minimal bootstrap data into the database.
+6. Open `http://localhost:8080/login`.
+
+What must exist in the database before the UI is useful:
+
+- one `headquarters` row with `kind='central'`
+- one `headquarters` row with `kind='regional'`
+- one `user_account` for `central_admin`
+- one `user_account` for `regional_admin`
+- at least one `category`
+
+At the moment, bootstrap data is still manual. The implemented UI and runtime are ready, but
+the repository does not yet provide a built-in demo seed command.

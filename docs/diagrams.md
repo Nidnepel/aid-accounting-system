@@ -16,3 +16,9 @@ Text-first diagram sources for architecture, domain, and flow explanations.
 
 These diagram sources are approved high-level inputs for later rendered
 diagrams, thesis figures, architecture descriptions, and defense materials.
+
+Current implementation alignment:
+
+- `domain-model.mmd` now reflects the concrete persisted S0/S1 model already present in migrations:
+  `headquarters`, `user_account`, `category`, `intake`, `intake_line`, and `movement_entry`
+- later-slice objects may still appear in other docs as planned concepts, but should not be read as implemented unless the corresponding slice is delivered
