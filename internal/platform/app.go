@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,6 +18,7 @@ type Application struct {
 	mux        *http.ServeMux
 	timezone   *time.Location
 	storageDir string
+	db         *sql.DB
 	server     *http.Server
 }
 
@@ -37,6 +39,18 @@ func NewApplication(cfg Config) (*Application, error) {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	mux := newServeMux()
+	startupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	db, err := openDatabase(startupCtx, cfg.DatabaseDSN)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := runMigrations(startupCtx, db); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
 
 	app := &Application{
 		config:     cfg,
@@ -44,6 +58,7 @@ func NewApplication(cfg Config) (*Application, error) {
 		mux:        mux,
 		timezone:   timezone,
 		storageDir: cfg.StorageRoot,
+		db:         db,
 	}
 
 	app.server = &http.Server{
@@ -57,6 +72,12 @@ func NewApplication(cfg Config) (*Application, error) {
 
 // Run starts the HTTP server and shuts it down gracefully when the context ends.
 func (a *Application) Run(ctx context.Context) error {
+	defer func() {
+		if a.db != nil {
+			_ = a.db.Close()
+		}
+	}()
+
 	serverErrors := make(chan error, 1)
 
 	go func() {
