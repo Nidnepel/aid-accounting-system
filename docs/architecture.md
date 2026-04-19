@@ -77,6 +77,19 @@ documentation, and thesis source material.
    state.
 8. Movement history is the stock source of truth; current balances are derived
    from ledger entries rather than edited counters.
+9. Stock-affecting ledger rows are append-only and must point to the exact
+   source document line through explicit foreign keys so traceability survives
+   future shipment, reception, and distribution growth.
+
+## Data Integrity Principles
+
+- Role-to-headquarters assignment is enforced in persistence, not only in route
+  middleware.
+- Category unit of measure is immutable reference truth; unit changes require a
+  new category rather than a rewrite of history.
+- Integer quantities are the only supported quantity model in MVP.
+- Duplicate same-category lines within one business document are allowed, so
+  line-level ledger linkage is required for unambiguous traceability.
 
 ## Deployment Shape
 

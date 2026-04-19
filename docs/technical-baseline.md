@@ -285,6 +285,11 @@ within these boundaries.
   MVP because partial reception is excluded.
 - `confirmed` Each finalized intake, shipment, reception, and distribution
   yields one or more `movement_entry` records.
+- `confirmed` `movement_entry` rows link to the exact source line that caused
+  the stock change through explicit foreign keys, not through a polymorphic
+  `reference_type/reference_id` pair.
+- `confirmed` Duplicate same-category lines inside one business document are
+  allowed and must remain traceable line by line in the ledger.
 
 ### 5.4 Derived and Transient Data
 
@@ -305,6 +310,9 @@ within these boundaries.
   inventory-affecting operations.
 - `confirmed` All stock-affecting writes must atomically persist both the
   business document outcome and the corresponding movement entries.
+- `confirmed` Append-only ledger behavior is enforced at the database level; the
+  application must not rely on UI or handler discipline alone to protect stock
+  history.
 - `deferred decision` Future correction workflows may introduce compensating
   records, but that is outside MVP.
 
@@ -315,6 +323,8 @@ within these boundaries.
 - `confirmed` Expiration date data is excluded.
 - `confirmed` Replenishment request is not persisted as an inventory document.
 - `confirmed` Photo previews or derived image assets are not persisted in MVP.
+- `confirmed` Fractional quantities are excluded; inventory quantities are
+  integer-only in MVP.
 
 ### 5.7 Slice-to-Object Baseline
 
@@ -322,6 +332,7 @@ within these boundaries.
 |---|---|---|
 | `S0` | `user_account`, `headquarters` | `confirmed` |
 | `S1` | `category`, `intake`, `intake_line`, `movement_entry` | `confirmed` |
+| `S1*` | hardened `user_account`, `category`, `intake`, `intake_line`, `movement_entry` constraints and append-only enforcement | `confirmed` |
 | `S2` | `shipment`, `shipment_line`, `shipment_photo`, `movement_entry` | `confirmed` |
 | `S3` | `shipment_reception`, reception detail lines, `movement_entry` | `confirmed` |
 | `S4` | `distribution`, `distribution_line`, `low_stock_threshold`, `movement_entry` | `confirmed` |
@@ -390,6 +401,10 @@ within these boundaries.
   movement-entry write in the same transaction boundary.
 - `confirmed` Inventory-changing actions require explicit confirmation before
   finalization in the UI.
+- `confirmed` Database constraints and triggers must enforce role/headquarters
+  ownership invariants for persisted stock-affecting records.
+- `confirmed` Database constraints and triggers must enforce immutable category
+  units and append-only ledger rows.
 
 ### 6.7 Documentation and Verification Rules
 
@@ -451,6 +466,29 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - editable stock counters as primary truth
   - donor fields
   - expiration tracking
+
+### Slice S1* - Schema Hardening and Stock-Truth Enforcement
+
+- Technical context:
+  - the accepted `S1` behavior must be preserved while weak schema contracts are
+    upgraded to DB-enforced invariants
+  - later slices must inherit line-level ledger traceability
+- Depends on:
+  - `user_account`
+  - `category`
+  - `intake`
+  - `intake_line`
+  - `movement_entry`
+- Already fixed:
+  - ledger rows link to exact source lines through explicit foreign keys
+  - category `unit_of_measure` is immutable reference truth
+  - duplicate same-category lines within one document are allowed
+  - quantities are integer-only
+- Must not be reconsidered locally:
+  - polymorphic `reference_type/reference_id`
+  - mutable ledger rows
+  - editable stock counters
+  - fractional quantities
 
 ### Slice S2 - Shipment Creation and Shipment Photos
 

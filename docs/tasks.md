@@ -434,6 +434,94 @@ Verification: docs reflect ledger-based stock truth, intake behavior, and curren
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`
 Done condition: Batch 1 implementation state is understandable without relying on chat memory
 
+### Slice ID: S1*
+Slice name: Schema hardening and stock-truth enforcement
+Goal: Harden the approved schema so ledger truth, role scoping, and document traceability are enforced structurally before shipment work begins
+Scenario covered: The database rejects invalid role/headquarters assignments, invalid central-intake ownership, mutable ledger history, and weak ledger-to-document linkage
+Relevant architecture context: append-only movement ledger, derived stock balances, central-only intake, per-headquarters stock, history-preserving writes
+Constraints: no new product features, no editable stock counters, no polymorphic `reference_type/reference_id`, duplicate same-category document lines remain allowed
+Batch: Batch 1
+Independent validation target: schema-level tests prove append-only ledger enforcement, strong line-level traceability, immutable category units, and preserved `S0`/`S1` behavior
+Task list:
+
+#### T019A
+
+- [ ] T019A [US1*] Update approved planning artifacts to insert Slice `S1*`, document line-level ledger traceability, and record the hardened schema decisions in docs and diagrams
+Type: docs
+Detail level: implementation-ready
+Depends on: T019
+Inputs / required context: schema review findings, technical baseline sections 5, 6, and 7, ADR-004
+Expected touched areas: `docs/tasks.md`, `specs/001-aid-logistics-mvp/tasks.md`, `docs/technical-baseline.md`, `docs/architecture.md`, `docs/diagrams/`
+Expected outcome: approved artifacts explicitly require DB-enforced append-only ledger truth, explicit line-level FKs, immutable category units, integer quantities, and duplicate same-category lines within one document
+Verification: docs consistently describe `S1*` as a gating slice before `S2`
+Updates artifacts: [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md), [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md), diagrams, and a new ADR
+Done condition: future implementation chats no longer need to infer the hardened schema model from review notes alone
+
+#### T019B
+
+- [ ] T019B [US1*] Write failing DB-facing tests for schema invariants, append-only ledger enforcement, and retained duplicate-line support
+Type: verification
+Detail level: implementation-ready
+Depends on: T019A
+Inputs / required context: hardened schema decisions from `S1*`
+Expected touched areas: DB-facing test files under `internal/` and `tests/`
+Expected outcome: tests fail before schema hardening begins and define the required database invariants precisely
+Verification: tests fail for invalid role/headquarters assignments, invalid central-intake ownership, mutable ledger rows, weak source linkage, zero quantity delta, and category unit mutation
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
+Done condition: failing tests prove the current schema is insufficient and define the exact hardened target
+
+#### T019C
+
+- [ ] T019C [US1*] Add schema-hardening migrations for strong ledger line FKs, append-only enforcement, immutable category units, and role/headquarters invariants
+Type: backend
+Detail level: implementation-ready
+Depends on: T019B
+Inputs / required context: T019B failing tests, technical baseline sections 5, 6, and 7
+Expected touched areas: `db/migrations/`
+Expected outcome: the database structurally enforces approved stock-truth and scoping invariants instead of relying on application code alone
+Verification: T019B coverage passes at the schema level and existing S0/S1 schema expectations remain intact
+Updates artifacts: none required beyond task completion trace
+Done condition: weak polymorphic ledger references are removed and the approved hardened schema exists in migrations
+
+#### T019D
+
+- [ ] T019D [US1*] Adapt access, logistics, and inventory code to the hardened schema without changing user-visible `S0`/`S1` behavior
+Type: backend
+Detail level: implementation-ready
+Depends on: T019C
+Inputs / required context: hardened migrations and existing S0/S1 behavior
+Expected touched areas: `internal/access/`, `internal/logistics/`, `internal/inventory/`, and any shared platform wiring affected by schema contracts
+Expected outcome: intake writes business documents first, then writes ledger rows linked to exact source lines, while auth and stock screens behave as before
+Verification: package tests cover the updated write path and stock derivation against the hardened schema contract
+Updates artifacts: none required beyond task completion trace
+Done condition: production code matches the new schema without widening scope or changing visible S0/S1 behavior
+
+#### T019E
+
+- [ ] T019E [US1*] Re-verify `S0` and `S1` after schema hardening with package tests, smoke scenarios, and full-suite verification
+Type: verification
+Detail level: implementation-ready
+Depends on: T019D
+Inputs / required context: passing schema and application behavior from `S1*`
+Expected touched areas: `internal/access/*_test.go`, `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, `tests/smoke/`
+Expected outcome: the corrective slice proves it did not break earlier accepted behavior
+Verification: targeted package tests, `S0` smoke, `S1` smoke, and final `go test ./...`
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
+Done condition: fresh evidence shows `S0` and `S1` remain correct under the hardened schema
+
+#### T019F
+
+- [ ] T019F [US1*] Record `S1*` verification evidence and make it the gating dependency before `S2`
+Type: docs
+Detail level: implementation-ready
+Depends on: T019E
+Inputs / required context: actual verification evidence from `S1*`
+Expected touched areas: `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, `README.md`
+Expected outcome: the repository explicitly records that `S2` is blocked until `S1*` is green
+Verification: docs reflect the hardened schema model, verification evidence, and the updated handoff gate for `T020`
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`
+Done condition: Batch 2 entry conditions are documented and no later slice is expected to work from the old weak schema
+
 ### Slice ID: S2
 Slice name: Shipment creation and shipment photos
 Goal: Allow the center to dispatch aid and attach optional shipment photos
@@ -449,7 +537,7 @@ Task list:
 - [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
 Detail level: planning-ready
-Depends on: T018
+Depends on: T019F
 Inputs / required context: S2 slice plan, technical baseline sections 4, 5, and 7
 Expected touched areas: `internal/logistics/*_test.go`, `internal/inventory/*_test.go`
 Expected outcome: shipment behavior is defined test-first before implementation

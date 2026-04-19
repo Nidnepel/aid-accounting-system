@@ -57,9 +57,18 @@
 - [ ] T018 [US1] Verify Slice S1 with package tests and a central intake smoke scenario in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and `tests/smoke/`
 - [ ] T019 [US1] Update Batch 1 docs for intake, stock truth, and verification evidence in `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
+### Batch 1 - Slice S1*
+
+- [ ] T019A [US1*] Update approved planning artifacts to insert Slice `S1*`, record DB-enforced stock-truth decisions, and update diagrams plus ADR coverage
+- [ ] T019B [US1*] Write failing DB-facing tests for schema invariants, append-only ledger enforcement, and duplicate-line support
+- [ ] T019C [US1*] Add schema-hardening migrations for strong ledger line FKs, immutable category units, append-only enforcement, and role/headquarters invariants
+- [ ] T019D [US1*] Adapt access, logistics, and inventory code to the hardened schema without changing visible `S0`/`S1` behavior
+- [ ] T019E [US1*] Re-verify `S0` and `S1` with package tests, smoke checks, and final `go test ./...`
+- [ ] T019F [US1*] Record `S1*` verification evidence and gate `S2` on the hardened schema
+
 ### Batch 2 - Slice S2
 
-- [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
+- [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go` after `S1*` is green
 - [ ] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
 - [ ] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
 - [ ] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`

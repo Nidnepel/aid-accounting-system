@@ -3,9 +3,12 @@ flowchart LR
     SHIPMENT["Shipment Created"] --> LEDGER
     RECEPTION["Regional Reception"] --> LEDGER
     DISTRIBUTION["Distribution"] --> LEDGER
+    LINEAGE["Exact Source Line FK"] --> LEDGER
     LEDGER --> CENTRAL["Central Stock View"]
     LEDGER --> REGIONAL["Regional Stock View"]
     REGIONAL --> ALERT["Low-Stock Detection"]
     ALERT --> VK["VK Alert"]
     REGIONAL --> REPLENISH["Replenishment Request"]
     REPLENISH --> VK
+
+    NOTE["Append-only, DB-enforced, integer quantities only"] --> LEDGER

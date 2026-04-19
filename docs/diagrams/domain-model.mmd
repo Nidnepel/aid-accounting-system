@@ -19,6 +19,7 @@ classDiagram
         int64 id
         string name
         string unit_of_measure
+        immutable unit reference truth
     }
 
     class Intake {
@@ -35,16 +36,40 @@ classDiagram
         int64 quantity
     }
 
+    class ShipmentLine {
+        int64 id
+        int64 shipment_id
+        int64 category_id
+        int64 quantity
+    }
+
+    class ShipmentReceptionLine {
+        int64 id
+        int64 shipment_reception_id
+        int64 shipment_line_id
+        int64 actual_quantity
+    }
+
+    class DistributionLine {
+        int64 id
+        int64 distribution_id
+        int64 category_id
+        int64 quantity
+    }
+
     class MovementEntry {
         int64 id
         int64 headquarters_id
         int64 category_id
         int64 actor_user_id
-        string reference_type
-        int64 reference_id
         int64 quantity_delta
-        string unit_of_measure
+        int64 intake_line_id
+        int64 shipment_line_id
+        int64 shipment_reception_line_id
+        int64 distribution_line_id
         timestamptz created_at
+        append-only
+        exactly one source line FK
     }
 
     class CentralStockView {
@@ -59,8 +84,14 @@ classDiagram
     Intake "*" --> "1" UserAccount : created by
     Intake "1" --> "*" IntakeLine : contains
     IntakeLine "*" --> "1" Category : references
+    ShipmentLine "*" --> "1" Category : references
+    ShipmentReceptionLine "*" --> "1" ShipmentLine : records actual
+    DistributionLine "*" --> "1" Category : references
     MovementEntry "*" --> "1" Headquarters : affects
     MovementEntry "*" --> "1" Category : aggregates by
     MovementEntry "*" --> "1" UserAccount : recorded by
-    Intake "1" --> "*" MovementEntry : yields
+    MovementEntry "*" --> "0..1" IntakeLine : sourced from
+    MovementEntry "*" --> "0..1" ShipmentLine : sourced from
+    MovementEntry "*" --> "0..1" ShipmentReceptionLine : sourced from
+    MovementEntry "*" --> "0..1" DistributionLine : sourced from
     MovementEntry --> CentralStockView : derives
