@@ -11,8 +11,6 @@ var (
 	ErrInvalidIntake = errors.New("invalid intake command")
 )
 
-const MovementReferenceTypeIntake = "intake"
-
 type Category struct {
 	ID            int64
 	Name          string
@@ -46,19 +44,25 @@ type SaveIntakeInput struct {
 	Lines          []SaveIntakeLineInput
 }
 
+type SavedIntake struct {
+	IntakeID int64
+	LineIDs  []int64
+}
+
 type MovementEntryInput struct {
-	HeadquartersID int64
-	CategoryID     int64
-	ActorUserID    int64
-	ReferenceType  string
-	ReferenceID    int64
-	QuantityDelta  int64
-	UnitOfMeasure  string
-	CreatedAt      time.Time
+	HeadquartersID          int64
+	CategoryID              int64
+	ActorUserID             int64
+	QuantityDelta           int64
+	IntakeLineID            *int64
+	ShipmentLineID          *int64
+	ShipmentReceptionLineID *int64
+	DistributionLineID      *int64
+	CreatedAt               time.Time
 }
 
 type IntakeRepository interface {
-	SaveIntake(ctx context.Context, input SaveIntakeInput) (int64, error)
+	SaveIntake(ctx context.Context, input SaveIntakeInput) (SavedIntake, error)
 }
 
 type CategoryRepository interface {
@@ -120,8 +124,7 @@ func (s *Service) RegisterIntake(ctx context.Context, command RegisterIntakeComm
 			return RegisterIntakeResult{}, ErrInvalidIntake
 		}
 
-		category, err := s.categories.FindByID(ctx, line.CategoryID)
-		if err != nil {
+		if _, err := s.categories.FindByID(ctx, line.CategoryID); err != nil {
 			return RegisterIntakeResult{}, fmt.Errorf("load category %d: %w", line.CategoryID, err)
 		}
 
@@ -133,16 +136,14 @@ func (s *Service) RegisterIntake(ctx context.Context, command RegisterIntakeComm
 			HeadquartersID: command.CentralHeadquartersID,
 			CategoryID:     line.CategoryID,
 			ActorUserID:    command.ActorUserID,
-			ReferenceType:  MovementReferenceTypeIntake,
 			QuantityDelta:  line.Quantity,
-			UnitOfMeasure:  category.UnitOfMeasure,
 			CreatedAt:      now,
 		})
 	}
 
 	var result RegisterIntakeResult
 	err := s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
-		intakeID, err := s.intakes.SaveIntake(txCtx, SaveIntakeInput{
+		savedIntake, err := s.intakes.SaveIntake(txCtx, SaveIntakeInput{
 			HeadquartersID: command.CentralHeadquartersID,
 			ActorUserID:    command.ActorUserID,
 			CreatedAt:      now,
@@ -152,15 +153,20 @@ func (s *Service) RegisterIntake(ctx context.Context, command RegisterIntakeComm
 			return fmt.Errorf("save intake: %w", err)
 		}
 
+		if len(savedIntake.LineIDs) != len(movementEntries) {
+			return fmt.Errorf("save intake: returned %d line ids for %d movement entries", len(savedIntake.LineIDs), len(movementEntries))
+		}
+
 		for idx := range movementEntries {
-			movementEntries[idx].ReferenceID = intakeID
+			lineID := savedIntake.LineIDs[idx]
+			movementEntries[idx].IntakeLineID = &lineID
 		}
 
 		if err := s.movements.Append(txCtx, movementEntries); err != nil {
 			return fmt.Errorf("append movement entries: %w", err)
 		}
 
-		result = RegisterIntakeResult{IntakeID: intakeID}
+		result = RegisterIntakeResult{IntakeID: savedIntake.IntakeID}
 		return nil
 	})
 	if err != nil {

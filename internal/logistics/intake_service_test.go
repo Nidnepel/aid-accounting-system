@@ -9,17 +9,17 @@ import (
 
 type fakeIntakeRepository struct {
 	savedInput SaveIntakeInput
-	returnedID int64
+	returned   SavedIntake
 	err        error
 }
 
-func (f *fakeIntakeRepository) SaveIntake(_ context.Context, input SaveIntakeInput) (int64, error) {
+func (f *fakeIntakeRepository) SaveIntake(_ context.Context, input SaveIntakeInput) (SavedIntake, error) {
 	if f.err != nil {
-		return 0, f.err
+		return SavedIntake{}, f.err
 	}
 
 	f.savedInput = input
-	return f.returnedID, nil
+	return f.returned, nil
 }
 
 type fakeCategoryRepository struct {
@@ -53,7 +53,10 @@ func (f *fakeMovementRepository) Append(_ context.Context, entries []MovementEnt
 }
 
 func TestServiceRegisterIntakePersistsDocumentAndMovementEntry(t *testing.T) {
-	intakes := &fakeIntakeRepository{returnedID: 101}
+	intakes := &fakeIntakeRepository{returned: SavedIntake{
+		IntakeID: 101,
+		LineIDs:  []int64{1001},
+	}}
 	categories := &fakeCategoryRepository{
 		category: Category{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
 	}
@@ -95,14 +98,14 @@ func TestServiceRegisterIntakePersistsDocumentAndMovementEntry(t *testing.T) {
 	if entry.QuantityDelta != 25 {
 		t.Fatalf("movement quantity_delta = %d, want 25", entry.QuantityDelta)
 	}
-	if entry.ReferenceType != MovementReferenceTypeIntake {
-		t.Fatalf("movement reference_type = %q, want %q", entry.ReferenceType, MovementReferenceTypeIntake)
+	if entry.IntakeLineID == nil {
+		t.Fatal("movement intake_line_id = nil, want linked intake line")
 	}
-	if entry.ReferenceID != 101 {
-		t.Fatalf("movement reference_id = %d, want 101", entry.ReferenceID)
+	if *entry.IntakeLineID != 1001 {
+		t.Fatalf("movement intake_line_id = %d, want 1001", *entry.IntakeLineID)
 	}
-	if entry.UnitOfMeasure != "kg" {
-		t.Fatalf("movement unit_of_measure = %q, want %q", entry.UnitOfMeasure, "kg")
+	if entry.ShipmentLineID != nil || entry.ShipmentReceptionLineID != nil || entry.DistributionLineID != nil {
+		t.Fatal("movement linked non-intake source line, want intake-only linkage")
 	}
 }
 
@@ -120,7 +123,10 @@ func TestServiceRegisterIntakeRejectsMissingLines(t *testing.T) {
 
 func TestServiceRegisterIntakeRejectsNonPositiveQuantity(t *testing.T) {
 	service := NewService(
-		&fakeIntakeRepository{returnedID: 101},
+		&fakeIntakeRepository{returned: SavedIntake{
+			IntakeID: 101,
+			LineIDs:  []int64{1001},
+		}},
 		&fakeCategoryRepository{category: Category{ID: 10, Name: "Rice", UnitOfMeasure: "kg"}},
 		&fakeMovementRepository{},
 		time.Now,

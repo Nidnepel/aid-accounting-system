@@ -45,7 +45,7 @@ func (r *SQLMovementRepository) WithTx(tx *sql.Tx) *SQLMovementRepository {
 	return &SQLMovementRepository{db: r.db, tx: tx}
 }
 
-func (r *SQLIntakeRepository) SaveIntake(ctx context.Context, input SaveIntakeInput) (int64, error) {
+func (r *SQLIntakeRepository) SaveIntake(ctx context.Context, input SaveIntakeInput) (SavedIntake, error) {
 	const intakeQuery = `
 INSERT INTO intake (headquarters_id, actor_user_id, created_at)
 VALUES ($1, $2, $3)
@@ -61,20 +61,24 @@ RETURNING id
 		input.CreatedAt,
 	)
 	if err != nil {
-		return 0, fmt.Errorf("insert intake: %w", err)
+		return SavedIntake{}, fmt.Errorf("insert intake: %w", err)
 	}
 
 	const lineQuery = `
 INSERT INTO intake_line (intake_id, category_id, quantity)
 VALUES ($1, $2, $3)
+RETURNING id
 `
+	lineIDs := make([]int64, 0, len(input.Lines))
 	for _, line := range input.Lines {
-		if _, err := execContext(ctx, r.db, r.tx, lineQuery, intakeID, line.CategoryID, line.Quantity); err != nil {
-			return 0, fmt.Errorf("insert intake line: %w", err)
+		lineID, err := queryRowContext(ctx, r.db, r.tx, lineQuery, intakeID, line.CategoryID, line.Quantity)
+		if err != nil {
+			return SavedIntake{}, fmt.Errorf("insert intake line: %w", err)
 		}
+		lineIDs = append(lineIDs, lineID)
 	}
 
-	return intakeID, nil
+	return SavedIntake{IntakeID: intakeID, LineIDs: lineIDs}, nil
 }
 
 func (r *SQLCategoryRepository) FindByID(ctx context.Context, id int64) (Category, error) {
@@ -99,13 +103,14 @@ INSERT INTO movement_entry (
     headquarters_id,
     category_id,
     actor_user_id,
-    reference_type,
-    reference_id,
     quantity_delta,
-    unit_of_measure,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
     created_at
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 	for _, entry := range entries {
 		if _, err := execContext(
@@ -116,10 +121,11 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			entry.HeadquartersID,
 			entry.CategoryID,
 			entry.ActorUserID,
-			entry.ReferenceType,
-			entry.ReferenceID,
 			entry.QuantityDelta,
-			entry.UnitOfMeasure,
+			nullableInt64(entry.IntakeLineID),
+			nullableInt64(entry.ShipmentLineID),
+			nullableInt64(entry.ShipmentReceptionLineID),
+			nullableInt64(entry.DistributionLineID),
 			entry.CreatedAt,
 		); err != nil {
 			return fmt.Errorf("insert movement entry: %w", err)
@@ -194,4 +200,12 @@ func rowScanner(db *sql.DB, tx *sql.Tx, ctx context.Context, query string, args 
 	}
 
 	return db.QueryRowContext(ctx, query, args...)
+}
+
+func nullableInt64(value *int64) any {
+	if value == nil {
+		return nil
+	}
+
+	return *value
 }
