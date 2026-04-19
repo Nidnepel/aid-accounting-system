@@ -1,5 +1,0 @@
-./app.go
-./config.go
-./database.go
-./http.go
-./schema_invariants_test.go

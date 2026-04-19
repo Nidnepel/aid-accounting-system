@@ -1,5 +1,0 @@
-./access.go
-./repository.go
-./service.go
-./session.go
-./service_test.go
