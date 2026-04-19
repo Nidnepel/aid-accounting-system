@@ -53,13 +53,19 @@ Current implemented Batch 1 scope on the active implementation branch:
 
 - `S0`: login/logout, session-backed role boundaries, central/regional landing shells
 - `S1`: central intake registration, movement-ledger write path, derived central stock page, intake confirmation flow
+- `S1*`: schema hardening for DB-enforced role/headquarters invariants, explicit ledger line linkage, immutable category units, and append-only movement history
 
 Current verification evidence:
 
+- `go test ./internal/access ./internal/logistics ./internal/inventory ./internal/web ./internal/platform`
 - `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`
 - `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
 - `go test ./tests/smoke`
 - `go test ./...`
+
+Current Batch 2 gate:
+
+- `S2` must start from the hardened `S1*` schema, not from the original weak `reference_type/reference_id` ledger shape
 
 ## Trying The Current Interface
 
@@ -93,6 +99,12 @@ What must exist in the database before the UI is useful:
 - one `user_account` for `central_admin`
 - one `user_account` for `regional_admin`
 - at least one `category`
+
+Important current schema rules:
+
+- `central_admin` must belong to the central headquarters, and `regional_admin` must belong to a regional headquarters
+- category `unit_of_measure` is immutable; changing units requires creating a new category
+- movement-ledger rows are append-only and linked to exact source lines in the database
 
 At the moment, bootstrap data is still manual. The implemented UI and runtime are ready, but
 the repository does not yet provide a built-in demo seed command.

@@ -58,6 +58,23 @@ evidence expectations.
   - `tests/smoke/s1-central-intake.md` records the manual smoke path and expected outcome
   - fresh verification command set: `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`, `go test ./tests/smoke`, and `go test ./...`
 
+### S1*
+
+- Required evidence:
+  - DB-facing tests for role/headquarters invariants
+  - DB-facing tests for central-intake ownership and scope invariants
+  - DB-facing tests for explicit line-level ledger linkage
+  - DB-facing tests for append-only movement ledger enforcement
+  - regression proof that `S0` and `S1` still work after schema hardening
+- Main risk:
+  - later slices inheriting a weak schema that allows orphaned or mutable stock truth
+- Implemented evidence:
+  - `internal/platform/schema_invariants_test.go` covers invalid role/headquarters assignments, invalid intake scope, explicit source-line FK rules, zero-quantity rejection, append-only ledger enforcement, immutable category units, and duplicate intake-line support
+  - `internal/access/service_test.go`, `internal/web/auth_test.go`, and `internal/web/landing_test.go` remain green after the hardening migration
+  - `internal/logistics/intake_service_test.go` and `internal/inventory/stock_service_test.go` remain green against the hardened intake and stock contracts
+  - `tests/smoke/s0_role_routing_test.go` and `tests/smoke/s1_central_intake_test.go` remain green after schema hardening
+  - fresh verification command set: `go test ./internal/access ./internal/logistics ./internal/inventory ./internal/web ./internal/platform`, `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`, `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`, and `go test ./...`
+
 ### S2
 
 - Required evidence:
@@ -119,11 +136,12 @@ Minimum Batch 1 evidence package:
 - updated acceptance checklist
 - updated handoff docs
 
-Current status after `T019`:
+Current status after `T019F`:
 
 - S0 evidence is complete and recorded in repo tests plus `tests/smoke/`
 - S1 evidence is complete and records the first verified stock-affecting slice
-- Batch 1 foundation is now verified for both access boundaries and ledger-based stock truth
+- S1* evidence is complete and records DB-enforced stock truth plus schema-level invariants
+- Batch 1 foundation is now verified for access boundaries, ledger-based stock truth, and the hardened schema gate required before `S2`
 
 ## Evidence Recording
 
