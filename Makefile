@@ -10,6 +10,11 @@ GOLANGCI_LINT_CACHE := $(TOOLS_CACHE_DIR)/golangci-lint
 GOLANGCI_LINT_VERSION ?= v1.64.8
 GOLANGCI_LINT_PACKAGE := github.com/golangci/golangci-lint/cmd/golangci-lint
 GOLANGCI_LINT ?= $(TOOLS_BIN_DIR)/golangci-lint
+MOCKERY ?= $(HOME)/go/bin/mockery
+MOCKERY_PACKAGE ?=
+MOCKERY_INTERFACE ?=
+MOCKERY_OUTPUT ?=
+TEST_COVER_PROFILE ?= $(TOOLS_CACHE_DIR)/coverage.out
 TOOLS_GOPROXY ?= https://proxy.golang.org,direct
 GO_TOOL_ENV = GOPROXY=$(TOOLS_GOPROXY) GOPATH=$(GO_PATH_DIR) GOCACHE=$(GO_BUILD_CACHE) GOMODCACHE=$(GO_MOD_CACHE)
 GO_DIRS := cmd internal tests
@@ -24,7 +29,7 @@ DEMO_VK_API_TOKEN ?=
 DEMO_VK_PEER_ID ?=
 DEMO_VK_ENABLED ?= $(if $(strip $(DEMO_VK_API_TOKEN)),true,false)
 
-.PHONY: tooling-dirs build run test test-smoke vet lint lint-install fmt fmt-check verify verify-slice quality compose-up compose-down compose-logs demo-db-up demo-db-down demo-reset demo-seed demo-info demo-run demo-smoke demo-s0 demo-s1 demo-s2 demo-s3
+.PHONY: tooling-dirs build run test test-cover test-smoke vet lint lint-install fmt fmt-check verify verify-slice quality mocks compose-up compose-down compose-logs demo-db-up demo-db-down demo-reset demo-seed demo-info demo-run demo-smoke demo-s0 demo-s1 demo-s2 demo-s3
 
 tooling-dirs:
 	@mkdir -p $(TOOLS_BIN_DIR) $(GO_PATH_DIR) $(GO_BUILD_CACHE) $(GO_MOD_CACHE) $(GOLANGCI_LINT_CACHE)
@@ -40,6 +45,11 @@ run: tooling-dirs
 
 test: tooling-dirs
 	env $(GO_TOOL_ENV) go test ./...
+
+test-cover: tooling-dirs
+	@mkdir -p $(dir $(TEST_COVER_PROFILE))
+	env $(GO_TOOL_ENV) go test -coverprofile=$(TEST_COVER_PROFILE) ./...
+	env $(GO_TOOL_ENV) go tool cover -func=$(TEST_COVER_PROFILE)
 
 test-smoke: tooling-dirs
 	env $(GO_TOOL_ENV) go test ./tests/smoke
@@ -67,6 +77,14 @@ fmt-check:
 	fi
 
 verify: fmt-check vet build lint test-smoke test
+
+mocks:
+	@if [ -z "$(MOCKERY_PACKAGE)" ] || [ -z "$(MOCKERY_INTERFACE)" ]; then \
+		echo 'Usage: make mocks MOCKERY_PACKAGE=internal/messaging MOCKERY_INTERFACE=RecipientRepository [MOCKERY_OUTPUT=internal/messaging/mocks]'; \
+		exit 1; \
+	fi
+	@out="$${MOCKERY_OUTPUT:-$(MOCKERY_PACKAGE)/mocks}"; \
+	$(MOCKERY) --config .mockery.yaml --dir $(MOCKERY_PACKAGE) --output "$$out" --name $(MOCKERY_INTERFACE)
 
 verify-slice:
 	@if [ -z "$(PACKAGES)" ]; then \

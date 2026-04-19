@@ -103,6 +103,7 @@ separate SPA frontend.
 - `S1R`: Batch 1 reconciliation hardening for visible logout, workspace-return navigation, multi-line intake, and Russian UI copy
 - `S2`: Shipment creation and shipment photos
 - `S3`: Regional reception and discrepancy handling
+- `H1`: Architecture and test-style hardening before future slices
 - `S4`: Regional distribution and low-stock alerts
 - `S5`: Replenishment request and VK failure handling
 - `S6`: Reference-data management screens
@@ -213,6 +214,31 @@ separate SPA frontend.
   behavior matches approved rules
 - **Dependencies**: S2
 
+### Slice H1
+
+- **Goal**: harden code architecture and test conventions before the next
+  user-facing slices
+- **User value**: future slices build on a cleaner, more explicit technical
+  structure without changing already delivered behavior
+- **Scenario covered**: startup wiring becomes an explicit composition root,
+  shared SQL transaction infrastructure moves out of `internal/logistics`,
+  touched packages adopt consumer-owned interfaces and smaller focused files,
+  and the repository gains a canonical `mockery`/coverage workflow
+- **Backend work**: explicit runtime/container assembly, shared SQL transaction
+  infra extraction, targeted file splitting in touched packages
+- **Frontend work**: none beyond preserving already delivered behavior
+- **Integration work**: none beyond keeping VK/storage/database adapters behind
+  clearer boundaries
+- **Verification approach**: full regression for `S0-S3`, coverage
+  non-regression evidence, and startup/build validation
+- **Documentation impact**: add architecture-style/testing-style artifacts,
+  ADR, diagram, and rewrite the handoff/tasks for future slices
+- **Risks / simplifications**: no full clean-architecture rewrite, no mass
+  package reorganization, no forced rewrite of untouched stable tests
+- **Done condition**: the repository has a stable code-architecture baseline
+  and future implementation chats no longer invent dependency rules locally
+- **Dependencies**: S3
+
 ### Slice S4
 
 - **Goal**: support regional distribution and threshold-driven low-stock alerts
@@ -234,7 +260,7 @@ separate SPA frontend.
 - **Risks / simplifications**: no alert center, no analytics dashboard
 - **Done condition**: distribution changes stock and threshold breach becomes
   visible and sends the correct alert
-- **Dependencies**: S3
+- **Dependencies**: H1
 
 ### Slice S5
 

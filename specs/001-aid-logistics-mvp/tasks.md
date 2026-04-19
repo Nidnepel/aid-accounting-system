@@ -16,7 +16,8 @@ slice-specific manual verification note under `tests/smoke/`.
 instead of inventing local navigation, state, or copy conventions.
 
 **Current execution state**: `T001-T029` are complete. Batch 1, the pre-`S2`
-reconciliation gate, Slice `S2`, and Slice `S3` are closed. The next
+reconciliation gate, Slice `S2`, and Slice `S3` are closed. `T029A` and
+`T029A-T029F` are complete for the `H1` pre-`S4` hardening gate. The next
 execution point is `T030`.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -113,9 +114,18 @@ execution point is `T030`.
 - [x] T028 [US2] Implement discrepancy notification for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings, including missing-binding handling and no rollback on VK failure, in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and required orchestration code
 - [x] T029 [US2] Verify Slice S3, add `make demo-s3`, and update smoke/manual discrepancy docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
+### Slice H1 - Architecture and test-style hardening
+
+- [x] T029A [H1] Approve `docs/architecture-style.md`, `docs/testing-style.md`, ADR-007, the code-architecture diagram, and synchronize project-level handoff artifacts before code refactoring begins
+- [x] T029B [H1] Refactor startup assembly into an explicit composition root and runtime wiring in `internal/platform/` while keeping `cmd/server/main.go` thin
+- [x] T029C [H1] Move shared SQL transaction infrastructure out of `internal/logistics/` into `internal/platform/` without changing delivered behavior
+- [x] T029D [H1] Apply targeted consumer-owned interface cleanup and focused-file splitting in the touched web/logistics packages without changing delivered `S0-S3` behavior
+- [x] T029E [H1] Fix the canonical testing-style and mock-generation workflow through `.mockery.yaml`, `make mocks`, `make test-cover`, and the related documentation baseline
+- [x] T029F [H1] Run full regression, record before/after coverage evidence, synchronize acceptance state, and only then unlock `T030`
+
 ### Slice S4 - Distribution Subset
 
-- [ ] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go`
+- [ ] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go` after `H1` is green
 - [ ] T031 [US2] Add distribution persistence support in `db/migrations/` and `internal/distribution/`
 - [ ] T032 [US2] Implement regional distribution flow in `internal/web/regional/`, `web/templates/regional/`, and `internal/distribution/`
 
@@ -187,7 +197,8 @@ execution point is `T030`.
 - Batch 1: `T001-T019F`
 - Batch 1 reconciliation: `T019G-T019L`
 - Batch 2: `T020-T029`
-- Batch 3: `T030-T038`
+- Batch 3 hardening gate: `T029A-T029F`
+- Batch 3 implementation: `T030-T038`
 - Batch 4: `T039-T041`
 - Final cross-cutting: `T042-T043`
 
@@ -250,5 +261,6 @@ They must always read:
 
 - All task IDs are stable across `docs/tasks.md` and this file
 - Batch 1 is the most implementation-ready by design
-- Later slices are intentionally planning-ready, not over-elaborated
+- Later slices are intentionally planning-ready, not over-elaborated, but `H1`
+  is now implementation-ready because it blocks `S4`
 - No implementation chat may override the approved stack, data model, or slice order locally

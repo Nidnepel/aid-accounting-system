@@ -1,0 +1,166 @@
+# Aid Accounting System Architecture Style
+
+## Purpose
+
+This document fixes the approved code-architecture style for the MVP codebase.
+It complements the high-level system architecture in
+[docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
+and the execution constraints in
+[docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md).
+
+**Source of truth status**: approved architecture-style baseline
+
+## Core Position
+
+The project remains:
+
+- a modular monolith
+- an HTML-first server-rendered web application
+- one Go process with PostgreSQL, local file storage, and VK integration
+
+The approved code style is:
+
+- manual dependency injection through an explicit composition root
+- dependency inversion through consumer-owned interfaces
+- selective use of ports/adapters where they reduce accidental complexity
+- small, focused files with clear responsibilities
+
+## Non-Goals
+
+This style does **not** approve:
+
+- a full clean-architecture rewrite
+- a framework-based DI container
+- a mass move to `internal/usecase/<one action per folder>`
+- a generic repository abstraction for the whole codebase
+- pattern usage only because it looks impressive in documentation
+
+## Anti-Overengineering Policy
+
+The repository explicitly forbids architecture inflation for its own sake.
+
+- Do not introduce an abstraction only because it matches a named pattern.
+- Do not increase indirection only to make the code look more "enterprise".
+- Do not split code into extra packages or layers unless that split improves
+  dependency direction, readability, testing, or change isolation.
+- If a simpler solution keeps boundaries clear, the simpler solution wins.
+
+Known design-pattern catalogs may be used as references, but a pattern is never
+the goal by itself.
+
+## Composition Root
+
+The application must have one explicit composition root in `internal/platform/`.
+
+The composition root is responsible for:
+
+- loading config
+- creating logger, DB, clock/time source, and external transports
+- assembling repositories, services, and handler dependencies
+- wiring the final HTTP handler and runtime host
+
+It is **not** responsible for:
+
+- holding business rules
+- formatting user-facing messages
+- implementing workflow decisions that belong to application/domain services
+
+## Consumer-Owned Interfaces
+
+Dependency interfaces are declared by the consumer, not by the provider.
+
+Approved default:
+
+- place dependency interfaces next to the consumer
+- prefer a nearby `deps.go` when several dependencies belong to one consumer
+- keep interfaces narrow and behavior-oriented
+- avoid central "interfaces zoo" files shared by the whole project
+
+This applies especially to:
+
+- handlers depending on services
+- application services depending on repositories or outbound transports
+- orchestration code depending on cross-module collaborators
+
+## File Structure Style
+
+The repository prefers small, focused files.
+
+Use file splitting when a file starts mixing several concerns such as:
+
+- dependency interfaces
+- DTO / command / result types
+- orchestration code
+- SQL helpers
+- validation helpers
+- view models or page-data structs
+
+Recommended file roles:
+
+- `deps.go` for dependency interfaces
+- `types.go` or `models.go` for DTO-like structs
+- `service.go` or workflow-specific files for orchestration logic
+- `*_test.go` next to the touched package code
+
+The goal is not "more files". The goal is lower cognitive load.
+
+## Application and Adapter Boundaries
+
+### Inbound adapters
+
+- `internal/web/` and `cmd/demo-seed/` are inbound adapters
+- handlers parse requests, call services, and render responses
+- handlers must not accumulate business rules that belong in services
+
+### Application / domain services
+
+- workflow and invariant logic belongs in focused services
+- services depend on narrow interfaces rather than concrete transports or
+  framework details
+- if a workflow crosses modules or touches an external transport, orchestration
+  should not live in the handler
+
+### Outbound adapters
+
+- PostgreSQL repositories
+- VK transport
+- protected file storage
+- shared SQL transaction infrastructure
+
+Outbound adapters are implementation details behind service-owned or
+consumer-owned interfaces.
+
+## Selective Pattern Usage
+
+The project allows selective use of known architecture and design techniques
+only where they make the code simpler to reason about.
+
+Typical valid uses in this repository:
+
+- adapter-like wrappers around VK or filesystem APIs
+- facade-like startup/runtime assembly in `internal/platform/`
+- narrow factories inside the composition root when object construction becomes
+  repetitive
+
+Invalid uses:
+
+- adding a new layer just to be able to name it after a pattern
+- wrapping already simple code with extra indirection without a concrete gain
+- inventing abstractions for dependencies that are not meaningfully substituted
+
+## Current Hardening Direction
+
+Before `S4`, the repository is expected to harden these areas:
+
+- explicit composition root and startup wiring in `internal/platform/`
+- shared SQL transaction infrastructure moved out of `internal/logistics/`
+- consumer-owned interfaces and focused file splitting in touched packages
+- stable testing style with generated mocks through `mockery`
+
+## Related Artifacts
+
+- [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
+- [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
+- [docs/diagrams/code-architecture.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/code-architecture.mmd)
+- [docs/adr/ADR-007-architecture-style-and-testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/adr/ADR-007-architecture-style-and-testing-style.md)

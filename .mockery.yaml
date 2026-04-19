@@ -1,0 +1,6 @@
+with-expecter: true
+outpkg: mocks
+filename: "{{.InterfaceName}}.go"
+mockname: "{{.InterfaceName}}"
+disable-version-string: false
+log-level: warn

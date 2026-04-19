@@ -10,6 +10,10 @@ For user-facing slices, it works together with
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md),
 which defines what the interface must make observable to the user.
 
+For unit-test structure, generated mocks, and coverage non-regression rules, it
+also works together with
+[docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md).
+
 **Source of truth status**: approved testing strategy baseline
 
 ## Global Verification Rules
@@ -31,6 +35,10 @@ which defines what the interface must make observable to the user.
   - at least one slice-level smoke scenario
   - synchronized documentation updates
   - completed self-review with follow-up fixes if needed
+- New or refactored interaction-heavy unit tests should follow
+  `docs/testing-style.md` and prefer generated mocks from `mockery`.
+- Hardening/refactor phases must record before/after coverage evidence and must
+  not lose existing scenario coverage in the touched areas.
 
 For any user-facing slice, verification must also confirm:
 
@@ -54,6 +62,7 @@ For any user-facing slice, verification must also confirm:
 - `make build`
 - relevant smoke test or a documented manual smoke check
 - `make test`
+- `make test-cover`
 - `make lint` is mandatory and bootstraps the pinned repository version of
   `golangci-lint` automatically
 
@@ -76,6 +85,7 @@ For any user-facing slice, verification must also confirm:
 - `make vet`
 - `make build`
 - `make test`
+- `make test-cover`
 - `make test-smoke`
 - `make verify`
 - `make verify-slice PACKAGES="..." [SMOKE="..."]`
@@ -233,6 +243,36 @@ Project standard:
   - `tests/smoke/s3-shipment-reception.md` records the canonical `make demo-s3` manual path in Russian
   - fresh verification command set: `go test ./internal/logistics ./internal/inventory ./internal/messaging ./internal/platform ./internal/web ./internal/access`, `go test ./tests/smoke -run TestS3ShipmentReceptionSmoke -v`, `make lint`, `go vet ./...`, `go build ./cmd/server`, startup with `GET /healthz`, and `go test ./...`
 
+### H1
+
+- Required evidence:
+  - explicit architecture-style and testing-style artifacts
+  - baseline and final coverage evidence through `make test-cover`
+  - regression proof that `S0-S3` tests and smoke scenarios remain green
+  - proof that shared SQL transaction infrastructure moved out of
+    `internal/logistics/`
+  - proof that touched packages now follow the approved consumer-owned
+    interface and focused-file rules
+  - proof that `mockery` is wired through `.mockery.yaml` and `make mocks`
+- Main risk:
+  - structural cleanup silently breaking already delivered behavior
+- Required command set:
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make test-cover`
+  - startup with `GET /healthz`
+- Implemented evidence:
+  - `internal/platform/wiring_test.go` covers successful runtime-graph assembly for the explicit composition root and startup wiring
+  - `internal/platform/sqltx/sqltx_test.go` covers transaction commit/rollback behavior plus context-aware SQL helper usage outside `internal/logistics/`
+  - `go test ./internal/platform ./internal/platform/sqltx ./internal/logistics ./internal/web` stayed green after the focused-file and consumer-owned-interface cleanup
+  - `make fmt-check`, `make lint`, `make vet`, `make build`, `make test`, `make test-smoke`, and `make test-cover` all passed after the refactor
+  - startup through `make demo-db-up` and `make demo-run` returned healthy `GET /healthz`
+  - touched-package coverage improved versus baseline: `internal/logistics` `34.2% -> 37.4%`, `internal/platform` `13.9% -> 36.7%`, `internal/web` stayed `67.9%`
+
 ### S4
 
 - Required evidence:
@@ -240,6 +280,7 @@ Project standard:
   - tests for threshold evaluation
   - integration check for low-stock alert routing through configured `vk_peer_id` bindings
   - smoke scenario for distribution -> threshold breach
+  - `S4` starts only after the `H1` architecture/test-style hardening gate is green
 - Main risk:
   - low-stock routing to the wrong admin or breaking stock rules
 

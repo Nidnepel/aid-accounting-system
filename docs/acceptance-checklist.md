@@ -56,6 +56,22 @@ Before `S2` starts, the repository must close these reopened Batch 1 findings:
 - [x] Delivered Batch 1 authenticated screens place workspace-home and logout
   controls in a consistent and visually coherent location
 
+## Pre-S4 Architecture and Test-Style Hardening Gate
+
+Before `S4` starts, the repository must close these hardening items:
+
+- [x] Approved `docs/architecture-style.md` exists and is referenced from the canonical artifacts
+- [x] Approved `docs/testing-style.md` exists and is referenced from the canonical artifacts
+- [x] Anti-overengineering policy is explicitly fixed in project guidance
+- [x] Composition root and startup wiring are explicit in `internal/platform/`
+- [x] Shared SQL transaction infrastructure no longer lives in `internal/logistics/`
+- [x] Consumer-owned interface placement is applied in the touched packages
+- [x] `mockery` workflow is documented through `.mockery.yaml` and `make mocks`
+- [x] Full regression for `S0-S3` is recorded
+- [x] Coverage baseline vs final comparison is recorded and shows no regression for the touched areas
+- [x] H1 task-state artifacts point to `T030` as the next execution point before `S4`
+- [x] Remaining H1 blockers are cleared before `T030`
+
 ## Batch 1 Acceptance Gates
 
 ### S0 - Access shell and role boundaries
@@ -190,6 +206,7 @@ Evidence:
 
 ### S4 - Regional distribution and low-stock alert
 
+- [ ] `S4` starts only after the `H1` hardening gate is green
 - [ ] Distribution decreases regional stock correctly
 - [ ] Threshold is configurable for the administered headquarters only
 - [ ] Low-stock breach becomes visible in the UI

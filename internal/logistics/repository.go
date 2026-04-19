@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
+	platformsqltx "github.com/Nidnepel/aid-accounting-system/internal/platform/sqltx"
 )
 
 type SQLIntakeRepository struct {
@@ -77,7 +79,7 @@ INSERT INTO intake (headquarters_id, actor_user_id, created_at)
 VALUES ($1, $2, $3)
 RETURNING id
 `
-	intakeID, err := queryRowContext(
+	intakeID, err := platformsqltx.QueryRowContext(
 		ctx,
 		r.db,
 		r.tx,
@@ -97,7 +99,7 @@ RETURNING id
 `
 	lineIDs := make([]int64, 0, len(input.Lines))
 	for _, line := range input.Lines {
-		lineID, err := queryRowContext(ctx, r.db, r.tx, lineQuery, intakeID, line.CategoryID, line.Quantity)
+		lineID, err := platformsqltx.QueryRowContext(ctx, r.db, r.tx, lineQuery, intakeID, line.CategoryID, line.Quantity)
 		if err != nil {
 			return SavedIntake{}, fmt.Errorf("insert intake line: %w", err)
 		}
@@ -113,7 +115,7 @@ SELECT id, name, unit_of_measure
 FROM category
 WHERE id = $1
 `
-	row := rowScanner(r.db, r.tx, ctx, query, id)
+	row := platformsqltx.RowScanner(r.db, r.tx, ctx, query, id)
 
 	var category Category
 	if err := row.Scan(&category.ID, &category.Name, &category.UnitOfMeasure); err != nil {
@@ -139,7 +141,7 @@ INSERT INTO movement_entry (
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 	for _, entry := range entries {
-		if _, err := execContext(
+		if _, err := platformsqltx.ExecContext(
 			ctx,
 			r.db,
 			r.tx,
@@ -168,7 +170,7 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING id
 `
 
-	shipmentID, err := queryRowContext(
+	shipmentID, err := platformsqltx.QueryRowContext(
 		ctx,
 		r.db,
 		r.tx,
@@ -191,7 +193,7 @@ RETURNING id
 
 	lineIDs := make([]int64, 0, len(input.Lines))
 	for _, line := range input.Lines {
-		lineID, err := queryRowContext(ctx, r.db, r.tx, lineQuery, shipmentID, line.CategoryID, line.Quantity)
+		lineID, err := platformsqltx.QueryRowContext(ctx, r.db, r.tx, lineQuery, shipmentID, line.CategoryID, line.Quantity)
 		if err != nil {
 			return SavedShipment{}, fmt.Errorf("insert shipment line: %w", err)
 		}
@@ -219,7 +221,7 @@ GROUP BY s.id, s.destination_headquarters_id, h.name, s.status, s.created_at
 ORDER BY s.created_at DESC, s.id DESC
 `
 
-	rows, err := queryContext(ctx, r.db, r.tx, query, originHeadquartersID, ShipmentStatusPending)
+	rows, err := platformsqltx.QueryContext(ctx, r.db, r.tx, query, originHeadquartersID, ShipmentStatusPending)
 	if err != nil {
 		return nil, fmt.Errorf("list pending shipments: %w", err)
 	}
@@ -266,7 +268,7 @@ WHERE s.id = $1
   AND s.origin_headquarters_id = $2
 `
 
-	row := rowScanner(r.db, r.tx, ctx, shipmentQuery, shipmentID, originHeadquartersID)
+	row := platformsqltx.RowScanner(r.db, r.tx, ctx, shipmentQuery, shipmentID, originHeadquartersID)
 
 	var detail ShipmentDetail
 	if err := row.Scan(
@@ -292,7 +294,7 @@ WHERE sl.shipment_id = $1
 ORDER BY sl.id ASC
 `
 
-	rows, err := queryContext(ctx, r.db, r.tx, linesQuery, shipmentID)
+	rows, err := platformsqltx.QueryContext(ctx, r.db, r.tx, linesQuery, shipmentID)
 	if err != nil {
 		return ShipmentDetail{}, fmt.Errorf("list shipment lines: %w", err)
 	}
@@ -335,7 +337,7 @@ GROUP BY s.id, s.origin_headquarters_id, h.name, s.status, s.created_at
 ORDER BY s.created_at DESC, s.id DESC
 `
 
-	rows, err := queryContext(ctx, r.db, r.tx, query, headquartersID, ShipmentStatusPending)
+	rows, err := platformsqltx.QueryContext(ctx, r.db, r.tx, query, headquartersID, ShipmentStatusPending)
 	if err != nil {
 		return nil, fmt.Errorf("list inbound pending shipments: %w", err)
 	}
@@ -381,7 +383,7 @@ WHERE s.id = $1
   AND s.destination_headquarters_id = $2
 `
 
-	row := rowScanner(r.db, r.tx, ctx, shipmentQuery, shipmentID, destinationHeadquartersID)
+	row := platformsqltx.RowScanner(r.db, r.tx, ctx, shipmentQuery, shipmentID, destinationHeadquartersID)
 
 	var detail InboundShipmentDetail
 	if err := row.Scan(
@@ -413,7 +415,7 @@ WHERE sl.shipment_id = $1
 ORDER BY sl.id ASC
 `
 
-	rows, err := queryContext(ctx, r.db, r.tx, linesQuery, shipmentID)
+	rows, err := platformsqltx.QueryContext(ctx, r.db, r.tx, linesQuery, shipmentID)
 	if err != nil {
 		return InboundShipmentDetail{}, fmt.Errorf("list inbound shipment lines: %w", err)
 	}
@@ -462,7 +464,7 @@ WHERE id = $2
   AND status = $4
 `
 
-	updateResult, err := execContext(
+	updateResult, err := platformsqltx.ExecContext(
 		ctx,
 		r.db,
 		r.tx,
@@ -489,7 +491,7 @@ VALUES ($1, $2, $3, $4)
 RETURNING id
 `
 
-	receptionID, err := queryRowContext(
+	receptionID, err := platformsqltx.QueryRowContext(
 		ctx,
 		r.db,
 		r.tx,
@@ -511,7 +513,7 @@ RETURNING id
 
 	lineIDs := make([]int64, 0, len(input.Lines))
 	for _, line := range input.Lines {
-		lineID, err := queryRowContext(ctx, r.db, r.tx, lineQuery, receptionID, line.ShipmentLineID, line.ActualQuantity)
+		lineID, err := platformsqltx.QueryRowContext(ctx, r.db, r.tx, lineQuery, receptionID, line.ShipmentLineID, line.ActualQuantity)
 		if err != nil {
 			return SavedShipmentReception{}, fmt.Errorf("insert shipment reception line: %w", err)
 		}
@@ -533,7 +535,7 @@ GROUP BY category_id
 HAVING SUM(quantity_delta) > 0
 `
 
-	rows, err := queryContext(ctx, r.db, r.tx, query, headquartersID)
+	rows, err := platformsqltx.QueryContext(ctx, r.db, r.tx, query, headquartersID)
 	if err != nil {
 		return nil, fmt.Errorf("list available stock: %w", err)
 	}
@@ -556,84 +558,6 @@ HAVING SUM(quantity_delta) > 0
 	}
 
 	return stockRows, nil
-}
-
-type SQLTransactor struct {
-	db *sql.DB
-}
-
-func NewSQLTransactor(db *sql.DB) *SQLTransactor {
-	return &SQLTransactor{db: db}
-}
-
-func (t *SQLTransactor) WithinTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
-	tx, err := t.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-
-	txCtx := context.WithValue(ctx, txContextKey{}, tx)
-	if err := fn(txCtx); err != nil {
-		_ = tx.Rollback()
-		return err
-	}
-
-	return tx.Commit()
-}
-
-type txContextKey struct{}
-
-func txFromContext(ctx context.Context) *sql.Tx {
-	tx, _ := ctx.Value(txContextKey{}).(*sql.Tx)
-	return tx
-}
-
-func execContext(ctx context.Context, db *sql.DB, tx *sql.Tx, query string, args ...any) (sql.Result, error) {
-	if tx == nil {
-		tx = txFromContext(ctx)
-	}
-	if tx != nil {
-		return tx.ExecContext(ctx, query, args...)
-	}
-
-	return db.ExecContext(ctx, query, args...)
-}
-
-func queryRowContext(ctx context.Context, db *sql.DB, tx *sql.Tx, query string, args ...any) (int64, error) {
-	row := rowScanner(db, tx, ctx, query, args...)
-
-	var id int64
-	if err := row.Scan(&id); err != nil {
-		return 0, err
-	}
-
-	return id, nil
-}
-
-type scanRow interface {
-	Scan(dest ...any) error
-}
-
-func rowScanner(db *sql.DB, tx *sql.Tx, ctx context.Context, query string, args ...any) scanRow {
-	if tx == nil {
-		tx = txFromContext(ctx)
-	}
-	if tx != nil {
-		return tx.QueryRowContext(ctx, query, args...)
-	}
-
-	return db.QueryRowContext(ctx, query, args...)
-}
-
-func queryContext(ctx context.Context, db *sql.DB, tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
-	if tx == nil {
-		tx = txFromContext(ctx)
-	}
-	if tx != nil {
-		return tx.QueryContext(ctx, query, args...)
-	}
-
-	return db.QueryContext(ctx, query, args...)
 }
 
 func nullableInt64(value *int64) any {

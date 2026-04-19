@@ -21,6 +21,11 @@ For user-facing interaction behavior, it works together with
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md),
 which is the canonical source for cross-slice UX/UI expectations.
 
+For code-structure and unit-test conventions, it also works together with:
+
+- [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md)
+- [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
+
 Implementation chats MUST NOT override the following locally:
 
 - architecture style: modular monolith
@@ -37,6 +42,8 @@ Approved upstream sources:
 - [docs/consolidated-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/consolidated-baseline.md)
 - [docs/requirements.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/requirements.md)
 - [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
+- [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md)
+- [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
 - [specs/001-aid-logistics-mvp/spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md)
 - [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
 - [docs/adr](/Users/dalependin/GolandProjects/aid-accounting-system/docs/adr)
@@ -150,7 +157,7 @@ Decision status legend used below:
 | `internal/messaging/` | Outbound operational notifications and replenishment send flow | `confirmed` |
 | `internal/media/` | Shipment photo metadata and protected file access logic | `confirmed` |
 | `internal/web/` | HTTP handlers, middleware, view models, form binding | `confirmed` |
-| `internal/platform/` | Infrastructure adapters: DB, config, session store, VK, filesystem storage | `confirmed` |
+| `internal/platform/` | Composition root, runtime host, and shared infrastructure adapters such as DB, config, session store, VK, filesystem storage, and SQL transaction wiring | `confirmed` |
 | `web/templates/` | HTML templates and shared layout fragments | `confirmed` |
 | `web/static/` | CSS, minimal JS, and non-sensitive static assets | `confirmed` |
 | `db/migrations/` | SQL migrations managed by `goose` | `confirmed` |
@@ -167,6 +174,12 @@ Decision status legend used below:
 - `confirmed` Environment examples live in `.env.example`, not only in README.
 - `confirmed` New slice implementation chats should extend existing top-level
   directories rather than invent new root-level folders.
+- `confirmed` Consumer-owned dependency interfaces should be declared near the
+  usage site, preferably in a nearby `deps.go`.
+- `confirmed` Generated interaction mocks should live in a sibling `mocks/`
+  directory next to the consumer package.
+- `confirmed` Shared SQL transaction infrastructure belongs to
+  `internal/platform/`, not to one domain package.
 
 ## 4. High-Level API Baseline
 
@@ -382,12 +395,19 @@ within these boundaries.
 - `assumption` Default business timezone for MVP is `Europe/Moscow` unless
   overridden in deployment configuration.
 
-### 6.3 Naming
+### 6.3 Naming and Code Organization
 
 - `confirmed` Go package names are short, lower-case, and business-oriented.
 - `confirmed` Route paths use lower-case segments and noun-based groupings.
 - `confirmed` Database objects use `snake_case`.
 - `confirmed` Environment variables use the `AAS_` prefix.
+- `confirmed` Files should stay small and focused; split files when interfaces,
+  DTOs, orchestration, SQL helpers, and validation start mixing in one place.
+- `confirmed` Overengineering is forbidden: do not introduce extra layers,
+  patterns, or abstractions unless they simplify dependencies, testing, or
+  readability in this repository.
+- `confirmed` Manual DI through an explicit composition root is the approved
+  default over framework-driven containers.
 
 ### 6.4 Environment and Config
 
@@ -652,6 +672,30 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - regional shipment-photo viewer
   - nickname-based or screen-name-based VK recipient resolution
 
+### Slice H1 - Architecture and Test-Style Hardening
+
+- Technical context:
+  - the hardening phase changes code structure and execution artifacts, not
+    product scope
+  - composition root and shared infrastructure wiring become explicit
+  - unit-test conventions are standardized around table-driven tests and
+    `mockery`
+  - existing `S0-S3` behavior and scenarios must remain intact
+- Depends on:
+  - delivered `S0-S3`
+  - existing `internal/platform/`, `internal/logistics/`, and `internal/web/`
+    assembly points
+  - approved architecture-style and testing-style artifacts
+- Already fixed:
+  - HTML-first monolith remains the approved deployment and UI model
+  - ledger remains the stock source of truth
+  - external integrations stay behind infrastructure adapters
+- Must not be reconsidered locally:
+  - a full clean-architecture rewrite
+  - mass repository or package reorganization
+  - replacing stable existing tests only for aesthetic uniformity
+  - lowering coverage or dropping already implemented scenarios during refactor
+
 ### Slice S4 - Regional Distribution and Low-Stock Alert
 
 - Technical context:
@@ -659,6 +703,7 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - low-stock state is derived from stock vs threshold
   - threshold is per category per administered headquarters
 - Depends on:
+  - H1 hardening gate
   - `distribution`
   - `distribution_line`
   - `low_stock_threshold`
@@ -724,6 +769,8 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 
 - Requirements source: [docs/requirements.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/requirements.md)
 - Architecture source: [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
+- Architecture-style source: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md)
+- Testing-style source: [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
 - Delivery plan source: [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
 - ADR source: [docs/adr](/Users/dalependin/GolandProjects/aid-accounting-system/docs/adr)
 - Diagram source: [docs/diagrams.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams.md)

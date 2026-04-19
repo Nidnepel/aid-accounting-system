@@ -33,9 +33,10 @@ This split is intentional:
 4. Batch 1 reconciliation and authenticated navigation-shell hardening
 5. Shipment creation and shipment photos
 6. Regional reception and discrepancy handling
-7. Regional distribution and low-stock alerts
-8. Replenishment request flow
-9. Reference-data management screens if time remains
+7. Architecture and test-style hardening before future slices
+8. Regional distribution and low-stock alerts
+9. Replenishment request flow
+10. Reference-data management screens if time remains
 
 ## Related Artifacts
 
