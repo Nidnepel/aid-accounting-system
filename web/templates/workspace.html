@@ -1,8 +1,10 @@
 {{ define "workspace" }}
   {{ template "layout_start" . }}
-  <section class="panel">
-    <p>{{ .Intro }}</p>
-  </section>
+  {{ if .Intro }}
+    <section class="panel">
+      <p>{{ .Intro }}</p>
+    </section>
+  {{ end }}
   <section class="workspace-nav">
     {{ range .Nav }}
       <a class="nav-card" href="{{ .Href }}">{{ .Label }}</a>

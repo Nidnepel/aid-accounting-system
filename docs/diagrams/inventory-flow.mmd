@@ -1,5 +1,5 @@
 flowchart LR
-    CURRENT["Implemented now: Central Intake -> Movement Ledger -> Central Stock"] --> LEDGER
+    CURRENT["Implemented now: Central Intake -> Shipment Created -> Movement Ledger -> Central Stock + Pending Shipment"] --> LEDGER
     INTAKE["Central Intake"] --> LEDGER["Movement Ledger"]
     SHIPMENT["Shipment Created"] --> LEDGER
     RECEPTION["Regional Reception"] --> LEDGER

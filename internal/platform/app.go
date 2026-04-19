@@ -8,11 +8,13 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/media"
 	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
@@ -56,6 +58,12 @@ func NewApplication(cfg Config) (*Application, error) {
 		return nil, err
 	}
 
+	shipmentPhotoService := media.NewService(
+		media.NewSQLRepository(db),
+		filepath.Join(cfg.StorageRoot, "shipments"),
+		time.Now,
+	)
+
 	handler, err := web.NewHandler(web.HandlerDependencies{
 		Logger:         logger,
 		Authenticator:  access.NewService(access.NewRepository(db)),
@@ -69,6 +77,15 @@ func NewApplication(cfg Config) (*Application, error) {
 			logistics.NewSQLTransactor(db),
 		),
 		CategoryCatalog: reference.NewSQLCategoryRepository(db),
+		RegionalHQs:     reference.NewSQLHeadquartersRepository(db),
+		ShipmentService: logistics.NewShipmentServiceWithTransactor(
+			logistics.NewSQLShipmentRepository(db),
+			logistics.NewSQLShipmentStockRepository(db),
+			logistics.NewSQLMovementRepository(db),
+			time.Now,
+			logistics.NewSQLTransactor(db),
+		),
+		ShipmentPhotos: shipmentPhotoService,
 	})
 	if err != nil {
 		_ = db.Close()

@@ -2,10 +2,13 @@ package web
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/alexedwards/scs/v2"
 
@@ -28,6 +31,9 @@ type HandlerDependencies struct {
 	CentralStock    centralnav.StockService
 	IntakeService   centralnav.IntakeService
 	CategoryCatalog reference.CategoryRepository
+	RegionalHQs     reference.HeadquartersRepository
+	ShipmentService centralnav.ShipmentService
+	ShipmentPhotos  centralnav.ShipmentPhotoService
 }
 
 // NewHandler builds the application HTTP handler for S0 login and route boundaries.
@@ -50,6 +56,15 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	if deps.CategoryCatalog == nil {
 		return nil, errors.New("category catalog is required")
 	}
+	if deps.RegionalHQs == nil {
+		return nil, errors.New("regional headquarters catalog is required")
+	}
+	if deps.ShipmentService == nil {
+		return nil, errors.New("shipment service is required")
+	}
+	if deps.ShipmentPhotos == nil {
+		return nil, errors.New("shipment photo service is required")
+	}
 
 	renderer, err := NewRenderer()
 	if err != nil {
@@ -69,6 +84,9 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 		StockService:    deps.CentralStock,
 		IntakeService:   deps.IntakeService,
 		CategoryCatalog: deps.CategoryCatalog,
+		RegionalHQs:     deps.RegionalHQs,
+		ShipmentService: deps.ShipmentService,
+		ShipmentPhotos:  deps.ShipmentPhotos,
 	})
 	if err != nil {
 		return nil, err
@@ -81,26 +99,9 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	mux.Handle("POST /logout", protectedHandler(deps.SessionManager, logoutHandler(deps.SessionManager)))
 	mux.Handle("/central/", protectedHandler(deps.SessionManager, workspaceSection(renderer, centralWorkspacePageData())))
 	mux.Handle("/regional/", protectedHandler(deps.SessionManager, workspaceSection(renderer, regionalWorkspacePageData())))
-	mux.Handle("/photos/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Защищенные фотографии", "Доступ к фотографиям по авторизации появится в срезе отправок.")))
+	mux.Handle("GET /photos/{photoID}", protectedHandler(deps.SessionManager, photoHandler(deps.SessionManager, deps.ShipmentService, deps.ShipmentPhotos)))
 
 	return deps.SessionManager.LoadAndSave(mux), nil
-}
-
-func renderPlaceholder(renderer *Renderer, data PlaceholderPageData) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if err := renderer.Render(w, http.StatusOK, "placeholder", data); err != nil {
-			http.Error(w, "template rendering failed", http.StatusInternalServerError)
-		}
-	}
-}
-
-func placeholderSection(renderer *Renderer, heading, message string) http.Handler {
-	return renderPlaceholder(renderer, PlaceholderPageData{
-		Title:         heading,
-		Heading:       heading,
-		Message:       message,
-		LogoutVisible: true,
-	})
 }
 
 func workspaceSection(renderer *Renderer, data WorkspacePageData) http.Handler {
@@ -206,11 +207,77 @@ func centralWorkspacePageData() WorkspacePageData {
 		Heading:              page.Heading,
 		Intro:                page.Intro,
 		Nav:                  nav,
-		WorkspaceHomeLabel:   page.Title,
+		WorkspaceHomeLabel:   "",
 		WorkspaceHomeHref:    "/central/",
-		WorkspaceHomeCurrent: true,
+		WorkspaceHomeCurrent: false,
 		LogoutVisible:        true,
 	}
+}
+
+func photoHandler(
+	sessions *scs.SessionManager,
+	shipments centralnav.ShipmentService,
+	photos centralnav.ShipmentPhotoService,
+) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, ok := access.GetSessionUser(r.Context(), sessions)
+		if !ok {
+			http.Error(w, "missing session user", http.StatusUnauthorized)
+			return
+		}
+		if user.Role != access.RoleCentralAdmin {
+			http.NotFound(w, r)
+			return
+		}
+
+		photoID, err := parsePositiveInt64(r.PathValue("photoID"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+
+		photo, file, err := photos.OpenShipmentPhoto(r.Context(), photoID)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				http.NotFound(w, r)
+				return
+			}
+			http.Error(w, "failed to open shipment photo", http.StatusInternalServerError)
+			return
+		}
+		defer func() {
+			_ = file.Close()
+		}()
+
+		if _, err := shipments.ShipmentDetail(r.Context(), photo.ShipmentID, user.HeadquartersID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				http.NotFound(w, r)
+				return
+			}
+			http.Error(w, "failed to authorize shipment photo", http.StatusInternalServerError)
+			return
+		}
+
+		contentType := photo.ContentType
+		if contentType == "" {
+			contentType = "application/octet-stream"
+		}
+
+		w.Header().Set("Content-Type", contentType)
+		w.Header().Set("Content-Disposition", `inline; filename="`+photo.OriginalFilename+`"`)
+		if _, err := io.Copy(w, file); err != nil {
+			http.Error(w, "failed to stream shipment photo", http.StatusInternalServerError)
+		}
+	})
+}
+
+func parsePositiveInt64(value string) (int64, error) {
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || parsed <= 0 {
+		return 0, errors.New("invalid id")
+	}
+
+	return parsed, nil
 }
 
 func regionalWorkspacePageData() WorkspacePageData {
@@ -225,9 +292,9 @@ func regionalWorkspacePageData() WorkspacePageData {
 		Heading:              page.Heading,
 		Intro:                page.Intro,
 		Nav:                  nav,
-		WorkspaceHomeLabel:   page.Title,
+		WorkspaceHomeLabel:   "",
 		WorkspaceHomeHref:    "/regional/",
-		WorkspaceHomeCurrent: true,
+		WorkspaceHomeCurrent: false,
 		LogoutVisible:        true,
 	}
 }

@@ -1,0 +1,52 @@
+{{ define "central_shipment_detail" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    {{ if .Warning }}
+      <p class="warning-message">{{ .Warning }}</p>
+    {{ end }}
+    <dl class="confirm-list">
+      <dt>Номер поставки</dt>
+      <dd>#{{ .Shipment.ID }}</dd>
+      <dt>Региональный штаб</dt>
+      <dd>{{ .Shipment.DestinationHeadquartersName }}</dd>
+      <dt>Статус</dt>
+      <dd>Ожидает приемки</dd>
+    </dl>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>№ строки</th>
+          <th>Категория</th>
+          <th>Количество</th>
+          <th>Единица измерения</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $index, $line := .Shipment.Lines }}
+          <tr>
+            <td>{{ add1 $index }}</td>
+            <td>{{ $line.CategoryName }}</td>
+            <td>{{ $line.Quantity }}</td>
+            <td>{{ $line.UnitOfMeasure }}</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Фотографии поставки</h2>
+    {{ if .HasPhotos }}
+      <ul class="photo-list">
+        {{ range .Photos }}
+          <li><a href="/photos/{{ .ID }}">{{ .OriginalFilename }}</a></li>
+        {{ end }}
+      </ul>
+    {{ else }}
+      <p>К этой поставке пока не прикреплено ни одной фотографии.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

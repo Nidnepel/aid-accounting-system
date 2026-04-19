@@ -11,6 +11,7 @@ type Slice string
 const (
 	SliceS0 Slice = "s0"
 	SliceS1 Slice = "s1"
+	SliceS2 Slice = "s2"
 )
 
 type Account struct {
@@ -24,12 +25,18 @@ type Category struct {
 	UnitOfMeasure string
 }
 
+type StockSeed struct {
+	CategoryName string
+	Quantity     int64
+}
+
 type Package struct {
 	Slice         Slice
 	Summary       string
 	ManualDocPath string
 	Accounts      []Account
 	Categories    []Category
+	StockSeeds    []StockSeed
 }
 
 func (p Package) Runbook() string {
@@ -49,6 +56,12 @@ func (p Package) Runbook() string {
 		lines = append(lines, "Demo categories:")
 		for _, category := range p.Categories {
 			lines = append(lines, fmt.Sprintf("- %s (%s)", category.Name, category.UnitOfMeasure))
+		}
+	}
+	if len(p.StockSeeds) > 0 {
+		lines = append(lines, "Initial central stock:")
+		for _, stock := range p.StockSeeds {
+			lines = append(lines, fmt.Sprintf("- %s: %d", stock.CategoryName, stock.Quantity))
 		}
 	}
 
@@ -77,6 +90,21 @@ func PackageForSlice(raw string) (Package, error) {
 			Categories: []Category{
 				{Name: "Rice", UnitOfMeasure: "kg"},
 				{Name: "Water", UnitOfMeasure: "bottle"},
+			},
+		}, nil
+	case SliceS2:
+		return Package{
+			Slice:         SliceS2,
+			Summary:       "S2: создание отправки, pending shipment и защищенные фотографии отправки.",
+			ManualDocPath: "tests/smoke/s2-shipment-creation.md",
+			Accounts:      demoAccounts(),
+			Categories: []Category{
+				{Name: "Rice", UnitOfMeasure: "kg"},
+				{Name: "Water", UnitOfMeasure: "bottle"},
+			},
+			StockSeeds: []StockSeed{
+				{CategoryName: "Rice", Quantity: 40},
+				{CategoryName: "Water", Quantity: 20},
 			},
 		}, nil
 	default:

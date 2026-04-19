@@ -15,9 +15,9 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T019L` are complete. The pre-`S2` Batch 1
-UX follow-up gate is closed. The next execution point is `T020`, not
-`T019K-T019L`.
+**Current execution state**: `T001-T024` are complete. Batch 1, the pre-`S2`
+reconciliation gate, and Slice `S2` are closed. The next execution point is
+`T025`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -89,11 +89,11 @@ UX follow-up gate is closed. The next execution point is `T020`, not
 
 ### Batch 2 - Slice S2
 
-- [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go` after `S1*` and `T019L` are green
-- [ ] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
-- [ ] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
-- [ ] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`
-- [ ] T024 [US1] Verify Slice S2 and update shipment/photo docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [x] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go` after `S1*` and `T019L` are green
+- [x] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
+- [x] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
+- [x] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`
+- [x] T024 [US1] Verify Slice S2 and update shipment/photo docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 
 **Checkpoint**: User Story 1 supports central intake and dispatch flow end to end
 
@@ -236,7 +236,7 @@ UX follow-up gate is closed. The next execution point is `T020`, not
 ### Handoff Rule
 
 Implementation chats should usually start from the next incomplete task in the
-current gate. Right now that means `T020`.
+current gate. Right now that means `T025`.
 
 They must always read:
 

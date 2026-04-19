@@ -1,0 +1,70 @@
+{{ define "central_shipment_form" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    {{ if not .Destinations }}
+      <p class="warning-message">Пока не настроен ни один региональный штаб. Добавьте штаб перед созданием отправки.</p>
+    {{ end }}
+    {{ if not .Categories }}
+      <p class="warning-message">Пока не настроена ни одна категория помощи. Добавьте категорию перед созданием отправки.</p>
+    {{ end }}
+    {{ if and .Destinations .Categories }}
+    <form class="auth-form shipment-form" method="post" action="/central/shipments/new">
+      <label>
+        <span>Региональный штаб</span>
+        <select name="destination_headquarters_id">
+          <option value="">Выберите региональный штаб</option>
+          {{ range .Destinations }}
+            <option value="{{ .ID }}"{{ if eq $.DestinationHeadquartersID .ID }} selected{{ end }}>
+              {{ .Name }}
+            </option>
+          {{ end }}
+        </select>
+      </label>
+      <table class="stock-table shipment-form-table">
+        <thead>
+          <tr>
+            <th>№ строки</th>
+            <th>Категория</th>
+            <th>Количество</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range $index, $line := .Lines }}
+            <tr>
+              <td>{{ add1 $index }}</td>
+              <td>
+                <label class="table-field">
+                  <span class="visually-hidden">Категория</span>
+                  <select name="category_id">
+                    <option value="">Выберите категорию</option>
+                    {{ range $.Categories }}
+                      <option value="{{ .ID }}"{{ if eq $line.CategoryID .ID }} selected{{ end }}>
+                        {{ .Name }} ({{ .UnitOfMeasure }})
+                      </option>
+                    {{ end }}
+                  </select>
+                </label>
+              </td>
+              <td>
+                <label class="table-field">
+                  <span class="visually-hidden">Количество</span>
+                  <input type="number" min="1" name="quantity" value="{{ $line.Quantity }}">
+                </label>
+              </td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+      <div class="form-actions">
+        <button type="submit">Перейти к подтверждению</button>
+        <button type="submit" name="add_line" value="yes">Добавить строку</button>
+      </div>
+    </form>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

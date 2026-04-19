@@ -28,11 +28,20 @@ func TestCentralWorkspaceShowsCentralNavigationOnly(t *testing.T) {
 	if strings.Contains(body, "Запрос пополнения") {
 		t.Fatalf("central workspace body contains regional nav item: %s", body)
 	}
-	if !strings.Contains(body, "Рабочая область центрального штаба") {
-		t.Fatalf("central workspace body missing russian heading: %s", body)
+	if !strings.Contains(body, "СИСТЕМА УЧЕТА ГУМАНИТАРНОЙ ПОМОЩИ") {
+		t.Fatalf("central workspace body missing corrected main heading: %s", body)
 	}
-	if !strings.Contains(body, `<span class="shell-link shell-link-current">Рабочая область центрального штаба</span>`) {
-		t.Fatalf("central workspace body missing current workspace shell label: %s", body)
+	if strings.Contains(body, "Центральный администратор работает только с остатками центрального штаба") {
+		t.Fatalf("central workspace body still contains redundant intro copy: %s", body)
+	}
+	if strings.Contains(body, "Вернуться на главную") {
+		t.Fatalf("central workspace body should not show return-home button on the main page: %s", body)
+	}
+	if !strings.Contains(body, `class="app-header-bar app-header-bar-logout-only"`) {
+		t.Fatalf("central workspace body missing logout-only header alignment class: %s", body)
+	}
+	if strings.Contains(body, `<p class="eyebrow">`) {
+		t.Fatalf("central workspace body still contains duplicated global heading: %s", body)
 	}
 	if !strings.Contains(body, `action="/logout"`) {
 		t.Fatalf("central workspace body missing logout form: %s", body)
@@ -63,8 +72,14 @@ func TestRegionalWorkspaceShowsRegionalNavigationOnly(t *testing.T) {
 	if !strings.Contains(text, "Рабочая область регионального штаба") {
 		t.Fatalf("regional workspace body missing russian heading: %s", text)
 	}
-	if !strings.Contains(text, `<span class="shell-link shell-link-current">Рабочая область регионального штаба</span>`) {
-		t.Fatalf("regional workspace body missing current workspace shell label: %s", text)
+	if strings.Contains(text, "Вернуться на главную") {
+		t.Fatalf("regional workspace body should not show return-home button on the main page: %s", text)
+	}
+	if !strings.Contains(text, `class="app-header-bar app-header-bar-logout-only"`) {
+		t.Fatalf("regional workspace body missing logout-only header alignment class: %s", text)
+	}
+	if strings.Contains(text, `<p class="eyebrow">`) {
+		t.Fatalf("regional workspace body still contains duplicated global heading: %s", text)
 	}
 	if !strings.Contains(text, `action="/logout"`) {
 		t.Fatalf("regional workspace body missing logout form: %s", text)

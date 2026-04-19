@@ -1,0 +1,45 @@
+{{ define "central_shipment_confirm" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>Проверьте состав отправки перед записью в систему. Остатки центрального штаба уменьшатся сразу после подтверждения.</p>
+    <dl class="confirm-list">
+      <dt>Региональный штаб</dt>
+      <dd>{{ .DestinationHeadquarters }}</dd>
+    </dl>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>№ строки</th>
+          <th>Категория</th>
+          <th>Количество</th>
+          <th>Единица измерения</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $index, $line := .Lines }}
+          <tr>
+            <td>{{ add1 $index }}</td>
+            <td>{{ $line.Category }}</td>
+            <td>{{ $line.Quantity }}</td>
+            <td>{{ $line.UnitOfMeasure }}</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    <form class="auth-form" method="post" action="/central/shipments/new" enctype="multipart/form-data">
+      <input type="hidden" name="destination_headquarters_id" value="{{ .DestinationHeadquartersID }}">
+      {{ range .Lines }}
+        <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+        <input type="hidden" name="quantity" value="{{ .Quantity }}">
+      {{ end }}
+      <input type="hidden" name="confirm" value="yes">
+      <label>
+        <span>Фотографии отправки</span>
+        <input type="file" name="photos" multiple>
+      </label>
+      <p class="helper-text">Фотографии необязательны. Они будут доступны только по авторизации и не станут публичными.</p>
+      <button type="submit">Подтвердить отправку</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

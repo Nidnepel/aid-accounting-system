@@ -11,7 +11,7 @@
     <div class="app-shell">
       <header class="app-header">
         {{ if or .WorkspaceHomeLabel .LogoutVisible }}
-          <div class="app-header-bar">
+          <div class="app-header-bar{{ if and .LogoutVisible (not .WorkspaceHomeLabel) }} app-header-bar-logout-only{{ end }}">
             {{ if .WorkspaceHomeLabel }}
               <div class="shell-home">
                 {{ if .WorkspaceHomeCurrent }}
@@ -28,7 +28,6 @@
             {{ end }}
           </div>
         {{ end }}
-        <p class="eyebrow">Система учета помощи</p>
         <h1>{{ .Heading }}</h1>
       </header>
       <main class="app-main">

@@ -9,10 +9,12 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/media"
 	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 )
 
@@ -36,11 +38,108 @@ func (stubIntakeService) RegisterIntake(_ context.Context, _ logistics.RegisterI
 
 type stubCategoryCatalog struct{}
 
+type stubRegionalHeadquartersCatalog struct{}
+
+type stubShipmentService struct {
+	pending    []logistics.PendingShipment
+	detail     logistics.ShipmentDetail
+	createErr  error
+	createFunc func(command logistics.CreateShipmentCommand) (logistics.CreateShipmentResult, error)
+}
+
+type stubShipmentPhotoService struct {
+	photos    []media.ShipmentPhoto
+	openPhoto media.ShipmentPhoto
+	openBody  string
+	openErr   error
+}
+
 func (stubCategoryCatalog) ListCategories(_ context.Context) ([]reference.Category, error) {
 	return []reference.Category{
 		{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
 		{ID: 11, Name: "Water", UnitOfMeasure: "bottles"},
 	}, nil
+}
+
+func (stubRegionalHeadquartersCatalog) ListRegionalHeadquarters(_ context.Context) ([]reference.Headquarters, error) {
+	return []reference.Headquarters{
+		{ID: 7, Name: "Региональный штаб 1", Code: "regional-hq-1", Kind: "regional"},
+	}, nil
+}
+
+func (s stubShipmentService) CreateShipment(_ context.Context, command logistics.CreateShipmentCommand) (logistics.CreateShipmentResult, error) {
+	if s.createFunc != nil {
+		return s.createFunc(command)
+	}
+	if s.createErr != nil {
+		return logistics.CreateShipmentResult{}, s.createErr
+	}
+
+	return logistics.CreateShipmentResult{ShipmentID: 501}, nil
+}
+
+func (s stubShipmentService) PendingShipments(_ context.Context, originHeadquartersID int64) ([]logistics.PendingShipment, error) {
+	return append([]logistics.PendingShipment(nil), s.pending...), nil
+}
+
+func (s stubShipmentService) ShipmentDetail(_ context.Context, shipmentID, originHeadquartersID int64) (logistics.ShipmentDetail, error) {
+	if s.detail.ID == 0 {
+		return logistics.ShipmentDetail{
+			ID:                          shipmentID,
+			OriginHeadquartersID:        originHeadquartersID,
+			DestinationHeadquartersID:   7,
+			DestinationHeadquartersName: "Региональный штаб 1",
+			Status:                      logistics.ShipmentStatusPending,
+			CreatedAt:                   time.Now(),
+			Lines: []logistics.ShipmentDetailLine{
+				{CategoryID: 10, CategoryName: "Rice", UnitOfMeasure: "kg", Quantity: 25},
+			},
+		}, nil
+	}
+
+	return s.detail, nil
+}
+
+func (s stubShipmentPhotoService) SaveShipmentPhoto(_ context.Context, shipmentID int64, originalFilename, contentType string, source io.Reader) (media.ShipmentPhoto, error) {
+	return media.ShipmentPhoto{
+		ID:               900 + shipmentID,
+		ShipmentID:       shipmentID,
+		StoragePath:      "7/test.jpg",
+		OriginalFilename: originalFilename,
+		ContentType:      contentType,
+		CreatedAt:        time.Now(),
+	}, nil
+}
+
+func (s stubShipmentPhotoService) ListShipmentPhotos(_ context.Context, shipmentID int64) ([]media.ShipmentPhoto, error) {
+	if len(s.photos) == 0 {
+		return nil, nil
+	}
+
+	return append([]media.ShipmentPhoto(nil), s.photos...), nil
+}
+
+func (s stubShipmentPhotoService) OpenShipmentPhoto(_ context.Context, photoID int64) (media.ShipmentPhoto, io.ReadCloser, error) {
+	if s.openErr != nil {
+		return media.ShipmentPhoto{}, nil, s.openErr
+	}
+
+	photo := s.openPhoto
+	if photo.ID == 0 {
+		photo = media.ShipmentPhoto{
+			ID:               photoID,
+			ShipmentID:       501,
+			OriginalFilename: "shipment.jpg",
+			ContentType:      "image/jpeg",
+		}
+	}
+
+	body := s.openBody
+	if body == "" {
+		body = "fake image bytes"
+	}
+
+	return photo, io.NopCloser(strings.NewReader(body)), nil
 }
 
 func (s stubAuthenticator) Authenticate(_ context.Context, login, password string) (access.SessionUser, error) {
@@ -187,6 +286,12 @@ func TestAuthenticatedPageRendersPostOnlyLogoutInSharedShell(t *testing.T) {
 func mustNewTestHandler(t *testing.T) http.Handler {
 	t.Helper()
 
+	return mustNewTestHandlerWithDeps(t, stubShipmentService{}, stubShipmentPhotoService{})
+}
+
+func mustNewTestHandlerWithDeps(t *testing.T, shipmentService stubShipmentService, shipmentPhotos stubShipmentPhotoService) http.Handler {
+	t.Helper()
+
 	handler, err := NewHandler(HandlerDependencies{
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Authenticator: stubAuthenticator{
@@ -209,6 +314,9 @@ func mustNewTestHandler(t *testing.T) http.Handler {
 		CentralStock:    stubCentralStockService{},
 		IntakeService:   stubIntakeService{},
 		CategoryCatalog: stubCategoryCatalog{},
+		RegionalHQs:     stubRegionalHeadquartersCatalog{},
+		ShipmentService: shipmentService,
+		ShipmentPhotos:  shipmentPhotos,
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

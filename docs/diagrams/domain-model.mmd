@@ -1,7 +1,7 @@
 classDiagram
     class SliceStatusLegend {
-        implemented_now Headquarters,UserAccount,Category,Intake,IntakeLine,MovementEntry
-        planned_next ShipmentLine,ShipmentReceptionLine,DistributionLine
+        implemented_now Headquarters,UserAccount,Category,Intake,IntakeLine,Shipment,ShipmentLine,ShipmentPhoto,MovementEntry
+        planned_next ShipmentReceptionLine,DistributionLine
     }
 
     class UserAccount {
@@ -62,6 +62,7 @@ classDiagram
         int64 shipment_id
         string storage_path
         string original_filename
+        string content_type
     }
 
     class ShipmentReception {
