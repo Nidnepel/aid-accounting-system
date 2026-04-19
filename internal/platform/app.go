@@ -15,6 +15,7 @@ import (
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
 	"github.com/Nidnepel/aid-accounting-system/internal/media"
+	"github.com/Nidnepel/aid-accounting-system/internal/messaging"
 	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
@@ -63,10 +64,20 @@ func NewApplication(cfg Config) (*Application, error) {
 		filepath.Join(cfg.StorageRoot, "shipments"),
 		time.Now,
 	)
+	accessRepo := access.NewRepository(db)
+	var vkTransport messaging.VKTransport
+	if cfg.VKEnabled {
+		vkTransport = NewVKTransport(cfg.VKAPIToken)
+	}
+	discrepancyNotifier := messaging.NewDiscrepancyNotifier(
+		accessRepo,
+		vkTransport,
+		logger,
+	)
 
 	handler, err := web.NewHandler(web.HandlerDependencies{
 		Logger:         logger,
-		Authenticator:  access.NewService(access.NewRepository(db)),
+		Authenticator:  access.NewService(accessRepo),
 		SessionManager: access.NewSessionManager(),
 		CentralStock:   inventory.NewService(inventory.NewSQLLedgerRepository(db)),
 		IntakeService: logistics.NewServiceWithTransactor(
@@ -86,6 +97,13 @@ func NewApplication(cfg Config) (*Application, error) {
 			logistics.NewSQLTransactor(db),
 		),
 		ShipmentPhotos: shipmentPhotoService,
+		RegionalShipments: logistics.NewShipmentReceptionServiceWithDependencies(
+			logistics.NewSQLShipmentRepository(db),
+			logistics.NewSQLMovementRepository(db),
+			time.Now,
+			logistics.NewSQLTransactor(db),
+			discrepancyNotifier,
+		),
 	})
 	if err != nil {
 		_ = db.Close()

@@ -3,6 +3,8 @@ package demo
 import (
 	"fmt"
 	"net/url"
+	"os"
+	"strconv"
 	"strings"
 )
 
@@ -12,12 +14,14 @@ const (
 	SliceS0 Slice = "s0"
 	SliceS1 Slice = "s1"
 	SliceS2 Slice = "s2"
+	SliceS3 Slice = "s3"
 )
 
 type Account struct {
 	Login    string
 	Password string
 	Role     string
+	VKPeerID *int64
 }
 
 type Category struct {
@@ -37,6 +41,7 @@ type Package struct {
 	Accounts      []Account
 	Categories    []Category
 	StockSeeds    []StockSeed
+	Notes         []string
 }
 
 func (p Package) Runbook() string {
@@ -62,6 +67,12 @@ func (p Package) Runbook() string {
 		lines = append(lines, "Initial central stock:")
 		for _, stock := range p.StockSeeds {
 			lines = append(lines, fmt.Sprintf("- %s: %d", stock.CategoryName, stock.Quantity))
+		}
+	}
+	if len(p.Notes) > 0 {
+		lines = append(lines, "Demo notes:")
+		for _, note := range p.Notes {
+			lines = append(lines, "- "+note)
 		}
 	}
 
@@ -107,14 +118,40 @@ func PackageForSlice(raw string) (Package, error) {
 				{CategoryName: "Water", Quantity: 20},
 			},
 		}, nil
+	case SliceS3:
+		return Package{
+			Slice:         SliceS3,
+			Summary:       "S3: приемка входящей поставки региональным штабом, рост регионального остатка по факту и уведомление о расхождении через VK.",
+			ManualDocPath: "tests/smoke/s3-shipment-reception.md",
+			Accounts:      demoAccounts(),
+			Categories: []Category{
+				{Name: "Rice", UnitOfMeasure: "kg"},
+				{Name: "Water", UnitOfMeasure: "bottle"},
+			},
+			StockSeeds: []StockSeed{
+				{CategoryName: "Rice", Quantity: 40},
+				{CategoryName: "Water", Quantity: 20},
+			},
+			Notes: []string{
+				"Подготовлены две ожидающие приемки поставки: одна для приемки без расхождения, одна для приемки с расхождением.",
+				"Если локально задан `DEMO_VK_PEER_ID`, он автоматически записывается в `central_admin_demo` при demo reset.",
+			},
+		}, nil
 	default:
 		return Package{}, fmt.Errorf("unsupported demo slice %q", raw)
 	}
 }
 
 func demoAccounts() []Account {
+	var centralVKPeerID *int64
+	if raw := os.Getenv("AAS_DEMO_CENTRAL_VK_PEER_ID"); raw != "" {
+		if parsed, err := strconv.ParseInt(raw, 10, 64); err == nil && parsed > 0 {
+			centralVKPeerID = &parsed
+		}
+	}
+
 	return []Account{
-		{Login: "central_admin_demo", Password: "central-demo-pass", Role: "central_admin"},
+		{Login: "central_admin_demo", Password: "central-demo-pass", Role: "central_admin", VKPeerID: centralVKPeerID},
 		{Login: "regional_admin_demo", Password: "regional-demo-pass", Role: "regional_admin"},
 	}
 }

@@ -15,9 +15,9 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T024` are complete. Batch 1, the pre-`S2`
-reconciliation gate, and Slice `S2` are closed. The next execution point is
-`T025`.
+**Current execution state**: `T001-T029` are complete. Batch 1, the pre-`S2`
+reconciliation gate, Slice `S2`, and Slice `S3` are closed. The next
+execution point is `T030`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -107,11 +107,11 @@ reconciliation gate, and Slice `S2` are closed. The next execution point is
 
 ### Slice S3
 
-- [ ] T025 [US2] Write failing tests for regional reception scope, one-time finalization, actual-quantity validation, and discrepancy stock rules in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and any required scope tests under `internal/web/*_test.go`
-- [ ] T026 [US2] Extend the post-S2 shipment model with one-final-reception persistence and status-transition support in `db/migrations/`, `internal/logistics/`, and any needed schema-invariant tests
-- [ ] T027 [US2] Implement `/regional/shipments` and `/regional/shipments/{shipmentID}/receive` with confirmation, Russian UX, explicit result states, and no regional shipment-photo viewer in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
-- [ ] T028 [US2] Implement discrepancy notification for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings, including missing-binding handling and no rollback on VK failure, in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and required orchestration code
-- [ ] T029 [US2] Verify Slice S3, add `make demo-s3`, and update smoke/manual discrepancy docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T025 [US2] Write failing tests for regional reception scope, one-time finalization, actual-quantity validation, and discrepancy stock rules in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and any required scope tests under `internal/web/*_test.go`
+- [x] T026 [US2] Extend the post-S2 shipment model with one-final-reception persistence and status-transition support in `db/migrations/`, `internal/logistics/`, and any needed schema-invariant tests
+- [x] T027 [US2] Implement `/regional/shipments` and `/regional/shipments/{shipmentID}/receive` with confirmation, Russian UX, explicit result states, and no regional shipment-photo viewer in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
+- [x] T028 [US2] Implement discrepancy notification for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings, including missing-binding handling and no rollback on VK failure, in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and required orchestration code
+- [x] T029 [US2] Verify Slice S3, add `make demo-s3`, and update smoke/manual discrepancy docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 ### Slice S4 - Distribution Subset
 
@@ -236,7 +236,7 @@ reconciliation gate, and Slice `S2` are closed. The next execution point is
 ### Handoff Rule
 
 Implementation chats should usually start from the next incomplete task in the
-current gate. Right now that means `T025`.
+current gate. Right now that means `T030`.
 
 They must always read:
 

@@ -14,7 +14,10 @@ var (
 	ErrInvalidShipmentScope = errors.New("invalid shipment scope")
 )
 
-const ShipmentStatusPending = "pending"
+const (
+	ShipmentStatusPending  = "pending"
+	ShipmentStatusReceived = "received"
+)
 
 type AvailableStockRow struct {
 	CategoryID int64

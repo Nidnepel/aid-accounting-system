@@ -25,6 +25,11 @@ type SeedResult struct {
 	RegionalUserID int64
 }
 
+type pendingShipmentSeedLine struct {
+	categoryName string
+	quantity     int64
+}
+
 func OpenDatabase(ctx context.Context, dsn string) (*sql.DB, error) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
@@ -124,6 +129,11 @@ func seedPackage(ctx context.Context, tx *sql.Tx, pkg Package) (SeedResult, erro
 			return SeedResult{}, err
 		}
 	}
+	if pkg.Slice == SliceS3 {
+		if err := seedS3PendingShipments(ctx, tx, centralHQID, regionalHQID, centralUserID, categoryIDs); err != nil {
+			return SeedResult{}, err
+		}
+	}
 
 	return SeedResult{
 		Package:        pkg,
@@ -205,18 +215,19 @@ func upsertUserAccount(ctx context.Context, tx *sql.Tx, account Account, headqua
 		return 0, fmt.Errorf("hash password for %s: %w", account.Login, err)
 	}
 
-	const query = `
-INSERT INTO user_account (login, password_hash, role, headquarters_id, is_active)
-VALUES ($1, $2, $3, $4, TRUE)
+	const queryWithVK = `
+INSERT INTO user_account (login, password_hash, role, headquarters_id, vk_peer_id, is_active)
+VALUES ($1, $2, $3, $4, $5, TRUE)
 ON CONFLICT (login) DO UPDATE
 SET
     password_hash = EXCLUDED.password_hash,
     role = EXCLUDED.role,
     headquarters_id = EXCLUDED.headquarters_id,
+    vk_peer_id = EXCLUDED.vk_peer_id,
     is_active = TRUE
 RETURNING id
 `
-	return queryID(ctx, tx, query, account.Login, string(hash), account.Role, headquartersID)
+	return queryID(ctx, tx, queryWithVK, account.Login, string(hash), account.Role, headquartersID, account.VKPeerID)
 }
 
 func upsertCategory(ctx context.Context, tx *sql.Tx, category Category) (int64, error) {
@@ -255,6 +266,96 @@ func queryID(ctx context.Context, tx *sql.Tx, query string, args ...any) (int64,
 	}
 
 	return id, nil
+}
+
+func seedS3PendingShipments(
+	ctx context.Context,
+	tx *sql.Tx,
+	centralHQID, regionalHQID, actorUserID int64,
+	categoryIDs map[string]int64,
+) error {
+	type seedShipment struct {
+		lines []pendingShipmentSeedLine
+	}
+
+	shipments := []seedShipment{
+		{
+			lines: []pendingShipmentSeedLine{
+				{categoryName: "Rice", quantity: 12},
+				{categoryName: "Water", quantity: 4},
+			},
+		},
+		{
+			lines: []pendingShipmentSeedLine{
+				{categoryName: "Rice", quantity: 10},
+				{categoryName: "Water", quantity: 6},
+			},
+		},
+	}
+
+	for _, shipment := range shipments {
+		if err := seedPendingShipment(ctx, tx, centralHQID, regionalHQID, actorUserID, categoryIDs, shipment.lines); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func seedPendingShipment(
+	ctx context.Context,
+	tx *sql.Tx,
+	centralHQID, regionalHQID, actorUserID int64,
+	categoryIDs map[string]int64,
+	lines []pendingShipmentSeedLine,
+) error {
+	const shipmentQuery = `
+INSERT INTO shipment (origin_headquarters_id, destination_headquarters_id, actor_user_id, status, created_at)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+`
+	const shipmentLineQuery = `
+INSERT INTO shipment_line (shipment_id, category_id, quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`
+	const movementQuery = `
+INSERT INTO movement_entry (
+    headquarters_id,
+    category_id,
+    actor_user_id,
+    quantity_delta,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
+    created_at
+)
+VALUES ($1, $2, $3, $4, NULL, $5, NULL, NULL, $6)
+`
+
+	createdAt := time.Now().UTC()
+	shipmentID, err := queryID(ctx, tx, shipmentQuery, centralHQID, regionalHQID, actorUserID, "pending", createdAt)
+	if err != nil {
+		return fmt.Errorf("seed pending shipment: %w", err)
+	}
+
+	for _, line := range lines {
+		categoryID, ok := categoryIDs[line.categoryName]
+		if !ok {
+			return fmt.Errorf("seed shipment category %q not found", line.categoryName)
+		}
+
+		shipmentLineID, err := queryID(ctx, tx, shipmentLineQuery, shipmentID, categoryID, line.quantity)
+		if err != nil {
+			return fmt.Errorf("seed shipment line for %s: %w", line.categoryName, err)
+		}
+		if _, err := tx.ExecContext(ctx, movementQuery, centralHQID, categoryID, actorUserID, -line.quantity, shipmentLineID, createdAt); err != nil {
+			return fmt.Errorf("seed shipment movement for %s: %w", line.categoryName, err)
+		}
+	}
+
+	return nil
 }
 
 func migrationsDir() string {

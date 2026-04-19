@@ -22,6 +22,7 @@ type UserAccount struct {
 	PasswordHash   string
 	Role           Role
 	HeadquartersID int64
+	VKPeerID       *int64
 	IsActive       bool
 }
 

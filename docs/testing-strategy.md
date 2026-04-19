@@ -223,6 +223,15 @@ Project standard:
   - final verification command set: `make lint`, `go vet ./...`, `go build ./cmd/server`, and `go test ./...`
 - Main risk:
   - incorrect discrepancy semantics or implicit partial reception
+- Implemented evidence:
+  - `internal/logistics/reception_service_test.go` covers headquarters scope, one-time finalization, exact/discrepancy receive paths, full line coverage, over-receipt rejection, and non-blocking notifier failure after committed reception
+  - `internal/inventory/stock_service_test.go` covers regional stock growth by `actual_quantity` and confirms that missing quantity does not return to central stock
+  - `internal/web/regional_shipment_test.go` covers the Russian pending-shipment empty state, expected-vs-actual receive table, confirmation copy, and user-facing validation feedback
+  - `internal/messaging/discrepancy_test.go` covers full delivery, partial-recipient coverage, and no-reachable-recipient behavior through persisted `vk_peer_id` bindings
+  - `internal/platform/vk_test.go` covers the outbound VK transport call shape for `messages.send`
+  - `tests/smoke/s3_shipment_reception_test.go` covers exact receipt, discrepancy receipt, and repeated-receive rejection through the regional HTML flow
+  - `tests/smoke/s3-shipment-reception.md` records the canonical `make demo-s3` manual path in Russian
+  - fresh verification command set: `go test ./internal/logistics ./internal/inventory ./internal/messaging ./internal/platform ./internal/web ./internal/access`, `go test ./tests/smoke -run TestS3ShipmentReceptionSmoke -v`, `make lint`, `go vet ./...`, `go build ./cmd/server`, startup with `GET /healthz`, and `go test ./...`
 
 ### S4
 

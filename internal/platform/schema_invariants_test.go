@@ -3,9 +3,12 @@ package platform
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -251,7 +254,23 @@ func mustPrepareSchemaTestDB(t *testing.T) *sql.DB {
 		dsn = defaultSchemaTestDSN
 	}
 
-	db, err := openDatabase(ctx, dsn)
+	adminDB, err := openDatabase(ctx, dsn)
+	if err != nil {
+		t.Fatalf("open schema admin database: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = adminDB.Close()
+	})
+
+	schemaName := schemaTestSchemaName(t.Name())
+	if _, err := adminDB.ExecContext(ctx, `CREATE SCHEMA `+schemaName); err != nil {
+		t.Fatalf("create schema %q: %v", schemaName, err)
+	}
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `DROP SCHEMA IF EXISTS `+schemaName+` CASCADE`)
+	})
+
+	db, err := openDatabase(ctx, schemaTestDSNWithSearchPath(t, dsn, schemaName))
 	if err != nil {
 		t.Fatalf("open schema test database: %v", err)
 	}
@@ -259,7 +278,6 @@ func mustPrepareSchemaTestDB(t *testing.T) *sql.DB {
 		_ = db.Close()
 	})
 
-	resetSchema(t, ctx, db)
 	runTestMigrations(t, ctx, db)
 
 	return db
@@ -271,20 +289,6 @@ func testContext(t *testing.T) context.Context {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	t.Cleanup(cancel)
 	return ctx
-}
-
-func resetSchema(t *testing.T, ctx context.Context, db *sql.DB) {
-	t.Helper()
-
-	statements := []string{
-		`DROP SCHEMA IF EXISTS public CASCADE`,
-		`CREATE SCHEMA public`,
-	}
-	for _, statement := range statements {
-		if _, err := db.ExecContext(ctx, statement); err != nil {
-			t.Fatalf("reset schema with %q: %v", statement, err)
-		}
-	}
 }
 
 func runTestMigrations(t *testing.T, ctx context.Context, db *sql.DB) {
@@ -307,6 +311,26 @@ func testMigrationsDir(t *testing.T) string {
 	}
 
 	return filepath.Join(filepath.Dir(file), "..", "..", "db", "migrations")
+}
+
+func schemaTestDSNWithSearchPath(t *testing.T, rawDSN, schemaName string) string {
+	t.Helper()
+
+	parsed, err := url.Parse(rawDSN)
+	if err != nil {
+		t.Fatalf("url.Parse(%q): %v", rawDSN, err)
+	}
+
+	query := parsed.Query()
+	query.Set("search_path", schemaName)
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
+func schemaTestSchemaName(testName string) string {
+	replacer := strings.NewReplacer("/", "_", " ", "_", "-", "_")
+	safeName := strings.ToLower(replacer.Replace(testName))
+	return fmt.Sprintf("platform_%d_%s", time.Now().UnixNano(), safeName)
 }
 
 func insertHeadquarters(t *testing.T, ctx context.Context, db *sql.DB, name, code, kind string) int64 {

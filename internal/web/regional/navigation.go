@@ -14,12 +14,12 @@ type LandingPage struct {
 
 func LandingPageData() LandingPage {
 	return LandingPage{
-		Title:   "Рабочая область регионального штаба",
-		Heading: "Рабочая область регионального штаба",
-		Intro:   "Региональный администратор работает только в пределах назначенного штаба: с остатками, входящими отправками, выдачей, порогами и запросами пополнения.",
+		Title:   "СИСТЕМА УЧЕТА ГУМАНИТАРНОЙ ПОМОЩИ",
+		Heading: "СИСТЕМА УЧЕТА ГУМАНИТАРНОЙ ПОМОЩИ",
+		Intro:   "",
 		Nav: []NavItem{
 			{Label: "Остатки регионального штаба", Href: "/regional/stock"},
-			{Label: "Входящие отправки", Href: "/regional/shipments"},
+			{Label: "Входящие поставки", Href: "/regional/shipments"},
 			{Label: "Выдача помощи", Href: "/regional/distributions/new"},
 			{Label: "Пороговые остатки", Href: "/regional/thresholds"},
 			{Label: "Запрос пополнения", Href: "/regional/replenishment"},

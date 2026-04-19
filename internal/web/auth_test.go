@@ -286,10 +286,27 @@ func TestAuthenticatedPageRendersPostOnlyLogoutInSharedShell(t *testing.T) {
 func mustNewTestHandler(t *testing.T) http.Handler {
 	t.Helper()
 
-	return mustNewTestHandlerWithDeps(t, stubShipmentService{}, stubShipmentPhotoService{})
+	return mustNewTestHandlerWithRegionalDeps(t, stubRegionalShipmentService{})
 }
 
 func mustNewTestHandlerWithDeps(t *testing.T, shipmentService stubShipmentService, shipmentPhotos stubShipmentPhotoService) http.Handler {
+	t.Helper()
+
+	return mustNewTestHandlerWithAllDeps(t, shipmentService, shipmentPhotos, stubRegionalShipmentService{})
+}
+
+func mustNewTestHandlerWithRegionalDeps(t *testing.T, regionalShipmentService stubRegionalShipmentService) http.Handler {
+	t.Helper()
+
+	return mustNewTestHandlerWithAllDeps(t, stubShipmentService{}, stubShipmentPhotoService{}, regionalShipmentService)
+}
+
+func mustNewTestHandlerWithAllDeps(
+	t *testing.T,
+	shipmentService stubShipmentService,
+	shipmentPhotos stubShipmentPhotoService,
+	regionalShipmentService stubRegionalShipmentService,
+) http.Handler {
 	t.Helper()
 
 	handler, err := NewHandler(HandlerDependencies{
@@ -310,13 +327,14 @@ func mustNewTestHandlerWithDeps(t *testing.T, shipmentService stubShipmentServic
 				},
 			},
 		},
-		SessionManager:  access.NewSessionManager(),
-		CentralStock:    stubCentralStockService{},
-		IntakeService:   stubIntakeService{},
-		CategoryCatalog: stubCategoryCatalog{},
-		RegionalHQs:     stubRegionalHeadquartersCatalog{},
-		ShipmentService: shipmentService,
-		ShipmentPhotos:  shipmentPhotos,
+		SessionManager:    access.NewSessionManager(),
+		CentralStock:      stubCentralStockService{},
+		IntakeService:     stubIntakeService{},
+		CategoryCatalog:   stubCategoryCatalog{},
+		RegionalHQs:       stubRegionalHeadquartersCatalog{},
+		ShipmentService:   shipmentService,
+		ShipmentPhotos:    shipmentPhotos,
+		RegionalShipments: regionalShipmentService,
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

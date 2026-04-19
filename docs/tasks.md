@@ -221,7 +221,10 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T020-T024` are complete and close Slice `S2` with shipment creation,
   protected shipment-photo handling, and the recorded local demo/manual
   package.
-- The next implementation execution point is `T025`.
+- `T025-T029` are complete and close Slice `S3` with regional reception,
+  discrepancy handling, VK recipient routing through `user_account.vk_peer_id`,
+  and the recorded local demo/manual package.
+- The next implementation execution point is `T030`.
 
 ## Phase 1: Setup
 
@@ -761,7 +764,7 @@ Task list:
 
 #### T025
 
-- [ ] T025 [US2] Write failing tests for regional reception scope, one-time finalization, actual-quantity validation, and discrepancy stock rules in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and any required scope tests under `internal/web/*_test.go`
+- [x] T025 [US2] Write failing tests for regional reception scope, one-time finalization, actual-quantity validation, and discrepancy stock rules in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and any required scope tests under `internal/web/*_test.go`
 Type: verification
 Detail level: implementation-ready
 Depends on: T024
@@ -774,7 +777,7 @@ Done condition: domain behavior for reception and discrepancy is fully locked te
 
 #### T026
 
-- [ ] T026 [US2] Add reception aggregate persistence and status-transition support on top of the post-`S2` shipment model in `db/migrations/`, `internal/logistics/`, and any needed schema-invariant tests
+- [x] T026 [US2] Add reception aggregate persistence and status-transition support on top of the post-`S2` shipment model in `db/migrations/`, `internal/logistics/`, and any needed schema-invariant tests
 Type: backend
 Detail level: implementation-ready
 Depends on: T025
@@ -787,7 +790,7 @@ Done condition: the reception aggregate can be implemented without local data-mo
 
 #### T027
 
-- [ ] T027 [US2] Implement `/regional/shipments` list and `/regional/shipments/{shipmentID}/receive` flow with confirmation, Russian UX, and discrepancy result states in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
+- [x] T027 [US2] Implement `/regional/shipments` list and `/regional/shipments/{shipmentID}/receive` flow with confirmation, Russian UX, and discrepancy result states in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T026
@@ -800,7 +803,7 @@ Done condition: the regional reception UX works end to end for the assigned head
 
 #### T028
 
-- [ ] T028 [US2] Implement the discrepancy-notification adapter for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and any required orchestration code under `internal/logistics/`
+- [x] T028 [US2] Implement the discrepancy-notification adapter for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and any required orchestration code under `internal/logistics/`
 Type: integration
 Detail level: implementation-ready
 Depends on: T027
@@ -813,7 +816,7 @@ Done condition: discrepancy notification behavior is wired according to the appr
 
 #### T029
 
-- [ ] T029 [US2] Verify Slice `S3`, add `make demo-s3`, and record manual discrepancy evidence plus docs sync in `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and demo seed/catalog artifacts if needed
+- [x] T029 [US2] Verify Slice `S3`, add `make demo-s3`, and record manual discrepancy evidence plus docs sync in `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and demo seed/catalog artifacts if needed
 Type: docs
 Detail level: implementation-ready
 Depends on: T028

@@ -69,6 +69,26 @@ func TestPackageForSliceReturnsS2PackageWithSeededStock(t *testing.T) {
 	}
 }
 
+func TestPackageForSliceReturnsS3PackageWithReceptionNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s3")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s3) error = %v, want nil", err)
+	}
+
+	if pkg.Slice != SliceS3 {
+		t.Fatalf("PackageForSlice(s3) slice = %q, want %q", pkg.Slice, SliceS3)
+	}
+	if pkg.ManualDocPath != "tests/smoke/s3-shipment-reception.md" {
+		t.Fatalf("PackageForSlice(s3) manual_doc_path = %q, want %q", pkg.ManualDocPath, "tests/smoke/s3-shipment-reception.md")
+	}
+	if len(pkg.StockSeeds) < 2 {
+		t.Fatalf("PackageForSlice(s3) stock_seeds = %d, want at least 2", len(pkg.StockSeeds))
+	}
+	if len(pkg.Notes) < 2 {
+		t.Fatalf("PackageForSlice(s3) notes = %d, want at least 2", len(pkg.Notes))
+	}
+}
+
 func TestHardResetDSNAllowedAcceptsOnlyLocalDemoHosts(t *testing.T) {
 	cases := []struct {
 		name string
@@ -120,6 +140,45 @@ func TestS2PackageRunbookContainsStockAndManualDoc(t *testing.T) {
 	assertContains(t, runbook, "tests/smoke/s2-shipment-creation.md")
 	assertContains(t, runbook, "Initial central stock:")
 	assertContains(t, runbook, "Rice: 40")
+}
+
+func TestS3PackageRunbookContainsManualDocAndNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s3")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s3) error = %v, want nil", err)
+	}
+
+	runbook := pkg.Runbook()
+
+	assertContains(t, runbook, "S3: приемка входящей поставки")
+	assertContains(t, runbook, "Run command: make demo-s3")
+	assertContains(t, runbook, "tests/smoke/s3-shipment-reception.md")
+	assertContains(t, runbook, "Demo notes:")
+	assertContains(t, runbook, "две ожидающие приемки поставки")
+	assertContains(t, runbook, "DEMO_VK_PEER_ID")
+}
+
+func TestDemoAccountsUseOptionalPeerIDFromEnvironment(t *testing.T) {
+	t.Setenv("AAS_DEMO_CENTRAL_VK_PEER_ID", "481853242")
+
+	accounts := demoAccounts()
+
+	if len(accounts) != 2 {
+		t.Fatalf("demoAccounts() accounts = %d, want 2", len(accounts))
+	}
+	if accounts[0].VKPeerID == nil || *accounts[0].VKPeerID != 481853242 {
+		t.Fatalf("demoAccounts() central VKPeerID = %v, want 481853242", accounts[0].VKPeerID)
+	}
+}
+
+func TestDemoAccountsIgnoreInvalidPeerIDFromEnvironment(t *testing.T) {
+	t.Setenv("AAS_DEMO_CENTRAL_VK_PEER_ID", "not-a-number")
+
+	accounts := demoAccounts()
+
+	if accounts[0].VKPeerID != nil {
+		t.Fatalf("demoAccounts() central VKPeerID = %v, want nil for invalid env", accounts[0].VKPeerID)
+	}
 }
 
 func assertContains(t *testing.T, haystack, needle string) {
