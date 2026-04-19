@@ -9,10 +9,14 @@ documentation, and thesis source material.
 **Source of truth status**: approved architecture  
 **Related operational plan**: `specs/001-aid-logistics-mvp/plan.md`  
 **Technical handoff baseline**: [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+**Code-architecture style baseline**: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md)
 
 ## Architecture Summary
 
 - **Architecture style**: modular monolith
+- **Code organization style**: manual DI through an explicit composition root,
+  consumer-owned interfaces, and selective ports/adapters without
+  overengineering
 - **Backend**: Go
 - **Frontend strategy**: server-rendered, desktop-first web UI inside the same
   application
@@ -54,6 +58,21 @@ documentation, and thesis source material.
 - **Operational Messaging**: low-stock alerts, discrepancy notifications,
   replenishment requests.
 - **Media Handling**: shipment photo attach/open behavior with protected access.
+
+## Code Architecture Style
+
+- Startup wiring lives in one explicit composition root under
+  `internal/platform/`.
+- Inbound adapters such as `internal/web/` stay thin and should not accumulate
+  business rules.
+- Application/domain services depend on narrow interfaces owned by the
+  consumer.
+- External transports such as VK and protected file storage are infrastructure
+  adapters, not domain truth.
+- Small, focused files are preferred over large mixed-responsibility files.
+- Overengineering is explicitly rejected; patterns are valid only when they
+  simplify the actual dependency structure and maintenance burden of this
+  repository.
 
 ## Responsibility Boundaries
 
@@ -121,6 +140,8 @@ documentation, and thesis source material.
 - `ADR-003`: use protected local file storage for shipment photos
 - `ADR-004`: use the movement ledger as the primary stock source of truth
 - `ADR-006`: resolve VK recipients through per-user `vk_peer_id` bindings
+- `ADR-007`: harden code architecture and testing style through manual DI,
+  consumer-owned interfaces, and `mockery`-based interaction mocks
 
 ## Risks
 
@@ -145,5 +166,6 @@ documentation, and thesis source material.
 - **Spec Kit spec**: [specs/001-aid-logistics-mvp/spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md)
 - **Operational plan**: [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
 - **Technical baseline**: [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- **Architecture style**: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md)
 - **ADR index**: [docs/adr](/Users/dalependin/GolandProjects/aid-accounting-system/docs/adr)
 - **Diagram index**: [docs/diagrams.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams.md)

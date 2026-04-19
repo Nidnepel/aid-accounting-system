@@ -141,14 +141,20 @@ This file works together with:
 
 ### Batch 3
 
-- Includes: `S4`, `S5`
+- Includes: `H1`, `S4`, `S5`
 - Why chosen:
+  - hardens the code-architecture and testing baseline before future
+    user-facing slices deepen the current structure
   - completes shortage detection and replenishment coordination after stock
-    movement is already proven
+    movement is already proven and the structural hardening gate is closed
 - Enables:
+  - explicit composition root and startup wiring
+  - shared infra extraction before distribution and alert growth
   - regional operational completeness
   - alerting and explicit VK failure behavior
 - Risk reduced:
+  - delaying structural cleanup until too much code accumulates
+  - architectural drift between future implementation chats
   - mixing notification semantics into core stock rules too early
 
 ### Batch 4
@@ -224,6 +230,11 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T025-T029` are complete and close Slice `S3` with regional reception,
   discrepancy handling, VK recipient routing through `user_account.vk_peer_id`,
   and the recorded local demo/manual package.
+- `T029A` is complete and records the approved architecture-style and
+  testing-style artifacts plus the pre-`S4` hardening gate in the canonical
+  project documents.
+- `T029E` is complete and records the `mockery` workflow plus `make test-cover`
+  / `make mocks` command entrypoints for the hardening phase.
 - The next implementation execution point is `T030`.
 
 ## Phase 1: Setup
@@ -827,6 +838,94 @@ Verification: smoke/demo coverage includes pending shipments visible, exact rece
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
 Done condition: Slice `S3` has durable automated/manual evidence, docs sync, self-review traceability, and a stable handoff package for future chats
 
+### Slice ID: H1
+Slice name: Architecture and test-style hardening
+Goal: Fix the project-wide code-architecture and unit-test conventions before future slices deepen the current structure
+Scenario covered: The repository gains explicit architecture-style and testing-style artifacts, a clearer composition-root target, shared SQL transaction infrastructure moves toward `internal/platform/`, touched packages are prepared for consumer-owned interfaces and smaller files, and the hardening phase leaves `S0-S3` behavior intact
+Relevant architecture context: modular monolith, HTML-first UI, manual DI through `internal/platform/`, selective ports/adapters, and no overengineering
+Constraints: no product-scope expansion, no full clean-architecture rewrite, no mass package reorganization, no lowering of coverage, no loss of already implemented test scenarios
+Batch: Pre-S4 hardening
+Independent validation target: the codebase is ready for structural refactoring without local re-planning and the next implementation chat can harden code structure while proving zero regression across `S0-S3`
+Task list:
+
+#### T029A
+
+- [x] T029A [H1] Approve the architecture-style and testing-style baseline, add the supporting ADR/diagram, and synchronize the project-level handoff artifacts before code refactoring begins
+Type: docs
+Detail level: implementation-ready
+Depends on: T029
+Inputs / required context: approved H1 phase plan, [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md), [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md), [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), [docs/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/plan.md), and `README.md`
+Expected touched areas: `AGENTS.md`, `docs/architecture.md`, `docs/architecture-style.md`, `docs/testing-style.md`, `docs/technical-baseline.md`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, `docs/domain-glossary.md`, `docs/plan.md`, `specs/001-aid-logistics-mvp/plan.md`, `docs/tasks.md`, `specs/001-aid-logistics-mvp/tasks.md`, `docs/diagrams.md`, `docs/diagrams/code-architecture.mmd`, `docs/adr/`, and `README.md`
+Expected outcome: the repository has a canonical written source for manual DI, consumer-owned interfaces, small focused files, anti-overengineering rules, and the pre-`S4` hardening gate
+Verification: artifact chain consistently points future chats to the new architecture/testing-style documents and updates the next execution point away from `T030`
+Updates artifacts: all H1 planning and handoff artifacts named above
+Done condition: future implementation chats no longer need to invent code-structure rules or test-style rules locally
+
+#### T029B
+
+- [x] T029B [H1] Refactor startup assembly into an explicit composition root and runtime wiring in `internal/platform/` while keeping `cmd/server/main.go` thin
+Type: backend
+Detail level: implementation-ready
+Depends on: T029A
+Inputs / required context: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md), [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md), and current startup wiring in `internal/platform/app.go`
+Expected touched areas: `cmd/server/main.go`, `internal/platform/app.go`, `internal/platform/container.go`, `internal/platform/wiring.go`, and related `internal/platform/*_test.go`
+Expected outcome: the runtime host remains stable but dependency assembly becomes explicit, focused, and easier to extend for future slices
+Verification: startup wiring still assembles the current `S0-S3` graph correctly and remains compatible with `GET /healthz`, demo startup, and existing smoke paths
+Updates artifacts: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md) and [docs/diagrams/code-architecture.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/code-architecture.mmd) only if implementation reveals a needed sync
+Done condition: startup composition is explicit in `internal/platform/` and business modules are no longer assembled through one long inline graph in `app.go`
+
+#### T029C
+
+- [x] T029C [H1] Move shared SQL transaction infrastructure out of `internal/logistics/` into `internal/platform/` without changing behavior
+Type: backend
+Detail level: implementation-ready
+Depends on: T029B
+Inputs / required context: approved rule that shared SQL transaction helpers belong to infrastructure, not one domain package
+Expected touched areas: `internal/logistics/repository.go`, `internal/platform/sqltx/`, and any touched callers/tests that currently rely on the embedded logistics-only SQL transaction helper
+Expected outcome: `SQLTransactor` and related SQL transaction helpers live under the `internal/platform/` infrastructure subtree and can be reused by future modules without domain leakage
+Verification: current logistics flows still pass and no stock-affecting path changes behavior
+Updates artifacts: [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md) only if implementation reveals a wording mismatch
+Done condition: shared SQL transaction infra no longer lives inside `internal/logistics/`
+
+#### T029D
+
+- [x] T029D [H1] Apply targeted consumer-owned interface cleanup and small-file splitting in the touched web/logistics packages without changing delivered `S0-S3` behavior
+Type: backend
+Detail level: implementation-ready
+Depends on: T029C
+Inputs / required context: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md) and the approved touched-package list for H1
+Expected touched areas: `internal/web/central/`, `internal/web/regional/`, `internal/logistics/shipment.go`, `internal/logistics/reception.go`, and any nearby new `deps.go` / `types.go` / `viewmodel.go` files needed to reduce mixed-responsibility files
+Expected outcome: dependency interfaces move closer to the usage site, DTO-like structs split away from heavy workflow files where helpful, and file boundaries become easier to read without mass churn
+Verification: touched packages preserve existing test scenarios and do not introduce user-facing behavior changes
+Updates artifacts: [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md) only if implementation uncovers a mismatch with the approved style wording
+Done condition: the touched H1 packages follow consumer-owned-interface and focused-file conventions closely enough that future slices can continue the style consistently
+
+#### T029E
+
+- [x] T029E [H1] Fix the canonical testing-style and mock-generation workflow through `.mockery.yaml`, `make mocks`, `make test-cover`, and the related documentation baseline
+Type: docs
+Detail level: implementation-ready
+Depends on: T029A
+Inputs / required context: approved testing-style rules and the local `mockery` baseline
+Expected touched areas: `.mockery.yaml`, `Makefile`, [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md), [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), `README.md`, and `AGENTS.md`
+Expected outcome: future implementation chats have one canonical way to generate interaction mocks and one canonical command for coverage evidence
+Verification: repository artifacts consistently describe `mockery` as the approved generator for new/refactored interaction-heavy tests and advertise `make mocks` / `make test-cover`
+Updates artifacts: `.mockery.yaml`, `Makefile`, [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md), [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), `README.md`, and `AGENTS.md`
+Done condition: testing-style policy and tooling entrypoints are stable before code refactoring starts
+
+#### T029F
+
+- [x] T029F [H1] Run full regression, record before/after coverage evidence, synchronize acceptance state, and only then unlock `T030`
+Type: verification
+Detail level: implementation-ready
+Depends on: T029B, T029C, T029D, T029E
+Inputs / required context: delivered H1 code changes plus the approved no-regression and no-coverage-loss rules
+Expected touched areas: `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, `docs/tasks.md`, `specs/001-aid-logistics-mvp/tasks.md`, `README.md`, and any H1 manual evidence notes if needed
+Expected outcome: the repository records that `S0-S3` still work, coverage did not regress for the touched areas, and `S4` can finally become the next clean execution point
+Verification: `make fmt-check`, `make lint`, `make vet`, `make build`, `make test`, `make test-smoke`, `make test-cover`, regression review for `S0-S3`, and coverage comparison evidence
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md), and [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md)
+Done condition: H1 is formally closed with zero-regression evidence and the next execution point becomes `T030`
+
 ### Slice ID: S4
 Slice name: Regional distribution and low-stock alerts
 Goal: Complete regional consumption flow and shortage detection
@@ -842,7 +941,7 @@ Task list:
 - [ ] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
 Detail level: planning-ready
-Depends on: T029
+Depends on: T029F
 Inputs / required context: requirements distribution rules, technical baseline sections 5 and 7
 Expected touched areas: `internal/distribution/*_test.go`, `internal/inventory/*_test.go`
 Expected outcome: distribution behavior is defined test-first

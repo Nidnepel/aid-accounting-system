@@ -21,7 +21,9 @@ Implementation chats inherit project policy from:
 
 - [AGENTS.md](/Users/dalependin/GolandProjects/aid-accounting-system/AGENTS.md)
 - [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- [docs/architecture-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture-style.md)
 - [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+- [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
 - [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
 - [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 - [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md)
@@ -39,9 +41,11 @@ Canonical command entrypoints:
 - `make vet`
 - `make build`
 - `make test`
+- `make test-cover`
 - `make test-smoke`
 - `make verify`
 - `make verify-slice PACKAGES="..." [SMOKE="..."]`
+- `make mocks`
 
 Always-required checks after a completed slice or major logical part:
 
@@ -140,10 +144,14 @@ Current verification evidence:
 - `go test ./tests/smoke`
 - `go test ./...`
 
-Current Batch 2 gate:
+Current pre-S4 hardening gate:
 
 - `S3` is now implemented on top of the hardened `S1*` schema and the delivered `S2` shipment baseline
-- the next implementation execution point after this slice is `T030`
+- `T029A-T029F` are now closed for the `H1` hardening gate
+- the next implementation execution point is `T030`
+- the pre-`S4` hardening evidence now includes explicit `internal/platform`
+  composition wiring, shared SQL transaction infrastructure under the
+  `internal/platform/` subtree, and zero-regression verification for `S0-S3`
 
 ## Local Demo Workflow
 

@@ -29,12 +29,20 @@ artifacts before code changes begin.
 - Prefer a vertical slice that touches only the minimum required layers.
 - Before editing, restate the target behavior, touched areas, and verification plan.
 - Implementation chats inherit project policy from `AGENTS.md`,
-  `docs/technical-baseline.md`, `docs/ui-ux-baseline.md`,
+  `docs/technical-baseline.md`, `docs/architecture-style.md`,
+  `docs/ui-ux-baseline.md`, `docs/testing-style.md`,
   `docs/testing-strategy.md`,
   `docs/acceptance-checklist.md`, and `docs/tasks.md`; do not ask the user to
   restate those rules unless a blocker requires clarification.
 - Any user-facing slice must follow the approved UX/UI baseline and must not
   invent local navigation, state, or copy conventions that conflict with it.
+- Prefer consumer-owned interfaces declared near the usage site, ideally in a
+  nearby `deps.go`, over shared global interface files.
+- Prefer small, focused files. If one file starts mixing dependency
+  interfaces, DTOs, orchestration, SQL helpers, and validation, split it.
+- Overengineering is explicitly forbidden: do not add indirection, layers, or
+  named patterns unless they simplify dependencies, testing, or readability in
+  this repository.
 
 ## TDD And Verification
 
@@ -43,11 +51,17 @@ artifacts before code changes begin.
   code, verify green, then refactor locally if needed.
 - Do not mark work complete without evidence such as tests, build output, smoke
   checks, or an explicit manual verification note.
+- Unit tests should follow `docs/testing-style.md`: table-driven by default,
+  local `deps` struct for collaborators, `require` assertions, and generated
+  interaction mocks via `mockery` for new or refactored interaction-heavy
+  tests.
 - If behavior, public contract, or run instructions change, update the relevant
   documentation in the same work cycle.
 - If the task is user-facing, verify navigation clarity, confirmation behavior,
   validation feedback, success/error/empty states, and Russian UI copy against
   `docs/ui-ux-baseline.md`.
+- Hardening and refactor phases must preserve existing test scenarios and must
+  not reduce coverage for the touched areas.
 
 ## Quality Gates
 
@@ -75,6 +89,7 @@ artifacts before code changes begin.
   - `make vet`
   - `make build`
   - `make test`
+  - `make test-cover`
   - `make test-smoke`
   - `make verify`
   - `make verify-slice PACKAGES="..." [SMOKE="..."]`
@@ -157,7 +172,9 @@ artifacts before code changes begin.
 - Implementation chats should start by reading:
   - `AGENTS.md`
   - `docs/technical-baseline.md`
+  - `docs/architecture-style.md` for code-structure and dependency rules
   - `docs/ui-ux-baseline.md` for any user-facing or frontend-heavy slice
+  - `docs/testing-style.md` for test and mock conventions
   - `docs/testing-strategy.md`
   - `docs/acceptance-checklist.md`
   - `docs/tasks.md`

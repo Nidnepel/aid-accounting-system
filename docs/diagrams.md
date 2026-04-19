@@ -11,6 +11,7 @@ Text-first diagram sources for architecture, domain, and flow explanations.
 - [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd)
 - [docs/diagrams/shipment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/shipment-sequence.mmd)
 - [docs/diagrams/inventory-flow.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/inventory-flow.mmd)
+- [docs/diagrams/code-architecture.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/code-architecture.mmd)
 
 ## Source of Truth Status
 
@@ -33,6 +34,9 @@ Current implementation alignment:
 - `containers.mmd` should be read together with `README.md` when reviewing the
   local runtime and demo workflow because Batch 1 now includes a canonical
   `make demo-sX` path
-- Batch 2 should start only after the pre-S2 Batch 1 reconciliation hardening
+- `code-architecture.mmd` is the canonical diagram for the pre-S4 hardening
+  direction: explicit composition root, inbound adapters, application/domain
+  services, and outbound adapters
+- `S4` should start only after the pre-S4 architecture/test-style hardening
   gate is green, even though the diagram layer already contains the approved
-  shipment and reception placeholders
+  business-flow placeholders

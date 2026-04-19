@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"path/filepath"
+	"runtime"
 
 	"github.com/pressly/goose/v3"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
-
-const migrationsDir = "db/migrations"
 
 func openDatabase(ctx context.Context, dsn string) (*sql.DB, error) {
 	db, err := sql.Open("pgx", dsn)
@@ -31,9 +31,18 @@ func runMigrations(ctx context.Context, db *sql.DB) error {
 		return fmt.Errorf("set goose dialect: %w", err)
 	}
 
-	if err := goose.UpContext(ctx, db, migrationsDir); err != nil {
+	if err := goose.UpContext(ctx, db, migrationsDir()); err != nil {
 		return fmt.Errorf("run migrations: %w", err)
 	}
 
 	return nil
+}
+
+func migrationsDir() string {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		return "db/migrations"
+	}
+
+	return filepath.Join(filepath.Dir(file), "..", "..", "db", "migrations")
 }
