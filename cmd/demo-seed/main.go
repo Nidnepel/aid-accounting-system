@@ -11,7 +11,7 @@ import (
 
 func main() {
 	var (
-		slice   = flag.String("slice", "", "demo slice to prepare: s0 or s1")
+		slice   = flag.String("slice", "", "demo slice to prepare: s0, s1 or s2")
 		reset   = flag.Bool("reset", false, "drop and recreate the public schema before seeding")
 		migrate = flag.Bool("migrate", false, "run goose migrations before seeding")
 		info    = flag.Bool("info", false, "print the demo runbook without touching the database")

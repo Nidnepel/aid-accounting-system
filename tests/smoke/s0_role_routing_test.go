@@ -2,16 +2,19 @@ package smoke
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/media"
 	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 	"github.com/Nidnepel/aid-accounting-system/internal/web"
 )
@@ -36,10 +39,56 @@ func (stubIntakeService) RegisterIntake(_ context.Context, _ logistics.RegisterI
 
 type stubCategoryCatalog struct{}
 
+type stubRegionalHeadquartersCatalog struct{}
+
+type stubShipmentService struct{}
+
+type stubShipmentPhotoService struct{}
+
 func (stubCategoryCatalog) ListCategories(_ context.Context) ([]reference.Category, error) {
 	return []reference.Category{
 		{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
 	}, nil
+}
+
+func (stubRegionalHeadquartersCatalog) ListRegionalHeadquarters(_ context.Context) ([]reference.Headquarters, error) {
+	return []reference.Headquarters{
+		{ID: 7, Name: "Региональный штаб 1", Code: "regional-hq-1", Kind: "regional"},
+	}, nil
+}
+
+func (stubShipmentService) CreateShipment(_ context.Context, _ logistics.CreateShipmentCommand) (logistics.CreateShipmentResult, error) {
+	return logistics.CreateShipmentResult{ShipmentID: 501}, nil
+}
+
+func (stubShipmentService) PendingShipments(_ context.Context, originHeadquartersID int64) ([]logistics.PendingShipment, error) {
+	return nil, nil
+}
+
+func (stubShipmentService) ShipmentDetail(_ context.Context, shipmentID, originHeadquartersID int64) (logistics.ShipmentDetail, error) {
+	return logistics.ShipmentDetail{
+		ID:                          shipmentID,
+		OriginHeadquartersID:        originHeadquartersID,
+		DestinationHeadquartersID:   7,
+		DestinationHeadquartersName: "Региональный штаб 1",
+		Status:                      logistics.ShipmentStatusPending,
+		CreatedAt:                   time.Now(),
+		Lines: []logistics.ShipmentDetailLine{
+			{CategoryID: 10, CategoryName: "Rice", UnitOfMeasure: "kg", Quantity: 10},
+		},
+	}, nil
+}
+
+func (stubShipmentPhotoService) SaveShipmentPhoto(_ context.Context, shipmentID int64, originalFilename, contentType string, source io.Reader) (media.ShipmentPhoto, error) {
+	return media.ShipmentPhoto{ID: 901, ShipmentID: shipmentID, OriginalFilename: originalFilename, ContentType: contentType, CreatedAt: time.Now()}, nil
+}
+
+func (stubShipmentPhotoService) ListShipmentPhotos(_ context.Context, shipmentID int64) ([]media.ShipmentPhoto, error) {
+	return nil, nil
+}
+
+func (stubShipmentPhotoService) OpenShipmentPhoto(_ context.Context, photoID int64) (media.ShipmentPhoto, io.ReadCloser, error) {
+	return media.ShipmentPhoto{ID: photoID, ShipmentID: 501, OriginalFilename: "shipment.jpg", ContentType: "image/jpeg"}, io.NopCloser(strings.NewReader("photo")), nil
 }
 
 func (s stubAuthenticator) Authenticate(_ context.Context, login, password string) (access.SessionUser, error) {
@@ -136,6 +185,9 @@ func mustNewSmokeHandler(t *testing.T) http.Handler {
 		CentralStock:    stubCentralStockService{},
 		IntakeService:   stubIntakeService{},
 		CategoryCatalog: stubCategoryCatalog{},
+		RegionalHQs:     stubRegionalHeadquartersCatalog{},
+		ShipmentService: stubShipmentService{},
+		ShipmentPhotos:  stubShipmentPhotoService{},
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

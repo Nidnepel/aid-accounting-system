@@ -36,6 +36,9 @@ For any delivered user-facing slice, acceptance should also confirm:
 - the primary action is easy to find
 - the user has a clear way to go back or continue where relevant
 - stock-affecting actions show an explicit confirmation step before commit
+- multi-row entities with several attributes are presented consistently across
+  input, confirmation, list, and detail screens, with tabular presentation as
+  the default where it improves readability
 - validation feedback is understandable and written in Russian
 - success, error, and empty states are visible and understandable in Russian
 - manual smoke wording matches the delivered UI and visible actions
@@ -141,17 +144,29 @@ Evidence:
 
 ### S2 - Shipment creation and shipment photos
 
-- [ ] Shipment creation decreases central stock correctly
-- [ ] Pending shipment is visible for later reception
-- [ ] Shipment can have zero, one, or multiple photos
-- [ ] Photos are accessible only through authorized on-demand access
+- [x] Shipment creation decreases central stock correctly
+- [x] Pending shipment is visible for later reception
+- [x] Shipment can have zero, one, or multiple photos
+- [x] Photos are accessible only through authorized on-demand access
 - [x] `S2` starts only after the `S1*` schema-hardening gate is green
 - [x] `S2` starts only after the pre-S2 Batch 1 reconciliation gate is green
-- [ ] Demo command and seed data for `S2` are recorded
-- [ ] Delivered S2 user-facing UI copy is Russian
-- [ ] Self-review completion is recorded
-- [ ] Docs sync is recorded
-- [ ] Manual verification path is recorded
+- [x] Demo command and seed data for `S2` are recorded
+- [x] Delivered S2 user-facing UI copy is Russian
+- [x] Self-review completion is recorded
+- [x] Docs sync is recorded
+- [x] Manual verification path is recorded
+
+Evidence:
+
+- `internal/logistics/shipment_service_test.go`
+- `internal/inventory/stock_service_test.go`
+- `internal/media/service_test.go`
+- `internal/web/shipment_test.go`
+- `internal/platform/schema_invariants_test.go`
+- `tests/smoke/s2_shipment_creation_test.go`
+- `tests/smoke/s2-shipment-creation.md`
+- `make demo-s2`
+- fresh verification commands: `go test ./internal/logistics ./internal/inventory ./internal/media ./internal/web ./internal/platform ./tests/smoke`, `go test ./tests/smoke -run TestS2ShipmentCreationSmoke -v`, `make lint`, `go vet ./...`, `go build ./cmd/server`, startup + `GET /healthz`, and `go test ./...`
 
 ### S3 - Regional reception and discrepancy handling
 

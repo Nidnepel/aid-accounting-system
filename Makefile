@@ -20,7 +20,7 @@ DEMO_STORAGE_ROOT ?= ./storage/uploads
 DEMO_APP_TIMEZONE ?= Europe/Moscow
 DEMO_VK_ENABLED ?= false
 
-.PHONY: tooling-dirs build run test test-smoke vet lint lint-install fmt fmt-check verify verify-slice quality compose-up compose-down compose-logs demo-db-up demo-db-down demo-reset demo-seed demo-info demo-run demo-smoke demo-s0 demo-s1
+.PHONY: tooling-dirs build run test test-smoke vet lint lint-install fmt fmt-check verify verify-slice quality compose-up compose-down compose-logs demo-db-up demo-db-down demo-reset demo-seed demo-info demo-run demo-smoke demo-s0 demo-s1 demo-s2
 
 tooling-dirs:
 	@mkdir -p $(TOOLS_BIN_DIR) $(GO_PATH_DIR) $(GO_BUILD_CACHE) $(GO_MOD_CACHE) $(GOLANGCI_LINT_CACHE)
@@ -122,8 +122,10 @@ demo-smoke:
 		env $(GO_TOOL_ENV) go test ./tests/smoke -run TestS0RoleRoutingSmoke -v; \
 	elif [ "$(DEMO_SLICE)" = "s1" ]; then \
 		env $(GO_TOOL_ENV) go test ./tests/smoke -run TestS1CentralIntakeSmoke -v; \
+	elif [ "$(DEMO_SLICE)" = "s2" ]; then \
+		env $(GO_TOOL_ENV) go test ./tests/smoke -run TestS2ShipmentCreationSmoke -v; \
 	else \
-		echo "Unsupported DEMO_SLICE=$(DEMO_SLICE). Use s0 or s1."; \
+		echo "Unsupported DEMO_SLICE=$(DEMO_SLICE). Use s0, s1 or s2."; \
 		exit 1; \
 	fi
 
@@ -135,4 +137,9 @@ demo-s0:
 demo-s1:
 	@$(MAKE) demo-db-up
 	@$(MAKE) demo-reset DEMO_SLICE=s1
+	@$(MAKE) demo-run
+
+demo-s2:
+	@$(MAKE) demo-db-up
+	@$(MAKE) demo-reset DEMO_SLICE=s2
 	@$(MAKE) demo-run

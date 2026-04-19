@@ -110,8 +110,17 @@ func seedPackage(ctx context.Context, tx *sql.Tx, pkg Package) (SeedResult, erro
 		return SeedResult{}, err
 	}
 
+	categoryIDs := make(map[string]int64, len(pkg.Categories))
 	for _, category := range pkg.Categories {
-		if _, err := upsertCategory(ctx, tx, category); err != nil {
+		id, err := upsertCategory(ctx, tx, category)
+		if err != nil {
+			return SeedResult{}, err
+		}
+		categoryIDs[category.Name] = id
+	}
+
+	if len(pkg.StockSeeds) > 0 {
+		if err := seedCentralStock(ctx, tx, centralHQID, centralUserID, pkg.StockSeeds, categoryIDs); err != nil {
 			return SeedResult{}, err
 		}
 	}
@@ -123,6 +132,58 @@ func seedPackage(ctx context.Context, tx *sql.Tx, pkg Package) (SeedResult, erro
 		CentralUserID:  centralUserID,
 		RegionalUserID: regionalUserID,
 	}, nil
+}
+
+func seedCentralStock(ctx context.Context, tx *sql.Tx, headquartersID, actorUserID int64, stocks []StockSeed, categoryIDs map[string]int64) error {
+	const intakeQuery = `
+INSERT INTO intake (headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3)
+RETURNING id
+`
+
+	var intakeID int64
+	createdAt := time.Now().UTC()
+	if err := tx.QueryRowContext(ctx, intakeQuery, headquartersID, actorUserID, createdAt).Scan(&intakeID); err != nil {
+		return fmt.Errorf("seed intake for central stock: %w", err)
+	}
+
+	const intakeLineQuery = `
+INSERT INTO intake_line (intake_id, category_id, quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`
+	const movementQuery = `
+INSERT INTO movement_entry (
+    headquarters_id,
+    category_id,
+    actor_user_id,
+    quantity_delta,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
+    created_at
+)
+VALUES ($1, $2, $3, $4, $5, NULL, NULL, NULL, $6)
+`
+
+	for _, stock := range stocks {
+		categoryID, ok := categoryIDs[stock.CategoryName]
+		if !ok {
+			return fmt.Errorf("seed stock category %q not found", stock.CategoryName)
+		}
+
+		var intakeLineID int64
+		if err := tx.QueryRowContext(ctx, intakeLineQuery, intakeID, categoryID, stock.Quantity).Scan(&intakeLineID); err != nil {
+			return fmt.Errorf("seed intake line for %s: %w", stock.CategoryName, err)
+		}
+
+		if _, err := tx.ExecContext(ctx, movementQuery, headquartersID, categoryID, actorUserID, stock.Quantity, intakeLineID, createdAt); err != nil {
+			return fmt.Errorf("seed movement entry for %s: %w", stock.CategoryName, err)
+		}
+	}
+
+	return nil
 }
 
 func upsertHeadquarters(ctx context.Context, tx *sql.Tx, name, code, kind string) (int64, error) {

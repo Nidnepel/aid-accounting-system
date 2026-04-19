@@ -36,6 +36,8 @@ For any user-facing slice, verification must also confirm:
 - navigation clarity and an explicit way to continue or go back where relevant
 - visible primary action and understandable secondary actions
 - confirmation behavior before stock-affecting commits
+- structural consistency of multi-row, multi-attribute entity presentation
+  across input, confirmation, list, and detail views where those views exist
 - validation feedback in Russian
 - success/error/empty states in Russian
 - manual smoke wording that matches the delivered UI
@@ -196,6 +198,15 @@ Project standard:
   - proof that delivered S2 user-facing UI copy is Russian
 - Main risk:
   - photo access leaking outside the approved boundary
+- Implemented evidence:
+  - `internal/logistics/shipment_service_test.go` covers multi-line shipment creation, pending status persistence, negative ledger write shape, and insufficient-stock rejection before the document is saved
+  - `internal/inventory/stock_service_test.go` covers derived central stock after a shipment-linked negative ledger row
+  - `internal/media/service_test.go` covers shipment-photo file persistence plus reopened authorized file access through stored metadata
+  - `internal/web/shipment_test.go` covers the Russian central-admin shipment flow, confirmation step, insufficient-stock feedback, pending shipment detail, and authorized photo open
+  - `internal/platform/schema_invariants_test.go` remains green after the `S2` migration and now validates shipment-line-backed ledger linkage against the hardened schema
+  - `tests/smoke/s2_shipment_creation_test.go` covers create shipment -> pending shipment visible -> stock decreased -> authorized photo open
+  - `tests/smoke/s2-shipment-creation.md` records the canonical `make demo-s2` path, seeded central stock, and browser verification steps in Russian
+  - fresh verification command set: `go test ./internal/logistics ./internal/inventory ./internal/media ./internal/web ./internal/platform ./tests/smoke`, `go test ./tests/smoke -run TestS2ShipmentCreationSmoke -v`, `make lint`, `go vet ./...`, `go build ./cmd/server`, startup with `GET /healthz`, and `go test ./...`
 
 ### S3
 

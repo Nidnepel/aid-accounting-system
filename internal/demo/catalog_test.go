@@ -46,9 +46,26 @@ func TestPackageForSliceReturnsS1PackageWithCategories(t *testing.T) {
 }
 
 func TestPackageForSliceRejectsUnknownSlice(t *testing.T) {
-	_, err := PackageForSlice("s2")
+	_, err := PackageForSlice("s9")
 	if err == nil {
-		t.Fatal("PackageForSlice(s2) error = nil, want unsupported slice error")
+		t.Fatal("PackageForSlice(s9) error = nil, want unsupported slice error")
+	}
+}
+
+func TestPackageForSliceReturnsS2PackageWithSeededStock(t *testing.T) {
+	pkg, err := PackageForSlice("s2")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s2) error = %v, want nil", err)
+	}
+
+	if pkg.Slice != SliceS2 {
+		t.Fatalf("PackageForSlice(s2) slice = %q, want %q", pkg.Slice, SliceS2)
+	}
+	if pkg.ManualDocPath != "tests/smoke/s2-shipment-creation.md" {
+		t.Fatalf("PackageForSlice(s2) manual_doc_path = %q, want %q", pkg.ManualDocPath, "tests/smoke/s2-shipment-creation.md")
+	}
+	if len(pkg.StockSeeds) < 2 {
+		t.Fatalf("PackageForSlice(s2) stock_seeds = %d, want at least 2", len(pkg.StockSeeds))
 	}
 }
 
@@ -88,6 +105,21 @@ func TestPackageRunbookContainsSummaryAccountsAndManualDoc(t *testing.T) {
 	assertContains(t, runbook, "central_admin_demo / central-demo-pass")
 	assertContains(t, runbook, "regional_admin_demo / regional-demo-pass")
 	assertContains(t, runbook, "tests/smoke/s1-central-intake.md")
+}
+
+func TestS2PackageRunbookContainsStockAndManualDoc(t *testing.T) {
+	pkg, err := PackageForSlice("s2")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s2) error = %v, want nil", err)
+	}
+
+	runbook := pkg.Runbook()
+
+	assertContains(t, runbook, "S2: создание отправки")
+	assertContains(t, runbook, "Run command: make demo-s2")
+	assertContains(t, runbook, "tests/smoke/s2-shipment-creation.md")
+	assertContains(t, runbook, "Initial central stock:")
+	assertContains(t, runbook, "Rice: 40")
 }
 
 func assertContains(t *testing.T, haystack, needle string) {

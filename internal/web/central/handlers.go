@@ -3,6 +3,7 @@ package central
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/media"
 	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 )
 
@@ -27,6 +29,22 @@ type CategoryCatalog interface {
 	ListCategories(ctx context.Context) ([]reference.Category, error)
 }
 
+type RegionalHeadquartersCatalog interface {
+	ListRegionalHeadquarters(ctx context.Context) ([]reference.Headquarters, error)
+}
+
+type ShipmentService interface {
+	CreateShipment(ctx context.Context, command logistics.CreateShipmentCommand) (logistics.CreateShipmentResult, error)
+	PendingShipments(ctx context.Context, originHeadquartersID int64) ([]logistics.PendingShipment, error)
+	ShipmentDetail(ctx context.Context, shipmentID, originHeadquartersID int64) (logistics.ShipmentDetail, error)
+}
+
+type ShipmentPhotoService interface {
+	SaveShipmentPhoto(ctx context.Context, shipmentID int64, originalFilename, contentType string, source io.Reader) (media.ShipmentPhoto, error)
+	ListShipmentPhotos(ctx context.Context, shipmentID int64) ([]media.ShipmentPhoto, error)
+	OpenShipmentPhoto(ctx context.Context, photoID int64) (media.ShipmentPhoto, io.ReadCloser, error)
+}
+
 type Renderer interface {
 	Render(w http.ResponseWriter, statusCode int, name string, data any) error
 }
@@ -37,6 +55,9 @@ type Handlers struct {
 	stock           StockService
 	intakes         IntakeService
 	categoryCatalog CategoryCatalog
+	regionalHQs     RegionalHeadquartersCatalog
+	shipments       ShipmentService
+	shipmentPhotos  ShipmentPhotoService
 }
 
 type Dependencies struct {
@@ -45,6 +66,9 @@ type Dependencies struct {
 	StockService    StockService
 	IntakeService   IntakeService
 	CategoryCatalog CategoryCatalog
+	RegionalHQs     RegionalHeadquartersCatalog
+	ShipmentService ShipmentService
+	ShipmentPhotos  ShipmentPhotoService
 }
 
 type StockPageData struct {
@@ -107,6 +131,12 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 		return nil, errors.New("intake service is required")
 	case deps.CategoryCatalog == nil:
 		return nil, errors.New("category catalog is required")
+	case deps.RegionalHQs == nil:
+		return nil, errors.New("regional headquarters catalog is required")
+	case deps.ShipmentService == nil:
+		return nil, errors.New("shipment service is required")
+	case deps.ShipmentPhotos == nil:
+		return nil, errors.New("shipment photo service is required")
 	default:
 		return &Handlers{
 			renderer:        deps.Renderer,
@@ -114,6 +144,9 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 			stock:           deps.StockService,
 			intakes:         deps.IntakeService,
 			categoryCatalog: deps.CategoryCatalog,
+			regionalHQs:     deps.RegionalHQs,
+			shipments:       deps.ShipmentService,
+			shipmentPhotos:  deps.ShipmentPhotos,
 		}, nil
 	}
 }
@@ -122,6 +155,10 @@ func (h *Handlers) Register(mux *http.ServeMux, wrap func(http.Handler) http.Han
 	mux.Handle("GET /central/stock", wrap(http.HandlerFunc(h.stockPage)))
 	mux.Handle("GET /central/intake", wrap(http.HandlerFunc(h.intakeForm)))
 	mux.Handle("POST /central/intake", wrap(http.HandlerFunc(h.intakeSubmit)))
+	mux.Handle("GET /central/shipments", wrap(http.HandlerFunc(h.shipmentListPage)))
+	mux.Handle("GET /central/shipments/new", wrap(http.HandlerFunc(h.shipmentForm)))
+	mux.Handle("POST /central/shipments/new", wrap(http.HandlerFunc(h.shipmentSubmit)))
+	mux.Handle("GET /central/shipments/{shipmentID}", wrap(http.HandlerFunc(h.shipmentDetailPage)))
 }
 
 func (h *Handlers) stockPage(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +180,7 @@ func (h *Handlers) stockPage(w http.ResponseWriter, r *http.Request) {
 		Intro:              "Остатки рассчитываются по журналу движений только для центрального штаба.",
 		Rows:               rows,
 		HasRows:            len(rows) > 0,
-		WorkspaceHomeLabel: "Рабочая область центрального штаба",
+		WorkspaceHomeLabel: "Вернуться на главную",
 		WorkspaceHomeHref:  "/central/",
 		LogoutVisible:      true,
 	}
@@ -194,7 +231,7 @@ func (h *Handlers) intakeSubmit(w http.ResponseWriter, r *http.Request) {
 			Title:              "Подтверждение поступления",
 			Heading:            "Подтверждение поступления",
 			Lines:              confirmLines,
-			WorkspaceHomeLabel: "Рабочая область центрального штаба",
+			WorkspaceHomeLabel: "Вернуться на главную",
 			WorkspaceHomeHref:  "/central/",
 			LogoutVisible:      true,
 		}); err != nil {
@@ -317,7 +354,7 @@ func (h *Handlers) newIntakeFormData() IntakeFormData {
 		Heading:            "Регистрация поступления",
 		Intro:              "Добавьте одну или несколько строк поступления для центрального штаба.",
 		Lines:              []IntakeFormLine{{}},
-		WorkspaceHomeLabel: "Рабочая область центрального штаба",
+		WorkspaceHomeLabel: "Вернуться на главную",
 		WorkspaceHomeHref:  "/central/",
 		LogoutVisible:      true,
 	}

@@ -118,39 +118,45 @@ chat.
 
 ## Implementation Status
 
-Current implemented Batch 1 scope on the active implementation branch:
+Current implemented scope on the active implementation branch:
 
 - `S0`: login/logout, session-backed role boundaries, central/regional landing shells
 - `S1`: central intake registration, movement-ledger write path, derived central stock page, intake confirmation flow
 - `S1*`: schema hardening for DB-enforced role/headquarters invariants, explicit ledger line linkage, immutable category units, and append-only movement history
+- `S2`: central shipment creation, pending shipment detail/list pages, immediate ledger-based stock deduction, optional shipment-photo attachment, and protected `/photos/{photoID}` access
 
 Current verification evidence:
 
 - `go test ./internal/access ./internal/logistics ./internal/inventory ./internal/web ./internal/platform`
 - `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`
 - `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
+- `go test ./tests/smoke -run TestS2ShipmentCreationSmoke -v`
+- `make lint`
+- `go vet ./...`
+- `go build ./cmd/server`
+- startup + `GET /healthz`
 - `go test ./tests/smoke`
 - `go test ./...`
 
 Current Batch 2 gate:
 
-- `S2` must start from the hardened `S1*` schema, not from the original weak `reference_type/reference_id` ledger shape
-- Batch 1 reconciliation hardening for visible logout UI, multi-line intake,
-  Russian localization, and the authenticated navigation shell is complete
-- the pre-`S2` Batch 1 UX follow-up gate is green
-- `T020` is now the next clean execution point before the rest of `S2`
+- `S2` is now implemented on top of the hardened `S1*` schema and the reconciled Batch 1 UI shell
+- the next implementation execution point after this slice is `T025`
 
 ## Local Demo Workflow
 
 The repository now provides a canonical local demo path for delivered slices.
-For Batch 1, the supported entrypoints are:
+For the currently delivered slices, the supported entrypoints are:
 
 - `make demo-s0`
 - `make demo-s1`
+- `make demo-s2`
 - `make demo-info DEMO_SLICE=s0`
 - `make demo-info DEMO_SLICE=s1`
+- `make demo-info DEMO_SLICE=s2`
 - `make demo-smoke DEMO_SLICE=s0`
 - `make demo-smoke DEMO_SLICE=s1`
+- `make demo-smoke DEMO_SLICE=s2`
 
 What `make demo-sX` does:
 
@@ -181,11 +187,13 @@ Slice-specific demo coverage:
 |---|---|---|---|
 | `S0` | `make demo-s0` | login, logout, central/regional route boundaries | [tests/smoke/s0-role-routing.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s0-role-routing.md) |
 | `S1` | `make demo-s1` | central intake, confirmation UX, stock refresh | [tests/smoke/s1-central-intake.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s1-central-intake.md) |
+| `S2` | `make demo-s2` | shipment creation, pending shipment detail/list, protected photo open | [tests/smoke/s2-shipment-creation.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s2-shipment-creation.md) |
 
 Current demo data by slice:
 
 - `S0`: one central headquarters, one regional headquarters, one central demo admin, one regional demo admin
 - `S1`: everything from `S0`, plus demo categories `Rice (kg)` and `Water (bottle)` for manual intake registration
+- `S2`: everything from `S1`, plus seeded central stock `Rice=40` and `Water=20` for manual shipment creation
 
 Important current schema rules that still shape the demo:
 

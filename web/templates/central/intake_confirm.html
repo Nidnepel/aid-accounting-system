@@ -2,14 +2,26 @@
   {{ template "layout_start" . }}
   <section class="panel">
     <p>Подтвердите поступление перед записью в остатки центрального штаба.</p>
-    {{ range .Lines }}
-      <dl class="confirm-list">
-        <dt>Категория</dt>
-        <dd>{{ .Category }}</dd>
-        <dt>Количество</dt>
-        <dd>{{ .Quantity }} {{ .UnitOfMeasure }}</dd>
-      </dl>
-    {{ end }}
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>№ строки</th>
+          <th>Категория</th>
+          <th>Количество</th>
+          <th>Единица измерения</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $index, $line := .Lines }}
+          <tr>
+            <td>{{ add1 $index }}</td>
+            <td>{{ $line.Category }}</td>
+            <td>{{ $line.Quantity }}</td>
+            <td>{{ $line.UnitOfMeasure }}</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
     <form class="auth-form" method="post" action="/central/intake">
       {{ range .Lines }}
         <input type="hidden" name="category_id" value="{{ .CategoryID }}">

@@ -83,7 +83,7 @@ func TestS1CentralIntakeSmoke(t *testing.T) {
 	if !strings.Contains(confirmBody, "Water") {
 		t.Fatalf("confirmation body missing second intake line: %s", confirmBody)
 	}
-	if !strings.Contains(confirmBody, `<a class="shell-link" href="/central/">Рабочая область центрального штаба</a>`) {
+	if !strings.Contains(confirmBody, `<a class="shell-link" href="/central/">Вернуться на главную</a>`) {
 		t.Fatalf("confirmation body missing workspace return link: %s", confirmBody)
 	}
 	if !strings.Contains(confirmBody, "Подтвердить поступление") {
@@ -123,7 +123,7 @@ func TestS1CentralIntakeSmoke(t *testing.T) {
 	if !strings.Contains(body, "Поступление сохранено, остатки обновлены.") {
 		t.Fatalf("stock page missing success message: %s", body)
 	}
-	if !strings.Contains(body, `<a class="shell-link" href="/central/">Рабочая область центрального штаба</a>`) {
+	if !strings.Contains(body, `<a class="shell-link" href="/central/">Вернуться на главную</a>`) {
 		t.Fatalf("stock page missing workspace return link: %s", body)
 	}
 	if !strings.Contains(body, "Зарегистрировать поступление") {
@@ -165,6 +165,9 @@ func mustNewS1SmokeHandler(t *testing.T, stock *mutableCentralStockService) http
 		CentralStock:    stock,
 		IntakeService:   &mutableIntakeService{stock: stock},
 		CategoryCatalog: smokeCategoryCatalog{},
+		RegionalHQs:     stubRegionalHeadquartersCatalog{},
+		ShipmentService: stubShipmentService{},
+		ShipmentPhotos:  stubShipmentPhotoService{},
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

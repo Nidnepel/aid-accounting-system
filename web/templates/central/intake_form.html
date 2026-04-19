@@ -5,27 +5,42 @@
     {{ if .Error }}
       <p class="error-message">{{ .Error }}</p>
     {{ end }}
-    <form class="auth-form" method="post" action="/central/intake">
-      {{ range $index, $line := .Lines }}
-        <fieldset class="intake-line">
-          <legend>Строка {{ add1 $index }}</legend>
-          <label>
-            <span>Категория</span>
-            <select name="category_id">
-              <option value="">Выберите категорию</option>
-              {{ range $.Categories }}
-                <option value="{{ .ID }}"{{ if eq $line.CategoryID .ID }} selected{{ end }}>
-                  {{ .Name }} ({{ .UnitOfMeasure }})
-                </option>
-              {{ end }}
-            </select>
-          </label>
-          <label>
-            <span>Количество</span>
-            <input type="number" min="1" name="quantity" value="{{ $line.Quantity }}">
-          </label>
-        </fieldset>
-      {{ end }}
+    <form class="auth-form shipment-form" method="post" action="/central/intake">
+      <table class="stock-table shipment-form-table">
+        <thead>
+          <tr>
+            <th>№ строки</th>
+            <th>Категория</th>
+            <th>Количество</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range $index, $line := .Lines }}
+            <tr>
+              <td>{{ add1 $index }}</td>
+              <td>
+                <label class="table-field">
+                  <span class="visually-hidden">Категория</span>
+                  <select name="category_id">
+                    <option value="">Выберите категорию</option>
+                    {{ range $.Categories }}
+                      <option value="{{ .ID }}"{{ if eq $line.CategoryID .ID }} selected{{ end }}>
+                        {{ .Name }} ({{ .UnitOfMeasure }})
+                      </option>
+                    {{ end }}
+                  </select>
+                </label>
+              </td>
+              <td>
+                <label class="table-field">
+                  <span class="visually-hidden">Количество</span>
+                  <input type="number" min="1" name="quantity" value="{{ $line.Quantity }}">
+                </label>
+              </td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
       <div class="form-actions">
         <button type="submit">Перейти к подтверждению</button>
         <button type="submit" name="add_line" value="yes">Добавить строку</button>

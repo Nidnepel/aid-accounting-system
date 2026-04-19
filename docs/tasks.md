@@ -212,7 +212,10 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
   and Batch 1 handoff artifacts.
 - `T019G-T019L` are complete and close the full pre-`S2` Batch 1 reconciliation
   gate.
-- The next implementation execution point is `T020`, not `T019K-T019L`.
+- `T020-T024` are complete and close Slice `S2` with shipment creation,
+  protected shipment-photo handling, and the recorded local demo/manual
+  package.
+- The next implementation execution point is `T025`.
 
 ## Phase 1: Setup
 
@@ -675,7 +678,7 @@ Task list:
 
 #### T020
 
-- [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
+- [x] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
 Detail level: implementation-ready
 Depends on: T019L
@@ -688,7 +691,7 @@ Done condition: failing tests define shipment stock effects, pending-shipment vi
 
 #### T021
 
-- [ ] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
+- [x] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T020
@@ -701,7 +704,7 @@ Done condition: shipment and photo persistence layer exists within approved modu
 
 #### T022
 
-- [ ] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
+- [x] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T021
@@ -714,7 +717,7 @@ Done condition: central shipment flow exists end to end without leaving the appr
 
 #### T023
 
-- [ ] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`
+- [x] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`
 Type: integration
 Detail level: implementation-ready
 Depends on: T021, T022
@@ -727,7 +730,7 @@ Done condition: photo handling matches approved storage and access rules and is 
 
 #### T024
 
-- [ ] T024 [US1] Verify Slice S2 and update shipment/photo docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [x] T024 [US1] Verify Slice S2 and update shipment/photo docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T023

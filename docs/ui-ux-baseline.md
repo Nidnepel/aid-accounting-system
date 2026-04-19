@@ -36,12 +36,16 @@ It complements:
 - `confirmed` The logout action must be visible and understandable.
 - `confirmed` Workspace-home navigation and logout must stay in a consistent,
   visually coherent shell across authenticated screens.
+- `confirmed` The shared authenticated shell must not duplicate the page's main
+  heading with an additional decorative global title.
 - `confirmed` Navigation must not rely on browser back behavior as the only
   way to recover orientation.
 
 What this means in practice:
 
 - page heading should identify the current section in Russian
+- a shared shell may expose the stable system entry label, but the content area
+  should keep only one primary page heading
 - workspace-level navigation should tell the user which role/headquarters
   context they are in
 - operational screens such as stock, intake, shipment, reception, and
@@ -63,12 +67,17 @@ What this means in practice:
   step that shows what will actually be recorded.
 - `confirmed` Confirmation pages must make the pending action and its scope
   obvious before the user commits.
+- `confirmed` If the user fills a multi-row entity in table form, the same
+  entity should stay table-shaped on confirmation and later read views unless a
+  smaller summary view is clearly easier to read.
 
 What this means in practice:
 
 - multi-line flows should expose add/remove/review behavior when the domain
   expects multiple lines
 - confirmation screen should show categories, quantities, and affected context
+- do not switch a multi-attribute entity from a table on one step to stacked
+  label-value blocks on the next step without a strong reason
 - submit labels should describe the actual action in Russian
 
 ## 3. User-Facing State Baseline
@@ -83,6 +92,8 @@ What this means in practice:
   did not complete.
 - `confirmed` Empty states must explain what is missing and what the user can
   do next.
+- `confirmed` Supporting explanatory text must be omitted when it only repeats
+  the navigation choices or page heading without adding a concrete next step.
 - `confirmed` Waiting/loading behavior may stay simple in MVP, but the user
   must still understand that the form submission is being processed.
 
@@ -93,6 +104,8 @@ What this means in practice:
 - on validation failure, stay in the flow and keep enough state for correction
 - on system/integration failure, explain that the action was not completed
 - empty states should not be blank tables with no explanation
+- do not keep introductory paragraphs on workspace or operational screens if
+  the same meaning is already obvious from the heading and visible actions
 
 ## 4. Table And List Baseline
 
@@ -105,12 +118,27 @@ What this means in practice:
 - `confirmed` Lists with user actions must make those actions discoverable
   without hidden conventions.
 - `confirmed` Empty tables/lists must render an explanatory empty state.
+- `confirmed` Multi-row operational documents should default to table
+  presentation on list and detail pages unless a smaller summary view is
+  clearly easier to read.
+- `confirmed` When a multi-attribute entity is shown across create, confirm,
+  list, and detail screens, the presentation model should stay structurally
+  consistent for the main composition block.
 
 What this means in practice:
 
 - do not separate quantity from its meaning in a confusing way
 - keep category/entity name before operational values
 - do not leave a user guessing where to create the first record
+- when a document can contain several lines, use explicit columns rather than
+  repeating label-value blocks for each line
+- if composition is entered as rows and columns, keep those rows and columns
+  visible on confirm/detail instead of reformatting the same data as cards or
+  repeated definition lists
+- list pages for operational documents should expose the primary drill-down
+  action directly inside the table row
+- empty states may live inside the table region, but the column structure
+  should stay understandable even when there are no rows
 
 ## 5. Language And Copy Baseline
 
@@ -126,6 +154,9 @@ What this means in practice:
 
 - headings, buttons, labels, navigation items, empty states, confirmation
   text, validation messages, and success/error messages stay in Russian
+- once a user-facing Russian term is chosen for a delivered slice, avoid mixing
+  local synonyms for the same entity across list, detail, confirmation, and
+  workspace navigation
 - if a term is ambiguous, define it in
   [docs/domain-glossary.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/domain-glossary.md)
   before spreading multiple variants through the UI

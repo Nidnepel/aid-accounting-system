@@ -89,7 +89,7 @@ func TestSchemaMovementEntryRequiresExactlyOneSourceLine(t *testing.T) {
 	intakeID := insertIntake(t, ctx, db, centralHQID, actorUserID)
 	firstLineID := insertIntakeLine(t, ctx, db, intakeID, categoryID, 10)
 	insertIntakeLine(t, ctx, db, intakeID, categoryID, 5)
-	shipmentLineID := insertShipmentLineStub(t, ctx, db)
+	shipmentLineID := insertShipmentLineStub(t, ctx, db, centralHQID, actorUserID, categoryID)
 
 	if _, err := db.ExecContext(ctx, `
 INSERT INTO movement_entry (
@@ -415,15 +415,27 @@ RETURNING id
 	return id
 }
 
-func insertShipmentLineStub(t *testing.T, ctx context.Context, db *sql.DB) int64 {
+func insertShipmentLineStub(t *testing.T, ctx context.Context, db *sql.DB, originHeadquartersID, actorUserID, categoryID int64) int64 {
 	t.Helper()
 
-	var id int64
+	destinationHeadquartersID := insertHeadquarters(t, ctx, db, "Regional HQ For Shipment", "regional-hq-for-shipment", "regional")
+
+	var shipmentID int64
 	err := db.QueryRowContext(ctx, `
-INSERT INTO shipment_line
-DEFAULT VALUES
+INSERT INTO shipment (origin_headquarters_id, destination_headquarters_id, actor_user_id, status, created_at)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id
-`).Scan(&id)
+`, originHeadquartersID, destinationHeadquartersID, actorUserID, "pending", time.Now().UTC()).Scan(&shipmentID)
+	if err != nil {
+		t.Fatalf("insert shipment stub: %v", err)
+	}
+
+	var id int64
+	err = db.QueryRowContext(ctx, `
+INSERT INTO shipment_line (shipment_id, category_id, quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`, shipmentID, categoryID, 5).Scan(&id)
 	if err != nil {
 		t.Fatalf("insert shipment_line stub: %v", err)
 	}
