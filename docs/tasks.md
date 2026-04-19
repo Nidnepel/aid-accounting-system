@@ -13,6 +13,8 @@ This file works together with:
   for Spec Kit-compatible execution ordering
 - [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
   for fixed technical constraints
+- [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+  for cross-slice user-facing interaction rules
 - [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
   for slice order and delivery rationale
 
@@ -74,8 +76,16 @@ This file works together with:
   when a slice reaches a testable acceptance milestone
 - Update operator-facing docs when a slice changes setup, workflow, or runtime
   expectations
+- Update `README.md` when a slice changes the canonical local demo workflow,
+  available `make demo-*` entrypoints, or demo accounts/fixtures
+- Update `tests/smoke/*.md` for the slice so it includes the demo command,
+  accounts, and manual browser steps
+- Update diagrams when the data model, runtime flow, or operator workflow
+  changes materially
 - Do not treat implementation as complete without verification evidence and doc
   sync
+- Do not treat a delivered user-facing slice as complete without a runnable
+  local demo path from a clean demo state
 
 ## Delivery Batches
 
@@ -109,6 +119,26 @@ This file works together with:
   - rework in shipment/reception boundaries
   - accidental introduction of partial reception or wrong discrepancy logic
 
+### Pre-Batch 2 Reconciliation Hardening
+
+- Includes: `S0 reconciliation`, `S1 reconciliation`, `Batch 1 UI localization`, `Batch 1 authenticated navigation-shell UX hardening`
+- Why chosen:
+  - manual verification of Batch 1 exposed issues that should not be carried
+    into shipment work
+  - it keeps the next shipment chat focused on shipment logic instead of mixing
+    it with unresolved Batch 1 UX and scope gaps
+- Enables:
+  - visible logout path in the delivered UI
+  - intake behavior aligned with the approved multi-line document model
+  - Russian-only copy baseline before more UI is added
+  - consistent path back to the headquarters workspace from delivered
+    operational screens
+- Risk reduced:
+  - S2 starting on top of a partially reconciled Batch 1
+  - further deepening of English UI copy in later slices
+  - shipment work being blocked by reopened intake behavior debates
+  - more screens inheriting a weak authenticated navigation shell
+
 ### Batch 3
 
 - Includes: `S4`, `S5`
@@ -135,12 +165,27 @@ This file works together with:
 
 Read before starting any slice:
 
+- [AGENTS.md](/Users/dalependin/GolandProjects/aid-accounting-system/AGENTS.md)
 - [docs/requirements.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/requirements.md)
 - [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
 - [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+- [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
+- [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 - [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
 - [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md)
 - relevant ADRs and diagrams for the slice
+
+Implementation chats inherit project policy from this package. It should be
+enough to reference these artifacts instead of repeating the full policy prompt.
+
+Each delivered user-facing slice must also leave behind:
+
+- one canonical local demo command through `Makefile`
+- hard-reset demo seed data for the slice
+- a manual verification note in `tests/smoke/`
+- updated README and acceptance/testing references if the local demo path changed
+- UX/UI behavior aligned with `docs/ui-ux-baseline.md`
 
 Implementation chats MUST NOT re-decide:
 
@@ -161,11 +206,19 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - introduce partial reception
 - change role-to-headquarters rules
 
+## Current Delivery State
+
+- `T001-T019F` are complete and already reflected in code, tests, smoke docs,
+  and Batch 1 handoff artifacts.
+- `T019G-T019L` are complete and close the full pre-`S2` Batch 1 reconciliation
+  gate.
+- The next implementation execution point is `T020`, not `T019K-T019L`.
+
 ## Phase 1: Setup
 
 ### T001
 
-- [ ] T001 Create the approved root project skeleton in `cmd/server/`, `internal/`, `web/`, `db/migrations/`, `storage/uploads/shipments/`, and `tests/smoke/`
+- [x] T001 Create the approved root project skeleton in `cmd/server/`, `internal/`, `web/`, `db/migrations/`, `storage/uploads/shipments/`, and `tests/smoke/`
 Type: backend
 Detail level: implementation-ready
 Depends on: none
@@ -178,7 +231,7 @@ Done condition: all approved top-level implementation directories exist and matc
 
 ### T002
 
-- [ ] T002 Create baseline runtime scaffolding in `.env.example`, `Dockerfile`, `compose.yml`, and `Makefile`
+- [x] T002 Create baseline runtime scaffolding in `.env.example`, `Dockerfile`, `compose.yml`, and `Makefile`
 Type: backend
 Detail level: implementation-ready
 Depends on: T001
@@ -191,7 +244,7 @@ Done condition: runtime scaffolding exists and maps to the fixed environment/con
 
 ### T003
 
-- [ ] T003 Establish application bootstrap and config-loading shell in `cmd/server/` and `internal/platform/`
+- [x] T003 Establish application bootstrap and config-loading shell in `cmd/server/` and `internal/platform/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T001, T002
@@ -206,7 +259,7 @@ Done condition: future slices can plug into one approved startup path instead of
 
 ### T004
 
-- [ ] T004 Add base migrations for `user_account`, `headquarters`, and `category` in `db/migrations/`
+- [x] T004 Add base migrations for `user_account`, `headquarters`, and `category` in `db/migrations/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T001, T002
@@ -219,7 +272,7 @@ Done condition: foundational tables required by access and intake flows are pres
 
 ### T005
 
-- [ ] T005 [P] Establish shared database wiring and migration-runner integration in `internal/platform/` and `cmd/server/`
+- [x] T005 [P] Establish shared database wiring and migration-runner integration in `internal/platform/` and `cmd/server/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T002, T003, T004
@@ -232,7 +285,7 @@ Done condition: DB connection and migrations are part of the approved applicatio
 
 ### T006
 
-- [ ] T006 [P] Establish structured request logging, request ID, and `GET /healthz` in `internal/platform/` and `internal/web/`
+- [x] T006 [P] Establish structured request logging, request ID, and `GET /healthz` in `internal/platform/` and `internal/web/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T003
@@ -245,7 +298,7 @@ Done condition: request path instrumentation and health route exist and follow b
 
 ### T007
 
-- [ ] T007 Establish shared web layout, static asset shell, and route mount skeleton in `internal/web/`, `web/templates/`, and `web/static/`
+- [x] T007 Establish shared web layout, static asset shell, and route mount skeleton in `internal/web/`, `web/templates/`, and `web/static/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T001, T003, T006
@@ -270,7 +323,7 @@ Task list:
 
 #### T008
 
-- [ ] T008 Write failing access and scoping tests in `internal/access/*_test.go` and `tests/smoke/`
+- [x] T008 Write failing access and scoping tests in `internal/access/*_test.go` and `tests/smoke/`
 Type: verification
 Detail level: implementation-ready
 Depends on: T004, T005, T006, T007
@@ -283,7 +336,7 @@ Done condition: failing tests cover central route access, regional route access,
 
 #### T009
 
-- [ ] T009 Implement account lookup, password verification, and session-backed auth service in `internal/access/`
+- [x] T009 Implement account lookup, password verification, and session-backed auth service in `internal/access/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T004, T005, T008
@@ -296,7 +349,7 @@ Done condition: auth service matches the approved local-account and cookie-sessi
 
 #### T010
 
-- [ ] T010 Implement login, logout, and auth middleware in `internal/web/` and `internal/access/`
+- [x] T010 Implement login, logout, and auth middleware in `internal/web/` and `internal/access/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T007, T009
@@ -309,7 +362,7 @@ Done condition: approved auth boundaries are enforced by middleware instead of p
 
 #### T011
 
-- [ ] T011 Implement central and regional landing screens, navigation shell, and role-aware workspace entry in `internal/web/central/`, `internal/web/regional/`, and `web/templates/`
+- [x] T011 Implement central and regional landing screens, navigation shell, and role-aware workspace entry in `internal/web/central/`, `internal/web/regional/`, and `web/templates/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T007, T010
@@ -322,7 +375,7 @@ Done condition: UI shell for both roles exists and respects approved visibility 
 
 #### T012
 
-- [ ] T012 Verify Slice S0 through package tests and a role-routing smoke scenario in `internal/access/*_test.go` and `tests/smoke/`
+- [x] T012 Verify Slice S0 through package tests and a role-routing smoke scenario in `internal/access/*_test.go` and `tests/smoke/`
 Type: verification
 Detail level: implementation-ready
 Depends on: T009, T010, T011
@@ -335,7 +388,7 @@ Done condition: Slice S0 has explicit evidence for auth, role separation, and he
 
 #### T013
 
-- [ ] T013 Update Batch 1 docs for login, roles, and implementation evidence in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
+- [x] T013 Update Batch 1 docs for login, roles, and implementation evidence in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T012
@@ -358,7 +411,7 @@ Task list:
 
 #### T014
 
-- [ ] T014 [US1] Write failing tests for intake registration, movement-entry write, and derived central stock in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
+- [x] T014 [US1] Write failing tests for intake registration, movement-entry write, and derived central stock in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
 Detail level: implementation-ready
 Depends on: T005, T007, T012
@@ -371,7 +424,7 @@ Done condition: failing tests cover intake success, category/unit usage, and res
 
 #### T015
 
-- [ ] T015 [US1] Add `intake`, `intake_line`, and `movement_entry` migrations in `db/migrations/`
+- [x] T015 [US1] Add `intake`, `intake_line`, and `movement_entry` migrations in `db/migrations/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T004, T014
@@ -384,7 +437,7 @@ Done condition: schema support exists for intake records and movement-ledger ent
 
 #### T016
 
-- [ ] T016 [US1] Implement intake write path and central stock query in `internal/logistics/` and `internal/inventory/`
+- [x] T016 [US1] Implement intake write path and central stock query in `internal/logistics/` and `internal/inventory/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T014, T015
@@ -397,7 +450,7 @@ Done condition: central intake behavior matches the approved stock source-of-tru
 
 #### T017
 
-- [ ] T017 [US1] Implement central stock page, intake form, and confirmation/validation UX in `internal/web/central/` and `web/templates/central/`
+- [x] T017 [US1] Implement central stock page, intake form, and confirmation/validation UX in `internal/web/central/` and `web/templates/central/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T011, T016
@@ -410,7 +463,7 @@ Done condition: UI supports the complete central intake -> central stock scenari
 
 #### T018
 
-- [ ] T018 [US1] Verify Slice S1 with package tests and a central intake smoke scenario in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and `tests/smoke/`
+- [x] T018 [US1] Verify Slice S1 with package tests and a central intake smoke scenario in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and `tests/smoke/`
 Type: verification
 Detail level: implementation-ready
 Depends on: T016, T017
@@ -423,7 +476,7 @@ Done condition: Slice S1 is independently demonstrable and verified
 
 #### T019
 
-- [ ] T019 [US1] Update Batch 1 docs for intake, stock truth, and verification evidence in `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T019 [US1] Update Batch 1 docs for intake, stock truth, and verification evidence in `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T018
@@ -446,7 +499,7 @@ Task list:
 
 #### T019A
 
-- [ ] T019A [US1*] Update approved planning artifacts to insert Slice `S1*`, document line-level ledger traceability, and record the hardened schema decisions in docs and diagrams
+- [x] T019A [US1*] Update approved planning artifacts to insert Slice `S1*`, document line-level ledger traceability, and record the hardened schema decisions in docs and diagrams
 Type: docs
 Detail level: implementation-ready
 Depends on: T019
@@ -459,7 +512,7 @@ Done condition: future implementation chats no longer need to infer the hardened
 
 #### T019B
 
-- [ ] T019B [US1*] Write failing DB-facing tests for schema invariants, append-only ledger enforcement, and retained duplicate-line support
+- [x] T019B [US1*] Write failing DB-facing tests for schema invariants, append-only ledger enforcement, and retained duplicate-line support
 Type: verification
 Detail level: implementation-ready
 Depends on: T019A
@@ -472,7 +525,7 @@ Done condition: failing tests prove the current schema is insufficient and defin
 
 #### T019C
 
-- [ ] T019C [US1*] Add schema-hardening migrations for strong ledger line FKs, append-only enforcement, immutable category units, and role/headquarters invariants
+- [x] T019C [US1*] Add schema-hardening migrations for strong ledger line FKs, append-only enforcement, immutable category units, and role/headquarters invariants
 Type: backend
 Detail level: implementation-ready
 Depends on: T019B
@@ -485,7 +538,7 @@ Done condition: weak polymorphic ledger references are removed and the approved 
 
 #### T019D
 
-- [ ] T019D [US1*] Adapt access, logistics, and inventory code to the hardened schema without changing user-visible `S0`/`S1` behavior
+- [x] T019D [US1*] Adapt access, logistics, and inventory code to the hardened schema without changing user-visible `S0`/`S1` behavior
 Type: backend
 Detail level: implementation-ready
 Depends on: T019C
@@ -498,7 +551,7 @@ Done condition: production code matches the new schema without widening scope or
 
 #### T019E
 
-- [ ] T019E [US1*] Re-verify `S0` and `S1` after schema hardening with package tests, smoke scenarios, and full-suite verification
+- [x] T019E [US1*] Re-verify `S0` and `S1` after schema hardening with package tests, smoke scenarios, and full-suite verification
 Type: verification
 Detail level: implementation-ready
 Depends on: T019D
@@ -511,7 +564,7 @@ Done condition: fresh evidence shows `S0` and `S1` remain correct under the hard
 
 #### T019F
 
-- [ ] T019F [US1*] Record `S1*` verification evidence and make it the gating dependency before `S2`
+- [x] T019F [US1*] Record `S1*` verification evidence and make it the gating dependency before `S2`
 Type: docs
 Detail level: implementation-ready
 Depends on: T019E
@@ -521,6 +574,94 @@ Expected outcome: the repository explicitly records that `S2` is blocked until `
 Verification: docs reflect the hardened schema model, verification evidence, and the updated handoff gate for `T020`
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`
 Done condition: Batch 2 entry conditions are documented and no later slice is expected to work from the old weak schema
+
+### Slice ID: S1R
+Slice name: Batch 1 reconciliation hardening
+Goal: Close manual Batch 1 findings so shipment work starts from a reconciled UI and artifact baseline
+Scenario covered: Authenticated users can log out visibly, return from operational screens to the headquarters workspace, one intake can contain multiple lines, and delivered Batch 1 UI copy is Russian
+Relevant architecture context: existing S0/S1/S1* code only; no new product scope; same HTML-first monolith
+Constraints: do not reopen architecture, do not weaken ledger rules, do not defer Russian UI policy for already delivered screens
+Batch: Pre-Batch 2 hardening
+Independent validation target: Batch 1 manual demo flow is repeatable with visible logout, clear return to workspace, coherent placement of workspace-home/logout controls, multi-line intake, Russian UI copy, updated smoke notes, and reopened acceptance items closed again
+Task list:
+
+#### T019G
+
+- [x] T019G [US0/US1] Add a visible logout entry point to authenticated Batch 1 screens and align S0 manual verification with the real UI path
+Type: frontend
+Detail level: implementation-ready
+Depends on: T019F
+Inputs / required context: S0 smoke docs, acceptance findings, Russian-only UI policy
+Expected touched areas: `internal/web/`, `internal/web/central/`, `internal/web/regional/`, `web/templates/`
+Expected outcome: users can log out through an explicit UI control instead of relying on a hidden route
+Verification: logout is reachable in manual demo flow and remains protected by the existing POST-only route behavior
+Updates artifacts: `tests/smoke/s0-role-routing.md`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
+Done condition: Batch 1 authenticated screens expose a visible logout control and S0 manual verification no longer depends on route guessing
+
+#### T019H
+
+- [x] T019H [US1] Expand the central intake flow so one intake supports one or more lines while preserving confirmation and ledger traceability
+Type: backend
+Detail level: implementation-ready
+Depends on: T019G
+Inputs / required context: approved intake/intake_line model, S1 manual finding, technical baseline sections 5 and 6
+Expected touched areas: `internal/logistics/`, `internal/inventory/`, `internal/web/central/`, `web/templates/central/`, related tests
+Expected outcome: the implemented S1 flow matches the approved multi-line intake document model instead of a permanently single-line form
+Verification: failing tests first for multi-line intake, plus demo/manual proof that one confirmed intake can register multiple category lines
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `tests/smoke/s1-central-intake.md`
+Done condition: one intake can submit and confirm multiple lines without weakening ledger-based stock truth
+
+#### T019I
+
+- [x] T019I [US0/US1] Localize delivered Batch 1 web UI copy to Russian and apply the approved stock-table presentation adjustments while touching the same screens
+Type: frontend
+Detail level: implementation-ready
+Depends on: T019H
+Inputs / required context: Russian-only UI policy, manual finding on stock-table order
+Expected touched areas: `web/templates/`, `internal/web/`, `internal/web/central/`, `internal/web/regional/`, `web/static/`
+Expected outcome: delivered login, workspace, stock, and intake screens present Russian user-facing copy consistently
+Verification: manual Batch 1 demo paths no longer expose English labels/headings/messages; stock table order follows the approved UI wording decision
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, `tests/smoke/*.md`
+Done condition: current Batch 1 UI copy is Russian and manual verification wording matches the UI
+
+#### T019J
+
+- [x] T019J [US0/US1] Re-verify reconciled Batch 1 behavior, close reopened acceptance items, and then unlock `S2`
+Type: verification
+Detail level: implementation-ready
+Depends on: T019I
+Inputs / required context: reconciled S0/S1 implementation plus updated smoke notes
+Expected touched areas: related package tests, `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`
+Expected outcome: the repository records the first Batch 1 reconciliation pass after the original manual findings and makes any remaining pre-`S2` UX gaps explicit
+Verification: targeted package tests, `S0` smoke, `S1` smoke, final `go test ./...`, and updated manual demo notes
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md)
+Done condition: the first Batch 1 reconciliation pass is recorded and any further pre-`S2` UX findings are explicit in the handoff artifacts
+
+#### T019K
+
+- [x] T019K [US0/US1] Harden the authenticated Batch 1 navigation shell so stock and intake screens provide a clear path back to the headquarters workspace and the logout control sits in a consistent, visually coherent place
+Type: frontend
+Detail level: implementation-ready
+Depends on: T019J
+Inputs / required context: manual findings on missing back-navigation and awkward logout placement, Russian-only UI policy, approved Batch 1 route families
+Expected touched areas: `internal/web/`, `internal/web/central/`, `internal/web/regional/`, `web/templates/`, `web/static/`, related web tests
+Expected outcome: delivered Batch 1 operational screens no longer strand the user away from the workspace and the shared authenticated shell feels consistent enough to reuse for later slices
+Verification: manual demo proves that stock and intake screens expose an explicit way back to the role workspace and that logout remains obvious without looking misplaced
+Updates artifacts: `tests/smoke/s0-role-routing.md`, `tests/smoke/s1-central-intake.md`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
+Done condition: Batch 1 authenticated navigation shell exposes workspace-return actions on delivered operational screens and a consistent placement for logout
+
+#### T019L
+
+- [x] T019L [US0/US1] Re-verify the hardened Batch 1 navigation shell, close the remaining pre-`S2` acceptance items, and then unlock `S2`
+Type: verification
+Detail level: implementation-ready
+Depends on: T019K
+Inputs / required context: hardened Batch 1 templates/navigation, updated smoke notes, pre-S2 acceptance gate
+Expected touched areas: related web tests, `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`
+Expected outcome: the repository records Batch 1 UX reconciliation as green and makes `S2` the next unambiguous start point
+Verification: targeted web/package checks, `S0` smoke, `S1` smoke, final relevant verification commands, and updated manual demo notes
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md)
+Done condition: all pre-`S2` Batch 1 UX findings are closed in evidence and `S2` is the next clean start point
 
 ### Slice ID: S2
 Slice name: Shipment creation and shipment photos
@@ -536,66 +677,66 @@ Task list:
 
 - [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
-Detail level: planning-ready
-Depends on: T019F
+Detail level: implementation-ready
+Depends on: T019L
 Inputs / required context: S2 slice plan, technical baseline sections 4, 5, and 7
 Expected touched areas: `internal/logistics/*_test.go`, `internal/inventory/*_test.go`
 Expected outcome: shipment behavior is defined test-first before implementation
 Verification: tests fail before shipment implementation begins
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: failing tests define shipment stock effects and pending-shipment visibility
+Done condition: failing tests define shipment stock effects, pending-shipment visibility, and the stock-out movement shape expected after `S1*`
 
 #### T021
 
 - [ ] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
 Type: backend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T020
 Inputs / required context: technical baseline sections 3, 5, and 7
 Expected touched areas: `db/migrations/`, `internal/logistics/`, `internal/media/`
 Expected outcome: persistence supports shipment documents, lines, and photo metadata
-Verification: implementation aligns with approved persisted objects and excludes public-media assumptions
-Updates artifacts: none required beyond task completion trace
-Done condition: shipment and photo persistence layer exists within approved module boundaries
+Verification: migrations and repositories align with the approved persisted objects, preserve the hardened ledger model, and do not introduce public-media assumptions
+Updates artifacts: [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd) if the approved shipment object graph needs diagram-level sync
+Done condition: shipment and photo persistence layer exists within approved module boundaries and is ready for the web flow without reopening data-model decisions
 
 #### T022
 
 - [ ] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
 Type: frontend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T021
-Inputs / required context: requirements, technical baseline sections 4 and 7
+Inputs / required context: requirements, technical baseline sections 4 and 7, `docs/ui-ux-baseline.md`
 Expected touched areas: `internal/web/central/`, `web/templates/central/`, `internal/logistics/`
-Expected outcome: central admin can create shipments from available central stock and see them pending reception
-Verification: flow matches approved stock-deduction and pending-shipment rules
-Updates artifacts: none required beyond task completion trace
-Done condition: central shipment flow exists end to end without leaving the approved route family
+Expected outcome: central admin can create shipments from available central stock, see them pending reception, stay inside the approved Russian-language HTML flow, and understand where to act next
+Verification: flow matches approved stock-deduction and pending-shipment rules, keeps confirmation behavior explicit, uses Russian user-facing UI copy, and provides clear navigation plus visible success/empty states
+Updates artifacts: `README.md` if the local demo workflow changes for the first shipment slice
+Done condition: central shipment flow exists end to end without leaving the approved route family or the Russian-only UI policy
 
 #### T023
 
 - [ ] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`
 Type: integration
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T021, T022
 Inputs / required context: ADR-003, technical baseline sections 2, 4, and 7
 Expected touched areas: `internal/media/`, `internal/web/`, `storage/uploads/shipments/`
 Expected outcome: shipment photos can be attached and opened only through authorized app handlers
-Verification: access checks prove photos are not publicly exposed and are not shown by default
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: photo handling matches approved storage and access rules
+Verification: access checks prove photos are not publicly exposed, are not shown by default, and remain readable only through authorized on-demand access
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), `tests/smoke/` if photo access changes the manual path
+Done condition: photo handling matches approved storage and access rules and is ready for slice-level smoke/demo verification
 
 #### T024
 
 - [ ] T024 [US1] Verify Slice S2 and update shipment/photo docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 Type: docs
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T023
 Inputs / required context: S2 independent validation target
 Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: shipment creation and photo behavior are validated and recorded for future chats
-Verification: smoke scenario covers create shipment -> pending shipment -> authorized photo open
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
-Done condition: Slice S2 has stable verification and documentation coverage
+Expected outcome: shipment creation and photo behavior are validated and recorded for future chats with a real local demo/manual package, including UX/UI evidence
+Verification: smoke scenario covers create shipment -> pending shipment -> authorized photo open, plus `make demo-s2`, Russian manual note expectations, and observable navigation/confirmation/state behavior are recorded
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, `tests/smoke/`
+Done condition: Slice S2 has stable verification, Russian manual demo notes, and documentation coverage
 
 ### Slice ID: S3
 Slice name: Regional reception and discrepancy handling
@@ -639,10 +780,10 @@ Done condition: the approved reception object model can be implemented without r
 Type: frontend
 Detail level: planning-ready
 Depends on: T026
-Inputs / required context: requirements, technical baseline sections 4 and 7
+Inputs / required context: requirements, technical baseline sections 4 and 7, `docs/ui-ux-baseline.md`
 Expected touched areas: `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, `internal/inventory/`
-Expected outcome: regional admin can receive shipments in one final action and record actual outcome
-Verification: UI and domain behavior stay within approved discrepancy and scoping rules
+Expected outcome: regional admin can receive shipments in one final action, understand expected vs actual values, and record the actual outcome without ambiguity
+Verification: UI and domain behavior stay within approved discrepancy and scoping rules, keep confirmation explicit, and expose understandable success/error/empty states
 Updates artifacts: none required beyond task completion trace
 Done condition: reception flow exists end to end for the assigned headquarters only
 
@@ -714,10 +855,10 @@ Done condition: approved distribution objects can be implemented without re-deci
 Type: frontend
 Detail level: planning-ready
 Depends on: T031
-Inputs / required context: requirements and technical baseline sections 4 and 7
+Inputs / required context: requirements and technical baseline sections 4 and 7, `docs/ui-ux-baseline.md`
 Expected touched areas: `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`
-Expected outcome: admin can register distribution from regional stock without recipient data
-Verification: flow stays within approved role and stock constraints
+Expected outcome: admin can register distribution from regional stock without recipient data and can understand the stock context being changed
+Verification: flow stays within approved role and stock constraints and exposes understandable confirmation, validation, and success/error behavior
 Updates artifacts: none required beyond task completion trace
 Done condition: distribution flow is present end to end for the administered headquarters
 
@@ -755,8 +896,8 @@ Detail level: planning-ready
 Depends on: T034
 Inputs / required context: S4 independent validation target
 Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: distribution and low-stock behavior are validated and preserved in docs
-Verification: smoke scenario covers distribution, threshold breach, and alert trigger
+Expected outcome: distribution and low-stock behavior are validated and preserved in docs, including user-facing state expectations
+Verification: smoke scenario covers distribution, threshold breach, alert trigger, and observable workspace feedback
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 Done condition: Slice S4 has explicit verification evidence and doc sync
 
@@ -778,7 +919,7 @@ Detail level: planning-ready
 Depends on: T034
 Inputs / required context: requirements replenishment rules, technical baseline sections 2, 4, 5, and 7
 Expected touched areas: `internal/messaging/`, `internal/web/regional/`, `web/templates/regional/`
-Expected outcome: regional admin can compose and synchronously send a replenishment request as a VK message
+Expected outcome: regional admin can compose and synchronously send a replenishment request as a VK message with the flow making the transient nature understandable
 Verification: path does not create a persisted inventory entity
 Updates artifacts: none required beyond task completion trace
 Done condition: replenishment request flow exists within the approved transient model
@@ -791,8 +932,8 @@ Detail level: planning-ready
 Depends on: T036
 Inputs / required context: clarified VK failure rule, technical baseline sections 4, 6, and 7
 Expected touched areas: `internal/web/regional/`, `internal/messaging/`
-Expected outcome: the user can see that the request was not sent and can retry safely
-Verification: failure path never implies accepted success
+Expected outcome: the user can see that the request was not sent, understand that no inventory document was created, and retry safely
+Verification: failure path never implies accepted success and keeps success/failure states clearly distinguishable
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
 Done condition: replenishment UI matches the approved success/failure semantics
 
@@ -804,8 +945,8 @@ Detail level: planning-ready
 Depends on: T037
 Inputs / required context: S5 independent validation target
 Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: replenishment behavior is validated and documented for future implementation chats
-Verification: smoke scenario covers success path and visible retryable failure path
+Expected outcome: replenishment behavior is validated and documented for future implementation chats, including user-facing state evidence
+Verification: smoke scenario covers success path, visible retryable failure path, and Russian user-facing guidance
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 Done condition: Slice S5 has durable verification evidence and acceptance trace
 
@@ -825,10 +966,10 @@ Task list:
 Type: frontend
 Detail level: planning-ready
 Depends on: T018
-Inputs / required context: requirements FR-025, technical baseline sections 4, 5, and 7
+Inputs / required context: requirements FR-025, technical baseline sections 4, 5, and 7, `docs/ui-ux-baseline.md`
 Expected touched areas: `internal/reference/`, `internal/web/central/`, `web/templates/central/reference/`
-Expected outcome: central admin can create and maintain categories with units of measure
-Verification: created categories become usable in downstream flows
+Expected outcome: central admin can create and maintain categories with units of measure through a clear reference-data flow
+Verification: created categories become usable in downstream flows and the UI exposes understandable empty, validation, and success states
 Updates artifacts: none required beyond task completion trace
 Done condition: category management flow exists within the approved central-admin boundary
 
@@ -838,10 +979,10 @@ Done condition: category management flow exists within the approved central-admi
 Type: frontend
 Detail level: planning-ready
 Depends on: T039
-Inputs / required context: requirements FR-026, technical baseline sections 4, 5, and 7
+Inputs / required context: requirements FR-026, technical baseline sections 4, 5, and 7, `docs/ui-ux-baseline.md`
 Expected touched areas: `internal/reference/`, `internal/web/central/`, `web/templates/central/reference/`
-Expected outcome: central admin can create and maintain headquarters reference data
-Verification: flow does not widen regional-admin permissions or alter threshold ownership rules
+Expected outcome: central admin can create and maintain headquarters reference data through a clear reference-data flow
+Verification: flow does not widen regional-admin permissions or alter threshold ownership rules, and the UI exposes understandable empty, validation, and success states
 Updates artifacts: none required beyond task completion trace
 Done condition: headquarters management flow exists within the approved central-admin boundary
 
@@ -853,8 +994,8 @@ Detail level: planning-ready
 Depends on: T040
 Inputs / required context: S6 independent validation target
 Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: reference-data UI behavior is validated and documented if the slice is included
-Verification: smoke scenario proves created records are usable in at least one downstream operational flow
+Expected outcome: reference-data UI behavior is validated and documented if the slice is included, including user-facing state expectations
+Verification: smoke scenario proves created records are usable in at least one downstream operational flow and records the visible operator path
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 Done condition: Slice S6 has explicit verification evidence if delivered
 

@@ -29,22 +29,29 @@ type mutableIntakeService struct {
 }
 
 func (s *mutableIntakeService) RegisterIntake(_ context.Context, command logistics.RegisterIntakeCommand) (logistics.RegisterIntakeResult, error) {
-	line := command.Lines[0]
-	s.stock.rows = append(s.stock.rows, inventory.CentralStockRow{
-		CategoryID:    line.CategoryID,
-		CategoryName:  "Rice",
-		UnitOfMeasure: "kg",
-		Quantity:      line.Quantity,
-	})
+	for _, line := range command.Lines {
+		row := inventory.CentralStockRow{
+			CategoryID:    line.CategoryID,
+			CategoryName:  "Rice",
+			UnitOfMeasure: "kg",
+			Quantity:      line.Quantity,
+		}
+		if line.CategoryID == 11 {
+			row.CategoryName = "Water"
+			row.UnitOfMeasure = "bottles"
+		}
+		s.stock.rows = append(s.stock.rows, row)
+	}
 
 	return logistics.RegisterIntakeResult{IntakeID: 501}, nil
 }
 
-type singleCategoryCatalog struct{}
+type smokeCategoryCatalog struct{}
 
-func (singleCategoryCatalog) ListCategories(_ context.Context) ([]reference.Category, error) {
+func (smokeCategoryCatalog) ListCategories(_ context.Context) ([]reference.Category, error) {
 	return []reference.Category{
 		{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
+		{ID: 11, Name: "Water", UnitOfMeasure: "bottles"},
 	}, nil
 }
 
@@ -58,8 +65,8 @@ func TestS1CentralIntakeSmoke(t *testing.T) {
 		http.MethodPost,
 		"/central/intake",
 		strings.NewReader(url.Values{
-			"category_id": {"10"},
-			"quantity":    {"25"},
+			"category_id": {"10", "11"},
+			"quantity":    {"25", "8"},
 		}.Encode()),
 	)
 	confirmRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -69,8 +76,18 @@ func TestS1CentralIntakeSmoke(t *testing.T) {
 	if confirmResponse.Code != http.StatusOK {
 		t.Fatalf("confirmation status = %d, want %d", confirmResponse.Code, http.StatusOK)
 	}
-	if !strings.Contains(confirmResponse.Body.String(), "Confirm central intake") {
-		t.Fatalf("confirmation body missing heading: %s", confirmResponse.Body.String())
+	confirmBody := confirmResponse.Body.String()
+	if !strings.Contains(confirmBody, "Подтвердите поступление") {
+		t.Fatalf("confirmation body missing heading: %s", confirmBody)
+	}
+	if !strings.Contains(confirmBody, "Water") {
+		t.Fatalf("confirmation body missing second intake line: %s", confirmBody)
+	}
+	if !strings.Contains(confirmBody, `<a class="shell-link" href="/central/">Рабочая область центрального штаба</a>`) {
+		t.Fatalf("confirmation body missing workspace return link: %s", confirmBody)
+	}
+	if !strings.Contains(confirmBody, "Подтвердить поступление") {
+		t.Fatalf("confirmation body missing primary action: %s", confirmBody)
 	}
 
 	finalizeResponse := httptest.NewRecorder()
@@ -78,8 +95,8 @@ func TestS1CentralIntakeSmoke(t *testing.T) {
 		http.MethodPost,
 		"/central/intake",
 		strings.NewReader(url.Values{
-			"category_id": {"10"},
-			"quantity":    {"25"},
+			"category_id": {"10", "11"},
+			"quantity":    {"25", "8"},
 			"confirm":     {"yes"},
 		}.Encode()),
 	)
@@ -103,11 +120,29 @@ func TestS1CentralIntakeSmoke(t *testing.T) {
 		t.Fatalf("stock status = %d, want %d", stockResponse.Code, http.StatusOK)
 	}
 	body := stockResponse.Body.String()
-	if !strings.Contains(body, "Intake registered and stock refreshed.") {
+	if !strings.Contains(body, "Поступление сохранено, остатки обновлены.") {
 		t.Fatalf("stock page missing success message: %s", body)
 	}
+	if !strings.Contains(body, `<a class="shell-link" href="/central/">Рабочая область центрального штаба</a>`) {
+		t.Fatalf("stock page missing workspace return link: %s", body)
+	}
+	if !strings.Contains(body, "Зарегистрировать поступление") {
+		t.Fatalf("stock page missing stock primary action: %s", body)
+	}
 	if !strings.Contains(body, "Rice") || !strings.Contains(body, "25") {
-		t.Fatalf("stock page missing updated row: %s", body)
+		t.Fatalf("stock page missing first updated row: %s", body)
+	}
+	if !strings.Contains(body, "Water") || !strings.Contains(body, "8") {
+		t.Fatalf("stock page missing second updated row: %s", body)
+	}
+	categoryIndex := strings.Index(body, "<th>Категория</th>")
+	quantityIndex := strings.Index(body, "<th>Количество</th>")
+	unitIndex := strings.Index(body, "<th>Единица измерения</th>")
+	if categoryIndex == -1 || quantityIndex == -1 || unitIndex == -1 {
+		t.Fatalf("stock page missing russian table headers: %s", body)
+	}
+	if !(categoryIndex < quantityIndex && quantityIndex < unitIndex) {
+		t.Fatalf("stock table headers are out of order: %s", body)
 	}
 }
 
@@ -129,7 +164,7 @@ func mustNewS1SmokeHandler(t *testing.T, stock *mutableCentralStockService) http
 		SessionManager:  access.NewSessionManager(),
 		CentralStock:    stock,
 		IntakeService:   &mutableIntakeService{stock: stock},
-		CategoryCatalog: singleCategoryCatalog{},
+		CategoryCatalog: smokeCategoryCatalog{},
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

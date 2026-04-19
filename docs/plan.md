@@ -29,11 +29,13 @@ This split is intentional:
 
 1. Access shell and role boundaries
 2. Central intake and central stock
-3. Shipment creation and shipment photos
-4. Regional reception and discrepancy handling
-5. Regional distribution and low-stock alerts
-6. Replenishment request flow
-7. Reference-data management screens if time remains
+3. Schema hardening and stock-truth enforcement
+4. Batch 1 reconciliation and authenticated navigation-shell hardening
+5. Shipment creation and shipment photos
+6. Regional reception and discrepancy handling
+7. Regional distribution and low-stock alerts
+8. Replenishment request flow
+9. Reference-data management screens if time remains
 
 ## Related Artifacts
 

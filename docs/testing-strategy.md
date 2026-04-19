@@ -6,6 +6,10 @@ This document defines the verification baseline for MVP implementation chats. It
 translates the approved requirements, technical baseline, and tasks into
 evidence expectations.
 
+For user-facing slices, it works together with
+[docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md),
+which defines what the interface must make observable to the user.
+
 **Source of truth status**: approved testing strategy baseline
 
 ## Global Verification Rules
@@ -25,6 +29,101 @@ evidence expectations.
   - automated evidence where expected
   - at least one slice-level smoke scenario
   - synchronized documentation updates
+  - completed self-review with follow-up fixes if needed
+
+For any user-facing slice, verification must also confirm:
+
+- navigation clarity and an explicit way to continue or go back where relevant
+- visible primary action and understandable secondary actions
+- confirmation behavior before stock-affecting commits
+- validation feedback in Russian
+- success/error/empty states in Russian
+- manual smoke wording that matches the delivered UI
+
+## Canonical Quality Workflow
+
+### Always-Required Checks After Implementation
+
+- `make fmt`
+- package-level tests for touched areas
+- `make lint`
+- `make vet`
+- `make build`
+- relevant smoke test or a documented manual smoke check
+- `make test`
+- `make lint` is mandatory and bootstraps the pinned repository version of
+  `golangci-lint` automatically
+
+### Conditional Checks
+
+- After config/bootstrap/migration changes:
+  - startup verification
+  - `GET /healthz` check
+- After VK-related changes:
+  - explicit integration check for success/failure behavior
+- After photo/storage changes:
+  - explicit authorized-access check
+  - explicit confirmation that files are not exposed from `web/static/`
+
+### Preferred Command Entry Points
+
+- `make fmt`
+- `make fmt-check`
+- `make lint`
+- `make vet`
+- `make build`
+- `make test`
+- `make test-smoke`
+- `make verify`
+- `make verify-slice PACKAGES="..." [SMOKE="..."]`
+
+## Mandatory Self-Review Flow
+
+Completion order for any implementation chat:
+
+1. implementation
+2. verification
+3. self-review
+4. fixes after self-review
+5. rerun relevant checks
+6. docs sync
+
+Self-review must cover:
+
+- architecture and technical-baseline compliance
+- alignment with approved requirements and tasks
+- absence of unrelated edits
+- naming, readability, and maintainability
+- validation, errors, and regression risk
+- required docs and checklist updates
+- whether manual verification is possible
+
+Final completion notes must include:
+
+- what was implemented
+- what was verified
+- what self-review found
+- what was fixed after self-review
+- which artifacts were updated
+- what limitations remain
+
+## Interactive Verification Package
+
+Each delivered user-facing slice must also leave behind a runnable manual-check
+package:
+
+- one canonical local demo command through `Makefile`
+- hard-reset local demo state for the selected slice
+- seeded demo accounts and minimum fixture data
+- a short slice-specific manual note under `tests/smoke/`
+- expected visible results for the manual path
+
+Project standard:
+
+- `README.md` keeps the global local-demo commands and operator entrypoints
+- `tests/smoke/*.md` keeps the slice-specific manual steps
+- the local demo path should be runnable from a clean local environment in a
+  few minutes
 
 ## Verification By Slice
 
@@ -33,13 +132,20 @@ evidence expectations.
 - Required evidence:
   - tests for login gating, role boundaries, and headquarters scoping
   - smoke scenario for central and regional route access
+  - manual proof that logout is reachable through a visible UI action
+  - manual proof that delivered operational screens provide an explicit return
+    path to the correct headquarters workspace
+  - proof that workspace-home navigation and logout placement are consistent
+    across delivered authenticated screens
+  - proof that delivered S0 user-facing UI copy is Russian
 - Main risk:
   - role leakage across route families or headquarters
 - Implemented evidence:
   - `internal/access/service_test.go` covers credential verification, anonymous redirect, central-route allow, forbidden cross-role access, and cross-headquarters `404`
-  - `internal/web/auth_test.go` covers `GET/POST /login`, `POST /logout`, protected-route redirect, and role-aware middleware behavior
-  - `internal/web/landing_test.go` covers role-specific landing screens and absence of cross-role navigation links
-  - `tests/smoke/s0_role_routing_test.go` covers the slice smoke path for anonymous, central-admin, and regional-admin routing
+  - `internal/web/auth_test.go` covers `GET/POST /login`, `POST /logout`, protected-route redirect, role-aware middleware behavior, and the POST-only logout action in the shared authenticated shell
+  - `internal/web/landing_test.go` covers role-specific landing screens, absence of cross-role navigation links, and the current-workspace label in the authenticated shell
+  - `tests/smoke/s0_role_routing_test.go` covers the slice smoke path for anonymous, central-admin, and regional-admin routing plus the visible logout path in the shared shell
+  - `tests/smoke/s0-role-routing.md` now records the canonical `make demo-s0` path, demo accounts, and browser steps for manual verification
   - fresh verification command set: `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v` and `go test ./...`
 
 ### S1
@@ -49,13 +155,18 @@ evidence expectations.
   - tests for movement-entry write
   - tests for derived central stock
   - smoke scenario for intake -> stock refresh
+  - proof that one confirmed intake can contain multiple lines
+  - proof that the stock page and intake flow provide a clear return path to
+    the central workspace
+  - proof that delivered S1 user-facing UI copy is Russian
 - Main risk:
   - stock truth drifting away from the movement ledger
 - Implemented evidence:
   - `internal/logistics/intake_service_test.go` covers intake success, input validation, and movement-entry creation from intake registration
   - `internal/inventory/stock_service_test.go` covers derived central stock reads from ledger rows and headquarters validation
-  - `tests/smoke/s1_central_intake_test.go` covers login -> intake confirmation -> stock refresh in the central route family
-  - `tests/smoke/s1-central-intake.md` records the manual smoke path and expected outcome
+  - `internal/web/intake_test.go` covers the workspace-return shell action on stock/intake/confirm screens and preserves entered form context after validation failure
+  - `tests/smoke/s1_central_intake_test.go` covers login -> intake confirmation -> stock refresh in the central route family, including the workspace-return link and page-level primary actions
+  - `tests/smoke/s1-central-intake.md` records the canonical `make demo-s1` path, demo accounts, categories, and expected outcome
   - fresh verification command set: `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`, `go test ./tests/smoke`, and `go test ./...`
 
 ### S1*
@@ -81,6 +192,8 @@ evidence expectations.
   - tests for shipment stock deduction and pending status
   - access check for authorized photo open
   - smoke scenario for shipment creation with optional photos
+  - `make demo-s2` and a Russian manual note under `tests/smoke/`
+  - proof that delivered S2 user-facing UI copy is Russian
 - Main risk:
   - photo access leaking outside the approved boundary
 
@@ -142,6 +255,28 @@ Current status after `T019F`:
 - S1 evidence is complete and records the first verified stock-affecting slice
 - S1* evidence is complete and records DB-enforced stock truth plus schema-level invariants
 - Batch 1 foundation is now verified for access boundaries, ledger-based stock truth, and the hardened schema gate required before `S2`
+- Post-Batch1 hardening also records a canonical manual demo path through `make demo-s0` and `make demo-s1`
+
+## Pre-S2 Reconciliation Gate
+
+Batch 1 reconciliation for `S2` is now closed with the authenticated
+navigation-shell follow-up in place:
+
+- `S0` exposes a visible logout action in the authenticated UI
+- delivered Batch 1 operational screens expose a clear path back to the role
+  workspace
+- delivered Batch 1 authenticated screens place workspace-home and logout
+  controls consistently
+- `S1` supports one intake with one or more lines in the same confirmed operation
+- delivered Batch 1 UI copy and related manual verification wording are Russian
+
+Recorded evidence for the closed gate:
+
+- updated `S0` smoke note for the shared shell with current-workspace context and visible `Выйти`
+- updated `S1` smoke note for multi-line intake, workspace-return navigation, and shell/primary-action clarity
+- targeted verification in `internal/web/auth_test.go`, `internal/web/landing_test.go`, `internal/web/intake_test.go`, `internal/logistics/intake_service_test.go`, `tests/smoke/s0_role_routing_test.go`, and `tests/smoke/s1_central_intake_test.go`
+- fresh gate verification commands: `go test ./internal/web ./tests/smoke`, `make lint`, `go vet ./...`, `go build ./cmd/server`, `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`, `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`, and `go test ./...`
+- updated acceptance checklist showing the reopened Batch 1 items are closed again
 
 ## Evidence Recording
 
@@ -151,6 +286,9 @@ Implementation chats should record verification evidence in:
 - `tests/smoke/` for slice-level scenarios
 - [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
   for delivery state
+- manual smoke-check notes when no automated smoke exists yet
+- manual-check package details: demo command, demo accounts, and expected browser path
+- final completion summary after self-review and rerun checks
 
 ## Stop Conditions
 

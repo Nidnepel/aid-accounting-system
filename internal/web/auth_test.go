@@ -143,6 +143,47 @@ func TestLogoutClearsSession(t *testing.T) {
 	}
 }
 
+func TestLoginPageDoesNotRenderLogoutControl(t *testing.T) {
+	handler := mustNewTestHandler(t)
+
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/login", nil)
+
+	handler.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("ServeHTTP() status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if !strings.Contains(response.Body.String(), "Вход в систему") {
+		t.Fatalf("login page missing russian heading: %s", response.Body.String())
+	}
+	if strings.Contains(response.Body.String(), `action="/logout"`) {
+		t.Fatalf("login page unexpectedly renders logout control: %s", response.Body.String())
+	}
+	if strings.Contains(response.Body.String(), `class="shell-link`) {
+		t.Fatalf("login page unexpectedly renders authenticated shell navigation: %s", response.Body.String())
+	}
+}
+
+func TestAuthenticatedPageRendersPostOnlyLogoutInSharedShell(t *testing.T) {
+	handler := mustNewTestHandler(t)
+	sessionCookie := loginAndReturnCookie(t, handler, "central-admin", "secret123")
+
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/central/stock", nil)
+	request.AddCookie(sessionCookie)
+
+	handler.ServeHTTP(response, request)
+
+	body := response.Body.String()
+	if response.Code != http.StatusOK {
+		t.Fatalf("ServeHTTP() status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if !strings.Contains(body, `<form class="logout-form" method="post" action="/logout">`) {
+		t.Fatalf("authenticated page missing POST-only logout form in shared shell: %s", body)
+	}
+}
+
 func mustNewTestHandler(t *testing.T) http.Handler {
 	t.Helper()
 

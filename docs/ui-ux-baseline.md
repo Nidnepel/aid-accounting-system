@@ -1,0 +1,198 @@
+# Aid Accounting System MVP UI/UX Baseline
+
+## Purpose
+
+This document is the canonical UX/UI baseline for the MVP web interface. It
+exists so future implementation chats do not invent navigation, states, copy,
+or user interaction patterns locally.
+
+It complements:
+
+- [docs/requirements.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/requirements.md)
+- [specs/001-aid-logistics-mvp/spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md)
+- [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md)
+- [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
+- [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
+
+**Source of truth status**: canonical UX/UI baseline for user-facing MVP slices
+
+## Scope
+
+- `confirmed` Applies to all server-rendered user-facing screens in the MVP.
+- `confirmed` Covers navigation, forms, tables/lists, user-facing states,
+  Russian UI copy, and manual verification expectations.
+- `confirmed` Does not introduce new product features or a separate design
+  system.
+- `confirmed` Does not reopen the approved HTML-first architecture.
+
+## 1. Navigation Baseline
+
+- `confirmed` Every authenticated page must make it clear where the user is.
+- `confirmed` Every authenticated operational page must provide a clear path
+  back to the relevant headquarters workspace.
+- `confirmed` The primary available action on a page must be easy to find
+  without scanning the whole screen.
+- `confirmed` The logout action must be visible and understandable.
+- `confirmed` Workspace-home navigation and logout must stay in a consistent,
+  visually coherent shell across authenticated screens.
+- `confirmed` Navigation must not rely on browser back behavior as the only
+  way to recover orientation.
+
+What this means in practice:
+
+- page heading should identify the current section in Russian
+- workspace-level navigation should tell the user which role/headquarters
+  context they are in
+- operational screens such as stock, intake, shipment, reception, and
+  distribution should expose a visible return path to the workspace or parent
+  section
+- primary action and escape/back action should not visually compete with
+  unrelated links
+
+## 2. Form Baseline
+
+- `confirmed` The UI must not artificially collapse a domain flow into a
+  single-line form if the approved domain model expects multiple lines.
+- `confirmed` Required fields must be understandable from the page itself.
+- `confirmed` Validation errors must be shown in Russian and mapped to the
+  user's action, not to internal terminology.
+- `confirmed` Validation failures must preserve enough entered data that the
+  user can correct the form instead of starting over.
+- `confirmed` Inventory-affecting actions must present an explicit confirmation
+  step that shows what will actually be recorded.
+- `confirmed` Confirmation pages must make the pending action and its scope
+  obvious before the user commits.
+
+What this means in practice:
+
+- multi-line flows should expose add/remove/review behavior when the domain
+  expects multiple lines
+- confirmation screen should show categories, quantities, and affected context
+- submit labels should describe the actual action in Russian
+
+## 3. User-Facing State Baseline
+
+- `confirmed` User-facing slices must define and render success state,
+  validation error state, system error state, and empty state where relevant.
+- `confirmed` Success feedback must confirm that the action completed and show
+  the most useful next screen.
+- `confirmed` Validation error feedback must explain what is wrong in user
+  terms and allow quick recovery.
+- `confirmed` System error feedback must avoid implying success when the action
+  did not complete.
+- `confirmed` Empty states must explain what is missing and what the user can
+  do next.
+- `confirmed` Waiting/loading behavior may stay simple in MVP, but the user
+  must still understand that the form submission is being processed.
+
+What this means in practice:
+
+- after successful mutation, redirect to the most useful page and show a
+  Russian success message
+- on validation failure, stay in the flow and keep enough state for correction
+- on system/integration failure, explain that the action was not completed
+- empty states should not be blank tables with no explanation
+
+## 4. Table And List Baseline
+
+- `confirmed` Tables and lists must present information in a user-readable
+  order rather than a storage-driven order.
+- `confirmed` Quantity and unit of measure must remain adjacent in meaning and
+  easy to read together.
+- `confirmed` Row labels and action labels must use domain terms that are
+  already approved for the project.
+- `confirmed` Lists with user actions must make those actions discoverable
+  without hidden conventions.
+- `confirmed` Empty tables/lists must render an explanatory empty state.
+
+What this means in practice:
+
+- do not separate quantity from its meaning in a confusing way
+- keep category/entity name before operational values
+- do not leave a user guessing where to create the first record
+
+## 5. Language And Copy Baseline
+
+- `confirmed` All user-facing web UI copy must be written in Russian.
+- `confirmed` The same domain entity should be called by the same Russian term
+  across screens.
+- `confirmed` Copy should follow the project glossary instead of inventing
+  local synonyms in each slice.
+- `confirmed` Technical identifiers, route names, file names, commands, and
+  library names may remain English in code and tooling.
+
+What this means in practice:
+
+- headings, buttons, labels, navigation items, empty states, confirmation
+  text, validation messages, and success/error messages stay in Russian
+- if a term is ambiguous, define it in
+  [docs/domain-glossary.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/domain-glossary.md)
+  before spreading multiple variants through the UI
+
+## 6. Manual Verification Baseline
+
+- `confirmed` Every delivered user-facing slice must leave behind a clear
+  manual path.
+- `confirmed` Manual verification must be observable from the UI, not inferred
+  only from code or tests.
+- `confirmed` Smoke notes must describe:
+  - how to sign in
+  - which page to open
+  - which visible action to use
+  - what confirmation/error/success state to expect
+  - how to tell that the result is correct
+
+## 7. Future Slice UX Expectations
+
+### S2 - Shipment Creation And Shipment Photos
+
+- `required update` The shipment flow should expose a clearly discoverable way
+  to start shipment creation from the central admin context.
+- `required update` The shipment form should respect the approved multi-line
+  shipment model and keep optional photo attachment understandable.
+- `required update` After confirmation, the user should land on a useful
+  pending-shipment view with clear success feedback.
+- `required update` If there are no pending shipments, the screen should show a
+  meaningful empty state.
+- `required update` Photo behavior must remain on-demand and understandable
+  without implying a public gallery or default preview wall.
+
+### S3 - Shipment Reception And Discrepancy
+
+- `required update` The reception screen should clearly distinguish expected
+  shipment content from actual received outcome.
+- `required update` The final confirmation step must make discrepancy impact
+  understandable before completion.
+- `required update` After reception, the user should see a clear result state:
+  received normally or received with discrepancy.
+- `required update` If no pending shipments exist, the regional admin should
+  see a meaningful empty state rather than a dead-end list.
+
+### S4 - Distribution And Thresholds
+
+- `required update` Distribution UI should make the primary action obvious and
+  show what stock context the user is acting in.
+- `required update` Threshold screens should explain what the threshold applies
+  to and for which headquarters.
+- `required update` Low-stock state should be visible in the workspace and not
+  only implied by VK delivery.
+
+### S5 - Replenishment Request
+
+- `required update` The replenishment-request screen should make it explicit
+  that the action sends a VK message rather than creating a stored document.
+- `required update` Success and failure states must be unmistakable.
+- `required update` Retry must be visible and understandable after failure.
+
+## 8. Workflow Integration
+
+- `confirmed` Any user-facing implementation chat must read this document
+  before starting work.
+- `confirmed` Future user-facing tasks must reference this baseline through
+  their inputs, verification, or acceptance expectations.
+- `confirmed` UX/UI acceptance is not satisfied by technically working handlers
+  alone; it must be visible in the delivered flow and smoke notes.
+- `confirmed` If a future slice cannot satisfy this baseline without changing
+  approved product scope or architecture, the chat must escalate back to the
+  planning/spec flow.

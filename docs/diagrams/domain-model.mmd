@@ -1,4 +1,9 @@
 classDiagram
+    class SliceStatusLegend {
+        implemented_now Headquarters,UserAccount,Category,Intake,IntakeLine,MovementEntry
+        planned_next ShipmentLine,ShipmentReceptionLine,DistributionLine
+    }
+
     class UserAccount {
         int64 id
         string login
@@ -36,11 +41,35 @@ classDiagram
         int64 quantity
     }
 
+    class Shipment {
+        int64 id
+        int64 origin_headquarters_id
+        int64 destination_headquarters_id
+        int64 actor_user_id
+        string status
+        timestamptz created_at
+    }
+
     class ShipmentLine {
         int64 id
         int64 shipment_id
         int64 category_id
         int64 quantity
+    }
+
+    class ShipmentPhoto {
+        int64 id
+        int64 shipment_id
+        string storage_path
+        string original_filename
+    }
+
+    class ShipmentReception {
+        int64 id
+        int64 shipment_id
+        int64 headquarters_id
+        int64 actor_user_id
+        timestamptz created_at
     }
 
     class ShipmentReceptionLine {
@@ -84,8 +113,17 @@ classDiagram
     Intake "*" --> "1" UserAccount : created by
     Intake "1" --> "*" IntakeLine : contains
     IntakeLine "*" --> "1" Category : references
+    Shipment "*" --> "1" Headquarters : origin
+    Shipment "*" --> "1" Headquarters : destination
+    Shipment "*" --> "1" UserAccount : created by
+    Shipment "1" --> "*" ShipmentLine : contains
+    Shipment "1" --> "*" ShipmentPhoto : may include
+    Shipment "1" --> "0..1" ShipmentReception : finalized by
     ShipmentLine "*" --> "1" Category : references
+    ShipmentReception "*" --> "1" Headquarters : received at
+    ShipmentReception "*" --> "1" UserAccount : recorded by
     ShipmentReceptionLine "*" --> "1" ShipmentLine : records actual
+    ShipmentReception "1" --> "*" ShipmentReceptionLine : contains
     DistributionLine "*" --> "1" Category : references
     MovementEntry "*" --> "1" Headquarters : affects
     MovementEntry "*" --> "1" Category : aggregates by

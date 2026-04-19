@@ -99,6 +99,8 @@ separate SPA frontend.
 
 - `S0`: Access shell and role boundaries
 - `S1`: Central intake and central stock
+- `S1*`: Schema hardening and stock-truth enforcement
+- `S1R`: Batch 1 reconciliation hardening for visible logout, workspace-return navigation, multi-line intake, and Russian UI copy
 - `S2`: Shipment creation and shipment photos
 - `S3`: Regional reception and discrepancy handling
 - `S4`: Regional distribution and low-stock alerts
@@ -144,6 +146,34 @@ separate SPA frontend.
 - **Done condition**: central intake updates stock and history correctly
 - **Dependencies**: S0
 
+### Slice S1*
+
+- **Goal**: harden the schema so stock truth, role scoping, and line-level traceability are enforced structurally
+- **User value**: shipment work starts from a safe persisted model instead of a weak transitional ledger shape
+- **Scenario covered**: `S0` and `S1` remain green after schema hardening while the ledger becomes append-only and explicit-line-linked
+- **Backend work**: line-level ledger FKs, immutable category units, role/headquarters DB guards, append-only enforcement
+- **Frontend work**: preserve existing visible behavior
+- **Integration work**: none
+- **Verification approach**: DB-facing tests plus regression proof that `S0` and `S1` remain green
+- **Documentation impact**: update diagrams, technical baseline, and the gate before shipment work
+- **Risks / simplifications**: this is hardening only, not new product scope
+- **Done condition**: later slices no longer depend on weak polymorphic ledger references
+- **Dependencies**: S1
+
+### Slice S1R
+
+- **Goal**: reconcile manual Batch 1 findings before shipment work begins
+- **User value**: the already delivered Batch 1 flows become usable and coherent enough that `S2` can build on them safely
+- **Scenario covered**: authenticated users can return from operational screens to the headquarters workspace, log out through a clearly placed control, one intake can contain multiple lines, and delivered Batch 1 UI copy is Russian
+- **Backend work**: intake flow expansion where needed to match the approved multi-line document model
+- **Frontend work**: visible logout control, consistent workspace-home/logout placement, Russian UI localization, stock-table presentation adjustment
+- **Integration work**: none
+- **Verification approach**: re-run `S0` and `S1` package tests and smoke checks against the reconciled manual path
+- **Documentation impact**: update smoke notes, testing strategy, acceptance checklist, and handoff gate before `S2`
+- **Risks / simplifications**: do not mix shipment work into this slice
+- **Done condition**: `S2` becomes the next clean execution point with no unresolved Batch 1 UX contradictions
+- **Dependencies**: S1*
+
 ### Slice S2
 
 - **Goal**: create shipments from central stock and support shipment photos
@@ -161,7 +191,7 @@ separate SPA frontend.
 - **Risks / simplifications**: no previews, no image processing, no gallery
 - **Done condition**: shipment can be created from central stock and optional
   photos can be attached and opened on demand
-- **Dependencies**: S1
+- **Dependencies**: S1R
 
 ### Slice S3
 
@@ -246,7 +276,7 @@ separate SPA frontend.
 
 ## Dependencies and Implementation Order
 
-- `S0 -> S1 -> S2 -> S3 -> S4 -> S5`
+- `S0 -> S1 -> S1* -> S1R -> S2 -> S3 -> S4 -> S5`
 - `S6` depends on S0 but stays late and cuttable
 - Within each slice:
   - backend rules first

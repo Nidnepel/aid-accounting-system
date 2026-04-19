@@ -1,6 +1,6 @@
 {{ define "layout_start" }}
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,25 @@
   <body>
     <div class="app-shell">
       <header class="app-header">
-        <p class="eyebrow">Aid Accounting System MVP</p>
+        {{ if or .WorkspaceHomeLabel .LogoutVisible }}
+          <div class="app-header-bar">
+            {{ if .WorkspaceHomeLabel }}
+              <div class="shell-home">
+                {{ if .WorkspaceHomeCurrent }}
+                  <span class="shell-link shell-link-current">{{ .WorkspaceHomeLabel }}</span>
+                {{ else }}
+                  <a class="shell-link" href="{{ .WorkspaceHomeHref }}">{{ .WorkspaceHomeLabel }}</a>
+                {{ end }}
+              </div>
+            {{ end }}
+            {{ if .LogoutVisible }}
+              <form class="logout-form" method="post" action="/logout">
+                <button type="submit">Выйти</button>
+              </form>
+            {{ end }}
+          </div>
+        {{ end }}
+        <p class="eyebrow">Система учета помощи</p>
         <h1>{{ .Heading }}</h1>
       </header>
       <main class="app-main">

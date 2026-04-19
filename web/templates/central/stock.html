@@ -5,30 +5,30 @@
     {{ if .Success }}
       <p class="success-message">{{ .Success }}</p>
     {{ end }}
-    <p><a class="nav-card" href="/central/intake">Register intake</a></p>
+    <p><a class="nav-card" href="/central/intake">Зарегистрировать поступление</a></p>
   </section>
   <section class="panel">
     {{ if .HasRows }}
       <table class="stock-table">
         <thead>
           <tr>
-            <th>Category</th>
-            <th>Unit</th>
-            <th>Quantity</th>
+            <th>Категория</th>
+            <th>Количество</th>
+            <th>Единица измерения</th>
           </tr>
         </thead>
         <tbody>
           {{ range .Rows }}
             <tr>
               <td>{{ .CategoryName }}</td>
-              <td>{{ .UnitOfMeasure }}</td>
               <td>{{ .Quantity }}</td>
+              <td>{{ .UnitOfMeasure }}</td>
             </tr>
           {{ end }}
         </tbody>
       </table>
     {{ else }}
-      <p>No central stock has been recorded yet.</p>
+      <p>Пока не зарегистрировано ни одного остатка центрального штаба.</p>
     {{ end }}
   </section>
   {{ template "layout_end" . }}

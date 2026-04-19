@@ -11,16 +11,24 @@ import (
 
 // PlaceholderPageData is the shared view model for baseline shell screens.
 type PlaceholderPageData struct {
-	Title   string
-	Heading string
-	Message string
+	Title                string
+	Heading              string
+	Message              string
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
 }
 
 // LoginPageData is the shared view model for the login form.
 type LoginPageData struct {
-	Title   string
-	Heading string
-	Error   string
+	Title                string
+	Heading              string
+	Error                string
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
 }
 
 // WorkspaceNavItem is a role-aware navigation link in a workspace shell.
@@ -31,10 +39,14 @@ type WorkspaceNavItem struct {
 
 // WorkspacePageData is the shared view model for role-specific landing screens.
 type WorkspacePageData struct {
-	Title   string
-	Heading string
-	Intro   string
-	Nav     []WorkspaceNavItem
+	Title                string
+	Heading              string
+	Intro                string
+	Nav                  []WorkspaceNavItem
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
 }
 
 // Renderer renders shared HTML templates for the server-rendered UI shell.
@@ -54,6 +66,11 @@ func NewRenderer() (*Renderer, error) {
 
 func newRendererFromFS(templateFS fs.FS) (*Renderer, error) {
 	paths := make([]string, 0)
+	funcMap := template.FuncMap{
+		"add1": func(value int) int {
+			return value + 1
+		},
+	}
 	if err := fs.WalkDir(templateFS, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -69,7 +86,7 @@ func newRendererFromFS(templateFS fs.FS) (*Renderer, error) {
 		return nil, err
 	}
 
-	tmpl, err := template.ParseFS(templateFS, paths...)
+	tmpl, err := template.New("root").Funcs(funcMap).ParseFS(templateFS, paths...)
 	if err != nil {
 		return nil, err
 	}

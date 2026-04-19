@@ -1,0 +1,10 @@
+=== RUN   TestS0RoleRoutingSmoke
+=== RUN   TestS0RoleRoutingSmoke/anonymous_protected_access_redirects_to_login
+=== RUN   TestS0RoleRoutingSmoke/central_admin_reaches_central_workspace
+=== RUN   TestS0RoleRoutingSmoke/regional_admin_is_blocked_from_central_workspace_and_cross-headquarters_access
+--- PASS: TestS0RoleRoutingSmoke (0.00s)
+    --- PASS: TestS0RoleRoutingSmoke/anonymous_protected_access_redirects_to_login (0.00s)
+    --- PASS: TestS0RoleRoutingSmoke/central_admin_reaches_central_workspace (0.00s)
+    --- PASS: TestS0RoleRoutingSmoke/regional_admin_is_blocked_from_central_workspace_and_cross-headquarters_access (0.00s)
+PASS
+ok  	github.com/Nidnepel/aid-accounting-system/tests/smoke	0.187s

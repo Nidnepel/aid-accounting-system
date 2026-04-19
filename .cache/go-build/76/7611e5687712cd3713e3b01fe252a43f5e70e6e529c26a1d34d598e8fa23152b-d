@@ -1,0 +1,3 @@
+./catalog.go
+./seeder.go
+./catalog_test.go

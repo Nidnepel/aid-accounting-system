@@ -1,25 +1,52 @@
-# S0 Smoke Scenario: Role Routing
+# S0 Smoke Scenario: Ролевая маршрутизация
 
-## Purpose
+## Назначение
 
-Record the expected manual smoke path for access shell and role boundaries once
-`T009-T011` are implemented.
+Зафиксировать ожидаемый ручной smoke-сценарий для входа в систему, ролевых
+границ и маршрутизации `S0`.
 
-## Scenario
+## Что дает этот срез
 
-1. Open `/login` as an anonymous user.
-2. Sign in as a central admin account.
-3. Confirm the response lands in the central workspace.
-4. Sign out.
-5. Sign in as a regional admin account assigned to headquarters `H1`.
-6. Confirm the response lands in the regional workspace for `H1`.
-7. Attempt to open a central route as the regional admin.
-8. Attempt to open a regional route with a different `headquarters_id` query.
+- `GET/POST /login`
+- `POST /logout`
+- рабочую область центрального администратора
+- рабочую область регионального администратора
+- redirect для анонимного доступа и защиту route/headquarters границ
 
-## Expected Result
+## Каноническая локальная demo-команда
 
-- Anonymous access to protected routes redirects to `/login`.
-- Central admin reaches only the central workspace.
-- Regional admin reaches only the assigned regional workspace.
-- Central route access for regional admin returns `403`.
-- Cross-headquarters regional access returns `404`.
+- `make demo-s0`
+
+Команда поднимает локальный PostgreSQL, делает hard reset demo-схемы,
+прогоняет миграции, добавляет demo-пользователей и штабы, а затем запускает
+приложение на `http://localhost:8080`.
+
+## Demo-учетные записи
+
+- `central_admin_demo / central-demo-pass`
+- `regional_admin_demo / regional-demo-pass`
+
+## Сценарий
+
+1. Выполнить `make demo-s0`.
+2. Открыть `http://localhost:8080/login` в браузере.
+3. Войти как `central_admin_demo / central-demo-pass`.
+4. Подтвердить, что пользователь попадает в рабочую область центрального администратора.
+5. Убедиться, что в общем authenticated shell видна текущая рабочая область и отдельная кнопка `Выйти`.
+6. Нажать кнопку `Выйти` в рабочей области центрального администратора.
+7. Войти как `regional_admin_demo / regional-demo-pass`.
+8. Подтвердить, что пользователь попадает в рабочую область регионального администратора.
+9. Убедиться, что в общем authenticated shell видна текущая рабочая область и отдельная кнопка `Выйти`.
+10. Попробовать открыть `/central/stock` под региональным администратором.
+11. Попробовать открыть `/regional/stock?headquarters_id=999`.
+
+## Ожидаемый результат
+
+- Анонимный доступ к защищенным маршрутам перенаправляется на `/login`.
+- Центральный администратор попадает только в свою рабочую область.
+- Региональный администратор попадает только в назначенную ему рабочую область.
+- Доступ регионального администратора к центральным маршрутам возвращает `403`.
+- Кросс-штабный доступ регионального администратора возвращает `404`.
+- Общий authenticated shell показывает текущую рабочую область и отдельную видимую кнопку `Выйти`.
+- Пользователь выходит из системы через видимую кнопку `Выйти`, которая отправляет `POST /logout`.
+- Пользовательский текст интерфейса на экранах `S0` отображается на русском языке.

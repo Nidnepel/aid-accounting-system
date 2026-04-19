@@ -1,24 +1,60 @@
-# S1 Smoke Scenario: Central Intake To Stock Refresh
+# S1 Smoke Scenario: Поступление помощи и обновление остатков центрального штаба
 
-## Purpose
+## Назначение
 
-Record the expected end-to-end smoke path for the first stock-affecting MVP
-slice after S0 access boundaries are already verified.
+Зафиксировать ожидаемый сквозной ручной smoke-сценарий для первого
+stock-affecting среза после проверки ролевых границ `S0`.
 
-## Scenario
+## Что дает этот срез
 
-1. Sign in as a central admin.
-2. Open `/central/stock` and observe the current central stock state.
-3. Open `/central/intake`.
-4. Select a category and enter a positive quantity.
-5. Submit the form and review the confirmation screen.
-6. Confirm the intake.
-7. Return to `/central/stock`.
+- страницу остатков центрального штаба `/central/stock`
+- форму поступления `/central/intake`
+- шаг подтверждения перед окончательной записью
+- обновление остатков на основе movement ledger после успешного поступления
 
-## Expected Result
+## Каноническая локальная demo-команда
 
-- Intake requires a confirmation step before finalization.
-- A successful confirmation redirects back to `/central/stock`.
-- The stock page shows a success notice.
-- The selected category appears in central stock with the new ledger-derived quantity.
-- Only central stock is shown; no regional stock context is exposed.
+- `make demo-s1`
+
+Команда поднимает локальный PostgreSQL, делает hard reset demo-схемы,
+прогоняет миграции, добавляет demo-пользователей и категории, а затем
+запускает приложение на `http://localhost:8080`.
+
+## Demo-учетные записи
+
+- `central_admin_demo / central-demo-pass`
+- `regional_admin_demo / regional-demo-pass`
+
+## Demo-категории
+
+- `Rice (kg)`
+- `Water (bottle)`
+
+## Сценарий
+
+1. Выполнить `make demo-s1`.
+2. Открыть `http://localhost:8080/login` в браузере.
+3. Войти как `central_admin_demo / central-demo-pass`.
+4. Открыть `/central/stock` и посмотреть текущее состояние центральных остатков.
+5. Убедиться, что в общем authenticated shell видна ссылка `Рабочая область центрального штаба`, а primary action `Зарегистрировать поступление` легко находится на странице.
+6. Открыть `/central/intake`.
+7. Убедиться, что в общем authenticated shell по-прежнему видна ссылка `Рабочая область центрального штаба`.
+8. Добавить первую строку поступления.
+9. Нажать `Добавить строку` и заполнить вторую строку поступления.
+10. Нажать `Перейти к подтверждению` и просмотреть экран подтверждения.
+11. Убедиться, что на экране подтверждения показаны все введенные строки, видна ссылка `Рабочая область центрального штаба`, а primary action `Подтвердить поступление` не теряется на фоне shell.
+12. Подтвердить поступление.
+13. После redirect на `/central/stock` убедиться, что на странице видны success state и ссылка `Рабочая область центрального штаба`.
+
+## Ожидаемый результат
+
+- Поступление требует явного подтверждения перед финализацией.
+- Одно подтвержденное поступление может содержать одну или несколько строк.
+- После успешного подтверждения происходит redirect обратно на `/central/stock`.
+- На stock, intake и confirm экранах есть явный путь назад в рабочую область центрального штаба через общий authenticated shell.
+- Страница остатков показывает уведомление об успешной операции.
+- Workspace-home и `Выйти` расположены консистентно в общем authenticated shell и не конкурируют с primary action страницы.
+- Выбранные категории появляются в центральных остатках с новыми ledger-derived количествами.
+- Таблица остатков показывает колонки в порядке `Категория -> Количество -> Единица измерения`.
+- На странице отображаются только остатки центрального штаба, без регионального контекста.
+- Пользовательский текст интерфейса на экранах `S1` отображается на русском языке.

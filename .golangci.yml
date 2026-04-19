@@ -1,0 +1,21 @@
+run:
+  timeout: 5m
+
+linters:
+  disable-all: true
+  enable:
+    - bodyclose
+    - errorlint
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - misspell
+    - nilerr
+    - sqlclosecheck
+    - unconvert
+    - unused
+    - whitespace
+
+issues:
+  exclude-use-default: false

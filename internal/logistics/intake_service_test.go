@@ -109,6 +109,46 @@ func TestServiceRegisterIntakePersistsDocumentAndMovementEntry(t *testing.T) {
 	}
 }
 
+func TestServiceRegisterIntakePersistsMultipleLinesAndMovementEntries(t *testing.T) {
+	intakes := &fakeIntakeRepository{returned: SavedIntake{
+		IntakeID: 101,
+		LineIDs:  []int64{1001, 1002},
+	}}
+	categories := &fakeCategoryRepository{
+		category: Category{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
+	}
+	movements := &fakeMovementRepository{}
+
+	service := NewService(intakes, categories, movements, time.Now)
+
+	result, err := service.RegisterIntake(context.Background(), RegisterIntakeCommand{
+		ActorUserID:           55,
+		CentralHeadquartersID: 1,
+		Lines: []RegisterIntakeLine{
+			{CategoryID: 10, Quantity: 25},
+			{CategoryID: 10, Quantity: 5},
+		},
+	})
+	if err != nil {
+		t.Fatalf("RegisterIntake() error = %v, want nil", err)
+	}
+	if result.IntakeID != 101 {
+		t.Fatalf("RegisterIntake() intake_id = %d, want 101", result.IntakeID)
+	}
+	if len(intakes.savedInput.Lines) != 2 {
+		t.Fatalf("saved intake lines = %d, want 2", len(intakes.savedInput.Lines))
+	}
+	if len(movements.savedEntries) != 2 {
+		t.Fatalf("saved movement entries = %d, want 2", len(movements.savedEntries))
+	}
+	if movements.savedEntries[0].IntakeLineID == nil || *movements.savedEntries[0].IntakeLineID != 1001 {
+		t.Fatalf("first movement intake_line_id = %v, want 1001", movements.savedEntries[0].IntakeLineID)
+	}
+	if movements.savedEntries[1].IntakeLineID == nil || *movements.savedEntries[1].IntakeLineID != 1002 {
+		t.Fatalf("second movement intake_line_id = %v, want 1002", movements.savedEntries[1].IntakeLineID)
+	}
+}
+
 func TestServiceRegisterIntakeRejectsMissingLines(t *testing.T) {
 	service := NewService(&fakeIntakeRepository{}, &fakeCategoryRepository{}, &fakeMovementRepository{}, time.Now)
 

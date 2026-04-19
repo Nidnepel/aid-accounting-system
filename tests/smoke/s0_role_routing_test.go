@@ -84,6 +84,10 @@ func TestS0RoleRoutingSmoke(t *testing.T) {
 		if response.Code != http.StatusOK {
 			t.Fatalf("ServeHTTP() status = %d, want %d", response.Code, http.StatusOK)
 		}
+		body := response.Body.String()
+		if !strings.Contains(body, `<form class="logout-form" method="post" action="/logout">`) {
+			t.Fatalf("central stock body missing visible logout path: %s", body)
+		}
 	})
 
 	t.Run("regional admin is blocked from central workspace and cross-headquarters access", func(t *testing.T) {

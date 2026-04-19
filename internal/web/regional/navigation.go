@@ -14,15 +14,15 @@ type LandingPage struct {
 
 func LandingPageData() LandingPage {
 	return LandingPage{
-		Title:   "Regional workspace",
-		Heading: "Regional workspace",
-		Intro:   "Regional admins stay inside their assigned headquarters for stock, reception, distribution, thresholds, and replenishment.",
+		Title:   "Рабочая область регионального штаба",
+		Heading: "Рабочая область регионального штаба",
+		Intro:   "Региональный администратор работает только в пределах назначенного штаба: с остатками, входящими отправками, выдачей, порогами и запросами пополнения.",
 		Nav: []NavItem{
-			{Label: "Regional stock", Href: "/regional/stock"},
-			{Label: "Inbound shipments", Href: "/regional/shipments"},
-			{Label: "Distribution", Href: "/regional/distributions/new"},
-			{Label: "Thresholds", Href: "/regional/thresholds"},
-			{Label: "Replenishment request", Href: "/regional/replenishment"},
+			{Label: "Остатки регионального штаба", Href: "/regional/stock"},
+			{Label: "Входящие отправки", Href: "/regional/shipments"},
+			{Label: "Выдача помощи", Href: "/regional/distributions/new"},
+			{Label: "Пороговые остатки", Href: "/regional/thresholds"},
+			{Label: "Запрос пополнения", Href: "/regional/replenishment"},
 		},
 	}
 }

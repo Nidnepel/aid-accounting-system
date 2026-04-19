@@ -21,7 +21,6 @@ import (
 type Application struct {
 	config     Config
 	logger     *slog.Logger
-	mux        *http.ServeMux
 	timezone   *time.Location
 	storageDir string
 	db         *sql.DB

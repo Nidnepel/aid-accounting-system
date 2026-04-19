@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/alexedwards/scs/v2"
 
@@ -47,27 +48,47 @@ type Dependencies struct {
 }
 
 type StockPageData struct {
-	Title   string
-	Heading string
-	Intro   string
-	Success string
-	Rows    []inventory.CentralStockRow
-	HasRows bool
+	Title                string
+	Heading              string
+	Intro                string
+	Success              string
+	Rows                 []inventory.CentralStockRow
+	HasRows              bool
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
 }
 
 type IntakeFormData struct {
-	Title              string
-	Heading            string
-	Intro              string
-	Categories         []reference.Category
-	SelectedCategoryID int64
-	Quantity           int64
-	Error              string
+	Title                string
+	Heading              string
+	Intro                string
+	Categories           []reference.Category
+	Lines                []IntakeFormLine
+	Error                string
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
 }
 
 type IntakeConfirmData struct {
-	Title         string
-	Heading       string
+	Title                string
+	Heading              string
+	Lines                []IntakeConfirmLine
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
+}
+
+type IntakeFormLine struct {
+	CategoryID int64
+	Quantity   int64
+}
+
+type IntakeConfirmLine struct {
 	CategoryID    int64
 	Category      string
 	UnitOfMeasure string
@@ -117,14 +138,17 @@ func (h *Handlers) stockPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := StockPageData{
-		Title:   "Central stock",
-		Heading: "Central stock",
-		Intro:   "Current stock is derived from the movement ledger for the central headquarters only.",
-		Rows:    rows,
-		HasRows: len(rows) > 0,
+		Title:              "Остатки центрального штаба",
+		Heading:            "Остатки центрального штаба",
+		Intro:              "Остатки рассчитываются по журналу движений только для центрального штаба.",
+		Rows:               rows,
+		HasRows:            len(rows) > 0,
+		WorkspaceHomeLabel: "Рабочая область центрального штаба",
+		WorkspaceHomeHref:  "/central/",
+		LogoutVisible:      true,
 	}
 	if r.URL.Query().Get("intake") == "created" {
-		data.Success = "Intake registered and stock refreshed."
+		data.Success = "Поступление сохранено, остатки обновлены."
 	}
 
 	if err := h.renderer.Render(w, http.StatusOK, "central_stock", data); err != nil {
@@ -133,11 +157,7 @@ func (h *Handlers) stockPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) intakeForm(w http.ResponseWriter, r *http.Request) {
-	h.renderIntakeForm(w, r, IntakeFormData{
-		Title:   "Register intake",
-		Heading: "Register central intake",
-		Intro:   "Add aid to the central headquarters by category and quantity.",
-	})
+	h.renderIntakeForm(w, r, h.newIntakeFormData())
 }
 
 func (h *Handlers) intakeSubmit(w http.ResponseWriter, r *http.Request) {
@@ -151,7 +171,18 @@ func (h *Handlers) intakeSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	formData, category, err := h.parseIntakeForm(r)
+	if r.FormValue("add_line") == "yes" {
+		formData, _, err := h.parseDraftIntakeForm(r)
+		if err != nil {
+			http.Error(w, "failed to load categories", http.StatusInternalServerError)
+			return
+		}
+		formData.Lines = append(formData.Lines, IntakeFormLine{})
+		h.renderIntakeForm(w, r, formData)
+		return
+	}
+
+	formData, commandLines, confirmLines, err := h.parseIntakeForm(r)
 	if err != nil {
 		formData.Error = err.Error()
 		h.renderIntakeFormWithStatus(w, r, http.StatusBadRequest, formData)
@@ -160,12 +191,12 @@ func (h *Handlers) intakeSubmit(w http.ResponseWriter, r *http.Request) {
 
 	if r.FormValue("confirm") != "yes" {
 		if err := h.renderer.Render(w, http.StatusOK, "central_intake_confirm", IntakeConfirmData{
-			Title:         "Confirm intake",
-			Heading:       "Confirm central intake",
-			CategoryID:    category.ID,
-			Category:      category.Name,
-			UnitOfMeasure: category.UnitOfMeasure,
-			Quantity:      formData.Quantity,
+			Title:              "Подтверждение поступления",
+			Heading:            "Подтверждение поступления",
+			Lines:              confirmLines,
+			WorkspaceHomeLabel: "Рабочая область центрального штаба",
+			WorkspaceHomeHref:  "/central/",
+			LogoutVisible:      true,
 		}); err != nil {
 			http.Error(w, "template rendering failed", http.StatusInternalServerError)
 		}
@@ -175,12 +206,10 @@ func (h *Handlers) intakeSubmit(w http.ResponseWriter, r *http.Request) {
 	_, err = h.intakes.RegisterIntake(r.Context(), logistics.RegisterIntakeCommand{
 		ActorUserID:           user.ID,
 		CentralHeadquartersID: user.HeadquartersID,
-		Lines: []logistics.RegisterIntakeLine{
-			{CategoryID: category.ID, Quantity: formData.Quantity},
-		},
+		Lines:                 commandLines,
 	})
 	if err != nil {
-		formData.Error = "Failed to register intake."
+		formData.Error = "Не удалось сохранить поступление."
 		h.renderIntakeFormWithStatus(w, r, http.StatusInternalServerError, formData)
 		return
 	}
@@ -188,38 +217,110 @@ func (h *Handlers) intakeSubmit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/central/stock?intake=created", http.StatusSeeOther)
 }
 
-func (h *Handlers) parseIntakeForm(r *http.Request) (IntakeFormData, reference.Category, error) {
-	data := IntakeFormData{
-		Title:   "Register intake",
-		Heading: "Register central intake",
-		Intro:   "Add aid to the central headquarters by category and quantity.",
+func (h *Handlers) parseIntakeForm(r *http.Request) (IntakeFormData, []logistics.RegisterIntakeLine, []IntakeConfirmLine, error) {
+	data, categories, err := h.parseDraftIntakeForm(r)
+	if err != nil {
+		return h.newIntakeFormData(), nil, nil, errors.New("failed to load categories")
 	}
+
+	categoryIndex := make(map[int64]reference.Category, len(categories))
+	for _, category := range categories {
+		categoryIndex[category.ID] = category
+	}
+
+	commandLines := make([]logistics.RegisterIntakeLine, 0, len(data.Lines))
+	confirmLines := make([]IntakeConfirmLine, 0, len(data.Lines))
+	hasAnyLine := false
+
+	for _, line := range data.Lines {
+		hasCategory := line.CategoryID > 0
+		hasQuantity := line.Quantity > 0
+
+		if !hasCategory && !hasQuantity {
+			continue
+		}
+		hasAnyLine = true
+
+		if !hasCategory || !hasQuantity {
+			return data, nil, nil, errors.New("Заполните категорию и количество в каждой непустой строке.")
+		}
+
+		category, ok := categoryIndex[line.CategoryID]
+		if !ok {
+			return data, nil, nil, errors.New("Выберите доступную категорию для каждой строки поступления.")
+		}
+
+		if line.Quantity <= 0 {
+			return data, nil, nil, errors.New("Количество в каждой строке должно быть больше нуля.")
+		}
+
+		commandLines = append(commandLines, logistics.RegisterIntakeLine{
+			CategoryID: line.CategoryID,
+			Quantity:   line.Quantity,
+		})
+		confirmLines = append(confirmLines, IntakeConfirmLine{
+			CategoryID:    category.ID,
+			Category:      category.Name,
+			UnitOfMeasure: category.UnitOfMeasure,
+			Quantity:      line.Quantity,
+		})
+	}
+
+	if !hasAnyLine {
+		return data, nil, nil, errors.New("Добавьте хотя бы одну строку поступления.")
+	}
+
+	return data, commandLines, confirmLines, nil
+}
+
+func (h *Handlers) parseDraftIntakeForm(r *http.Request) (IntakeFormData, []reference.Category, error) {
+	data := h.newIntakeFormData()
 
 	categories, err := h.categoryCatalog.ListCategories(r.Context())
 	if err != nil {
-		return data, reference.Category{}, errors.New("failed to load categories")
+		return data, nil, err
 	}
 	data.Categories = categories
 
-	categoryID, err := strconv.ParseInt(r.FormValue("category_id"), 10, 64)
-	if err != nil || categoryID <= 0 {
-		return data, reference.Category{}, errors.New("Select a category.")
+	categoryValues := r.Form["category_id"]
+	quantityValues := r.Form["quantity"]
+	lineCount := len(categoryValues)
+	if len(quantityValues) > lineCount {
+		lineCount = len(quantityValues)
 	}
-	data.SelectedCategoryID = categoryID
-
-	quantity, err := strconv.ParseInt(r.FormValue("quantity"), 10, 64)
-	if err != nil || quantity <= 0 {
-		return data, reference.Category{}, errors.New("Quantity must be a positive number.")
+	if lineCount == 0 {
+		return data, categories, nil
 	}
-	data.Quantity = quantity
 
-	for _, category := range categories {
-		if category.ID == categoryID {
-			return data, category, nil
+	data.Lines = make([]IntakeFormLine, 0, lineCount)
+	for idx := 0; idx < lineCount; idx++ {
+		line := IntakeFormLine{}
+		if idx < len(categoryValues) {
+			if categoryID, err := strconv.ParseInt(strings.TrimSpace(categoryValues[idx]), 10, 64); err == nil && categoryID > 0 {
+				line.CategoryID = categoryID
+			}
 		}
+		if idx < len(quantityValues) {
+			if quantity, err := strconv.ParseInt(strings.TrimSpace(quantityValues[idx]), 10, 64); err == nil && quantity > 0 {
+				line.Quantity = quantity
+			}
+		}
+		data.Lines = append(data.Lines, line)
 	}
 
-	return data, reference.Category{}, errors.New("Selected category is not available.")
+	return data, categories, nil
+}
+
+func (h *Handlers) newIntakeFormData() IntakeFormData {
+	return IntakeFormData{
+		Title:              "Регистрация поступления",
+		Heading:            "Регистрация поступления",
+		Intro:              "Добавьте одну или несколько строк поступления для центрального штаба.",
+		Lines:              []IntakeFormLine{{}},
+		WorkspaceHomeLabel: "Рабочая область центрального штаба",
+		WorkspaceHomeHref:  "/central/",
+		LogoutVisible:      true,
+	}
 }
 
 func (h *Handlers) renderIntakeForm(w http.ResponseWriter, r *http.Request, data IntakeFormData) {
@@ -233,6 +334,9 @@ func (h *Handlers) renderIntakeFormWithStatus(w http.ResponseWriter, r *http.Req
 		return
 	}
 	data.Categories = categories
+	if len(data.Lines) == 0 {
+		data.Lines = []IntakeFormLine{{}}
+	}
 
 	if err := h.renderer.Render(w, statusCode, "central_intake_form", data); err != nil {
 		http.Error(w, "template rendering failed", http.StatusInternalServerError)

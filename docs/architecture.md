@@ -98,6 +98,19 @@ documentation, and thesis source material.
 - one protected local photo storage location
 - one VK integration configuration
 
+## Operational Verification and Handoff
+
+- `Makefile` is the canonical operator entrypoint for local verification, not a
+  loose collection of shell commands.
+- User-facing slices should leave behind a runnable local demo path such as
+  `make demo-s1`.
+- `README.md` should explain the global local-demo workflow and available demo
+  entrypoints.
+- `tests/smoke/*.md` should explain how to check the delivered slice manually in
+  the running application.
+- When the data model or runtime flow changes, diagrams must be updated in the
+  same work cycle so later implementation chats inherit the real boundaries.
+
 ## Approved Architectural Decisions
 
 - `ADR-001`: use a Go modular monolith for the MVP

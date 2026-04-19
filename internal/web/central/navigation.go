@@ -14,15 +14,15 @@ type LandingPage struct {
 
 func LandingPageData() LandingPage {
 	return LandingPage{
-		Title:   "Central workspace",
-		Heading: "Central workspace",
-		Intro:   "Central admins work only with central inventory, dispatch preparation, and shared reference data.",
+		Title:   "Рабочая область центрального штаба",
+		Heading: "Рабочая область центрального штаба",
+		Intro:   "Центральный администратор работает только с остатками центрального штаба, приемкой помощи и общими справочниками.",
 		Nav: []NavItem{
-			{Label: "Central stock", Href: "/central/stock"},
-			{Label: "Central intake", Href: "/central/intake"},
-			{Label: "Shipments", Href: "/central/shipments"},
-			{Label: "Category reference", Href: "/central/reference/categories"},
-			{Label: "Headquarters reference", Href: "/central/reference/headquarters"},
+			{Label: "Остатки центрального штаба", Href: "/central/stock"},
+			{Label: "Приемка центрального штаба", Href: "/central/intake"},
+			{Label: "Отправки", Href: "/central/shipments"},
+			{Label: "Справочник категорий", Href: "/central/reference/categories"},
+			{Label: "Справочник штабов", Href: "/central/reference/headquarters"},
 		},
 	}
 }

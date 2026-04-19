@@ -26,9 +26,59 @@ body {
   margin-bottom: 24px;
 }
 
+.app-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
 .app-header h1 {
   margin: 8px 0 0;
   font-size: 2.4rem;
+}
+
+.shell-home {
+  display: flex;
+  align-items: center;
+}
+
+.shell-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid rgba(73, 45, 16, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.92);
+  color: #1f2933;
+  text-decoration: none;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.shell-link-current {
+  background: rgba(138, 75, 8, 0.12);
+  color: #5f3305;
+}
+
+.logout-form {
+  margin: 0;
+}
+
+.logout-form button {
+  width: fit-content;
+  padding: 10px 16px;
+  border: 1px solid rgba(73, 45, 16, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.92);
+  color: #1f2933;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .eyebrow {
@@ -67,6 +117,19 @@ body {
   font-size: 0.95rem;
 }
 
+.intake-line {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid rgba(73, 45, 16, 0.12);
+  border-radius: 16px;
+}
+
+.intake-line legend {
+  padding: 0 8px;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 700;
+}
+
 .auth-form input {
   padding: 12px 14px;
   border: 1px solid rgba(73, 45, 16, 0.2);
@@ -93,6 +156,12 @@ body {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .error-message {

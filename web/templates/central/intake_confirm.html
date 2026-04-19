@@ -1,18 +1,22 @@
 {{ define "central_intake_confirm" }}
   {{ template "layout_start" . }}
   <section class="panel">
-    <p>Confirm this intake before it affects central stock.</p>
-    <dl class="confirm-list">
-      <dt>Category</dt>
-      <dd>{{ .Category }}</dd>
-      <dt>Quantity</dt>
-      <dd>{{ .Quantity }} {{ .UnitOfMeasure }}</dd>
-    </dl>
+    <p>Подтвердите поступление перед записью в остатки центрального штаба.</p>
+    {{ range .Lines }}
+      <dl class="confirm-list">
+        <dt>Категория</dt>
+        <dd>{{ .Category }}</dd>
+        <dt>Количество</dt>
+        <dd>{{ .Quantity }} {{ .UnitOfMeasure }}</dd>
+      </dl>
+    {{ end }}
     <form class="auth-form" method="post" action="/central/intake">
-      <input type="hidden" name="category_id" value="{{ .CategoryID }}">
-      <input type="hidden" name="quantity" value="{{ .Quantity }}">
+      {{ range .Lines }}
+        <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+        <input type="hidden" name="quantity" value="{{ .Quantity }}">
+      {{ end }}
       <input type="hidden" name="confirm" value="yes">
-      <button type="submit">Confirm intake</button>
+      <button type="submit">Подтвердить поступление</button>
     </form>
   </section>
   {{ template "layout_end" . }}

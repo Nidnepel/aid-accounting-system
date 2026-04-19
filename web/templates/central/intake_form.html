@@ -6,22 +6,30 @@
       <p class="error-message">{{ .Error }}</p>
     {{ end }}
     <form class="auth-form" method="post" action="/central/intake">
-      <label>
-        <span>Category</span>
-        <select name="category_id" required>
-          <option value="">Select category</option>
-          {{ range .Categories }}
-            <option value="{{ .ID }}"{{ if eq $.SelectedCategoryID .ID }} selected{{ end }}>
-              {{ .Name }} ({{ .UnitOfMeasure }})
-            </option>
-          {{ end }}
-        </select>
-      </label>
-      <label>
-        <span>Quantity</span>
-        <input type="number" min="1" name="quantity" value="{{ .Quantity }}" required>
-      </label>
-      <button type="submit">Continue to confirmation</button>
+      {{ range $index, $line := .Lines }}
+        <fieldset class="intake-line">
+          <legend>Строка {{ add1 $index }}</legend>
+          <label>
+            <span>Категория</span>
+            <select name="category_id">
+              <option value="">Выберите категорию</option>
+              {{ range $.Categories }}
+                <option value="{{ .ID }}"{{ if eq $line.CategoryID .ID }} selected{{ end }}>
+                  {{ .Name }} ({{ .UnitOfMeasure }})
+                </option>
+              {{ end }}
+            </select>
+          </label>
+          <label>
+            <span>Количество</span>
+            <input type="number" min="1" name="quantity" value="{{ $line.Quantity }}">
+          </label>
+        </fieldset>
+      {{ end }}
+      <div class="form-actions">
+        <button type="submit">Перейти к подтверждению</button>
+        <button type="submit" name="add_line" value="yes">Добавить строку</button>
+      </div>
     </form>
   </section>
   {{ template "layout_end" . }}

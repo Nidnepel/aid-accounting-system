@@ -81,7 +81,7 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	mux.Handle("POST /logout", protectedHandler(deps.SessionManager, logoutHandler(deps.SessionManager)))
 	mux.Handle("/central/", protectedHandler(deps.SessionManager, workspaceSection(renderer, centralWorkspacePageData())))
 	mux.Handle("/regional/", protectedHandler(deps.SessionManager, workspaceSection(renderer, regionalWorkspacePageData())))
-	mux.Handle("/photos/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Protected photos", "Authorized photo access will be attached in the shipment slice.")))
+	mux.Handle("/photos/", protectedHandler(deps.SessionManager, placeholderSection(renderer, "Защищенные фотографии", "Доступ к фотографиям по авторизации появится в срезе отправок.")))
 
 	return deps.SessionManager.LoadAndSave(mux), nil
 }
@@ -96,9 +96,10 @@ func renderPlaceholder(renderer *Renderer, data PlaceholderPageData) http.Handle
 
 func placeholderSection(renderer *Renderer, heading, message string) http.Handler {
 	return renderPlaceholder(renderer, PlaceholderPageData{
-		Title:   heading,
-		Heading: heading,
-		Message: message,
+		Title:         heading,
+		Heading:       heading,
+		Message:       message,
+		LogoutVisible: true,
 	})
 }
 
@@ -118,8 +119,8 @@ func loginPageHandler(renderer *Renderer, sessions *scs.SessionManager) http.Han
 		}
 
 		if err := renderer.Render(w, http.StatusOK, "login", LoginPageData{
-			Title:   "Sign In",
-			Heading: "Aid Accounting System",
+			Title:   "Вход в систему",
+			Heading: "Вход в систему",
 		}); err != nil {
 			http.Error(w, "template rendering failed", http.StatusInternalServerError)
 		}
@@ -136,9 +137,9 @@ func loginSubmitHandler(renderer *Renderer, authenticator Authenticator, session
 		user, err := authenticator.Authenticate(r.Context(), r.FormValue("login"), r.FormValue("password"))
 		if err != nil {
 			if err := renderer.Render(w, http.StatusUnauthorized, "login", LoginPageData{
-				Title:   "Sign In",
-				Heading: "Aid Accounting System",
-				Error:   "Invalid login or password.",
+				Title:   "Вход в систему",
+				Heading: "Вход в систему",
+				Error:   "Неверный логин или пароль.",
 			}); err != nil {
 				http.Error(w, "template rendering failed", http.StatusInternalServerError)
 			}
@@ -201,10 +202,14 @@ func centralWorkspacePageData() WorkspacePageData {
 	}
 
 	return WorkspacePageData{
-		Title:   page.Title,
-		Heading: page.Heading,
-		Intro:   page.Intro,
-		Nav:     nav,
+		Title:                page.Title,
+		Heading:              page.Heading,
+		Intro:                page.Intro,
+		Nav:                  nav,
+		WorkspaceHomeLabel:   page.Title,
+		WorkspaceHomeHref:    "/central/",
+		WorkspaceHomeCurrent: true,
+		LogoutVisible:        true,
 	}
 }
 
@@ -216,9 +221,13 @@ func regionalWorkspacePageData() WorkspacePageData {
 	}
 
 	return WorkspacePageData{
-		Title:   page.Title,
-		Heading: page.Heading,
-		Intro:   page.Intro,
-		Nav:     nav,
+		Title:                page.Title,
+		Heading:              page.Heading,
+		Intro:                page.Intro,
+		Nav:                  nav,
+		WorkspaceHomeLabel:   page.Title,
+		WorkspaceHomeHref:    "/regional/",
+		WorkspaceHomeCurrent: true,
+		LogoutVisible:        true,
 	}
 }

@@ -23,7 +23,9 @@ ORDER BY name ASC
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	categories := make([]Category, 0)
 	for rows.Next() {
