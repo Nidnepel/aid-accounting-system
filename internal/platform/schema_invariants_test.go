@@ -88,7 +88,8 @@ func TestSchemaMovementEntryRequiresExactlyOneSourceLine(t *testing.T) {
 	categoryID := insertCategory(t, ctx, db, "Rice", "kg")
 	intakeID := insertIntake(t, ctx, db, centralHQID, actorUserID)
 	firstLineID := insertIntakeLine(t, ctx, db, intakeID, categoryID, 10)
-	secondLineID := insertIntakeLine(t, ctx, db, intakeID, categoryID, 5)
+	insertIntakeLine(t, ctx, db, intakeID, categoryID, 5)
+	shipmentLineID := insertShipmentLineStub(t, ctx, db)
 
 	if _, err := db.ExecContext(ctx, `
 INSERT INTO movement_entry (
@@ -137,7 +138,7 @@ INSERT INTO movement_entry (
     created_at
 )
 VALUES ($1, $2, $3, $4, $5, $6, NULL, NULL, $7)
-`, centralHQID, categoryID, actorUserID, 5, firstLineID, secondLineID, time.Now().UTC()); err == nil {
+`, centralHQID, categoryID, actorUserID, 5, firstLineID, shipmentLineID, time.Now().UTC()); err == nil {
 		t.Fatal("insert movement_entry with multiple source lines error = nil, want rejection")
 	}
 }
@@ -409,6 +410,22 @@ RETURNING id
 `, headquartersID, categoryID, actorUserID, quantityDelta, intakeLineID, time.Now().UTC()).Scan(&id)
 	if err != nil {
 		t.Fatalf("insert movement_entry: %v", err)
+	}
+
+	return id
+}
+
+func insertShipmentLineStub(t *testing.T, ctx context.Context, db *sql.DB) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO shipment_line
+DEFAULT VALUES
+RETURNING id
+`).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert shipment_line stub: %v", err)
 	}
 
 	return id
