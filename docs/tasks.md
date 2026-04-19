@@ -174,10 +174,16 @@ Read before starting any slice:
 - [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 - [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
 - [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md)
+- `README.md`
 - relevant ADRs and diagrams for the slice
 
 Implementation chats inherit project policy from this package. It should be
 enough to reference these artifacts instead of repeating the full policy prompt.
+
+When a new slice directly consumes an already delivered user-facing workflow,
+the implementation chat must also read the latest delivered smoke/manual note
+for that upstream slice. For `S3`, that includes
+`tests/smoke/s2-shipment-creation.md`.
 
 Each delivered user-facing slice must also leave behind:
 
@@ -745,76 +751,78 @@ Done condition: Slice S2 has stable verification, Russian manual demo notes, and
 Slice name: Regional reception and discrepancy handling
 Goal: Finalize inbound shipments in the region and capture discrepancy behavior correctly
 Scenario covered: Regional admin receives a shipment in one action, actual quantity drives stock, and discrepancy notifies central admin
-Relevant architecture context: regional route family, one-step reception, movement ledger, VK discrepancy notification, no partial reception
-Constraints: no partial reception, no shortage return to central stock, no reconciliation workflow
+Relevant architecture context: regional route family, one-step reception, post-`S2` pending shipment model, movement ledger, VK discrepancy notification, persisted `vk_peer_id` routing, and no partial reception
+Constraints: no partial reception, no shortage return to central stock, no reconciliation workflow, no regional shipment-photo viewer, `actual_quantity` must stay in the integer range `0..shipped_quantity`, and committed reception is not rolled back by a later VK failure
 Batch: Batch 2
 Independent validation target: regional reception finalizes once, updates stock by actual quantity, leaves missing quantity only as discrepancy outcome, and triggers VK discrepancy notification
+Required artifacts to read before implementation: [AGENTS.md](/Users/dalependin/GolandProjects/aid-accounting-system/AGENTS.md), [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md), [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md), [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), [specs/001-aid-logistics-mvp/spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md), `README.md`, and `tests/smoke/s2-shipment-creation.md`
+What is fixed and must not be re-decided locally: shipment stock decreases at creation time, shipment status changes from `pending` to `received` only once, discrepancy notifies all `central_admin` users of the origin headquarters, recipients are resolved through stored `user_account.vk_peer_id` values rather than nicknames or a global peer id, over-receipt is rejected, regional photo access is excluded from MVP, and VK send failure after a committed reception is operationally non-blocking
 Task list:
 
 #### T025
 
-- [ ] T025 [US2] Write or extend failing tests for single-step reception and discrepancy stock rules in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
+- [ ] T025 [US2] Write failing tests for regional reception scope, one-time finalization, actual-quantity validation, and discrepancy stock rules in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and any required scope tests under `internal/web/*_test.go`
 Type: verification
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T024
-Inputs / required context: clarified discrepancy rules, technical baseline sections 5 and 7
-Expected touched areas: `internal/logistics/*_test.go`, `internal/inventory/*_test.go`
-Expected outcome: reception semantics are defined test-first before implementation
+Inputs / required context: post-`S2` shipment model, [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md), FR-009..FR-013, FR-032, FR-033, UIR-007, UIR-012..UIR-014, and the rule that `actual_quantity` stays within `0..shipped_quantity`
+Expected touched areas: `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and scope/route-related tests if needed in `internal/web/*_test.go`
+Expected outcome: failing tests define receive-once behavior, destination-headquarters-only access, actual-received stock increase, shortage staying out of all stock balances, over-receipt rejection, and shipment status transition to `received`
 Verification: tests fail before reception implementation begins
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: failing tests define actual-received stock increase and missing-quantity treatment
+Updates artifacts: none required beyond task completion trace
+Done condition: domain behavior for reception and discrepancy is fully locked test-first and leaves no local ambiguity for implementation
 
 #### T026
 
-- [ ] T026 [US2] Add reception persistence support in `db/migrations/` and `internal/logistics/`
+- [ ] T026 [US2] Add reception aggregate persistence and status-transition support on top of the post-`S2` shipment model in `db/migrations/`, `internal/logistics/`, and any needed schema-invariant tests
 Type: backend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T025
-Inputs / required context: technical baseline sections 5 and 7
-Expected touched areas: `db/migrations/`, `internal/logistics/`
-Expected outcome: reception outcome and discrepancy data can be persisted within the approved model
-Verification: schema and module boundaries align with one-final-reception rule
-Updates artifacts: none required beyond task completion trace
-Done condition: the approved reception object model can be implemented without re-deciding data shape
+Inputs / required context: existing `shipment`, `shipment_line`, `movement_entry`, planned `shipment_reception` aggregate, and already-present `shipment_reception_line` / ledger hooks
+Expected touched areas: `db/migrations/`, `internal/logistics/`, and maybe `internal/platform/schema_invariants_test.go`
+Expected outcome: one `shipment_reception` per shipment, one reception line per shipped line, actual quantities persisted, shipment marked `received`, and regional stock movement entries able to reference reception lines
+Verification: persistence shape aligns with the one-final-reception rule, does not invent a second stock-truth path, and keeps reception inside approved module boundaries
+Updates artifacts: [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd) only if a diagram-level sync becomes necessary
+Done condition: the reception aggregate can be implemented without local data-model invention or reopening shipment semantics
 
 #### T027
 
-- [ ] T027 [US2] Implement regional reception flow in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
+- [ ] T027 [US2] Implement `/regional/shipments` list and `/regional/shipments/{shipmentID}/receive` flow with confirmation, Russian UX, and discrepancy result states in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
 Type: frontend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T026
-Inputs / required context: requirements, technical baseline sections 4 and 7, `docs/ui-ux-baseline.md`
+Inputs / required context: requirements, technical baseline sections 4 and 7, [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md), regional route family, no regional photo access, and explicit confirmation before final receive
 Expected touched areas: `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, `internal/inventory/`
-Expected outcome: regional admin can receive shipments in one final action, understand expected vs actual values, and record the actual outcome without ambiguity
-Verification: UI and domain behavior stay within approved discrepancy and scoping rules, keep confirmation explicit, and expose understandable success/error/empty states
-Updates artifacts: none required beyond task completion trace
-Done condition: reception flow exists end to end for the assigned headquarters only
+Expected outcome: regional admin sees a pending-shipment list for the assigned headquarters only, gets a meaningful empty state when nothing is awaiting reception, can compare expected vs actual values in a readable table, and can complete one final reception action without ambiguity
+Verification: UI and domain behavior stay within approved discrepancy and scoping rules, keep confirmation explicit, provide clear navigation back to the regional workspace, show Russian validation text for impossible inputs, distinguish exact-receipt vs discrepancy success states, and do not expose a hidden regional shipment-photo viewer
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) if the manual path changes while implementing the flow
+Done condition: the regional reception UX works end to end for the assigned headquarters only and does not leak scope or interaction decisions to the implementation chat
 
 #### T028
 
-- [ ] T028 [US2] Implement VK discrepancy notification in `internal/messaging/` and `internal/platform/`
+- [ ] T028 [US2] Implement the discrepancy-notification adapter for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and any required orchestration code under `internal/logistics/`
 Type: integration
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T027
-Inputs / required context: technical baseline sections 2, 4, and 7
-Expected touched areas: `internal/messaging/`, `internal/platform/`
-Expected outcome: discrepancy triggers the approved outbound notification without becoming inventory truth
-Verification: notification path is isolated from core stock truth and can be checked independently
+Inputs / required context: technical baseline sections 2, 4, and 7, discrepancy exists when at least one line has `actual_quantity < shipped_quantity`, recipients are all `central_admin` users of the origin central headquarters with configured `vk_peer_id`, and committed reception must remain successful even if VK send fails afterward
+Expected touched areas: `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and any required discrepancy orchestration under `internal/logistics/`
+Expected outcome: discrepancy triggers outbound notification after reception commit, recipient resolution uses persisted `vk_peer_id` bindings, missing bindings are skipped and logged operationally, inventory truth stays in the ledger, and VK failure does not roll back stock
+Verification: success, partial-recipient, and no-reachable-recipient paths are covered and notification behavior remains isolated from stock truth
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: discrepancy notification path is wired according to the approved VK boundary
+Done condition: discrepancy notification behavior is wired according to the approved VK boundary and leaves no ambiguity about persisted recipient bindings or VK-failure semantics
 
 #### T029
 
-- [ ] T029 [US2] Verify Slice S3 and update discrepancy docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T029 [US2] Verify Slice `S3`, add `make demo-s3`, and record manual discrepancy evidence plus docs sync in `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and demo seed/catalog artifacts if needed
 Type: docs
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T028
-Inputs / required context: S3 independent validation target
-Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: reception and discrepancy behavior are validated and documented for later chats
-Verification: smoke scenario covers shipment receipt, discrepancy branch, and notification trigger
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
-Done condition: Slice S3 has durable verification evidence and artifact sync
+Inputs / required context: S3 independent validation target, UX/UI baseline, and testing/acceptance policy
+Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and demo seed/catalog docs if needed
+Expected outcome: `S3` has a canonical `make demo-s3` command, seeded pending shipments for both exact receipt and discrepancy receipt, a Russian manual runbook, and synchronized artifacts for the next chat
+Verification: smoke/demo coverage includes pending shipments visible, exact receipt, discrepancy receipt, repeated-receive rejection, empty pending-shipments state after seeded shipments are finalized, and the final quality-gate command set
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
+Done condition: Slice `S3` has durable automated/manual evidence, docs sync, self-review traceability, and a stable handoff package for future chats
 
 ### Slice ID: S4
 Slice name: Regional distribution and low-stock alerts
@@ -880,14 +888,14 @@ Done condition: threshold management and evaluation follow the approved model
 
 #### T034
 
-- [ ] T034 [US3] Implement low-stock indication and VK alert trigger in `internal/messaging/`, `internal/web/regional/`, and `internal/web/central/`
+- [ ] T034 [US3] Implement low-stock indication and VK alert trigger through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `internal/web/central/`
 Type: integration
 Detail level: planning-ready
 Depends on: T032, T033
-Inputs / required context: clarified alert recipient rule, technical baseline sections 2, 4, and 7
-Expected touched areas: `internal/messaging/`, `internal/web/regional/`, `internal/web/central/`
-Expected outcome: low-stock conditions are visible in the workspace and send alerts to the responsible headquarters admin only
-Verification: alert path proves the correct recipient logic without widening central stock visibility
+Inputs / required context: clarified alert recipient rule, technical baseline sections 2, 4, and 7, and the persisted `vk_peer_id` binding model
+Expected touched areas: `internal/access/`, `internal/messaging/`, `internal/web/regional/`, `internal/web/central/`
+Expected outcome: low-stock conditions are visible in the workspace and send alerts to the responsible headquarters admins with configured `vk_peer_id` bindings only
+Verification: alert path proves the correct recipient logic, including missing-binding handling, without widening central stock visibility
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
 Done condition: low-stock behavior matches approved recipient and visibility rules
 
@@ -908,7 +916,7 @@ Done condition: Slice S4 has explicit verification evidence and doc sync
 Slice name: Replenishment request and VK failure handling
 Goal: Close the coordination loop without creating a persisted replenishment entity
 Scenario covered: Regional admin sends a replenishment request; success goes to VK, failure is visible and retryable without persistence
-Relevant architecture context: regional route family, transient payload, synchronous outbound VK call, explicit failure handling
+Relevant architecture context: regional route family, transient payload, synchronous outbound VK call, persisted `vk_peer_id` recipient bindings, and explicit failure handling
 Constraints: no outbox, no queue, no persisted replenishment table, no silent success
 Batch: Batch 3
 Independent validation target: replenishment request is either sent through VK or clearly shown as not sent with retry available
@@ -916,14 +924,14 @@ Task list:
 
 #### T036
 
-- [ ] T036 [US3] Implement replenishment request send path in `internal/messaging/`, `internal/web/regional/`, and `web/templates/regional/`
+- [ ] T036 [US3] Implement replenishment request send path using central-admin `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `web/templates/regional/`
 Type: integration
 Detail level: planning-ready
 Depends on: T034
-Inputs / required context: requirements replenishment rules, technical baseline sections 2, 4, 5, and 7
-Expected touched areas: `internal/messaging/`, `internal/web/regional/`, `web/templates/regional/`
-Expected outcome: regional admin can compose and synchronously send a replenishment request as a VK message with the flow making the transient nature understandable
-Verification: path does not create a persisted inventory entity
+Inputs / required context: requirements replenishment rules, technical baseline sections 2, 4, 5, and 7, and the persisted `vk_peer_id` binding model
+Expected touched areas: `internal/access/`, `internal/messaging/`, `internal/web/regional/`, `web/templates/regional/`
+Expected outcome: regional admin can compose and synchronously send a replenishment request as a VK message to configured central-admin recipients with the flow making the transient nature understandable
+Verification: path does not create a persisted inventory entity and treats missing target bindings the same way as visible delivery failure
 Updates artifacts: none required beyond task completion trace
 Done condition: replenishment request flow exists within the approved transient model
 

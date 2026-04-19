@@ -72,8 +72,8 @@ step, then recording a distribution and verifying regional stock decreases.
    **When** the regional admin records a mismatch during the final reception
    action, **Then** the reception is recorded, the regional headquarters stock
    increases by the actual received quantities, the missing quantity does not
-   return to any stock balance, and the central admin is notified through VK
-   about the discrepancy.
+   return to any stock balance, and all `central_admin` users of the origin
+   central headquarters are notified through VK about the discrepancy.
 3. **Given** a regional headquarters has available stock, **When** the regional
    admin records a distribution, **Then** the stock of that headquarters
    decreases for the selected categories without storing recipient identity.
@@ -98,12 +98,13 @@ without creating a stored request record.
 
 1. **Given** a low-stock threshold is defined for a category in a specific
    headquarters, **When** the stock reaches or falls below that threshold,
-   **Then** the system sends a VK low-stock alert to the admin responsible for
-   that headquarters.
+   **Then** the system sends a VK low-stock alert to the admin recipients
+   responsible for that headquarters that have configured `vk_peer_id`
+   bindings.
 2. **Given** a regional admin needs more aid, **When** the admin submits a
-   replenishment request from the interface, **Then** the central admin receives
-   the request as a VK message and no replenishment-request record is stored as
-   an inventory document.
+   replenishment request from the interface, **Then** configured central-admin
+   recipients receive the request as a VK message and no replenishment-request
+   record is stored as an inventory document.
 
 ---
 
@@ -177,8 +178,14 @@ reference data.
   quantities, the missing quantity MUST NOT be returned to any headquarters
   stock balance in MVP and MUST remain represented only through the discrepancy
   outcome.
-- **FR-013**: The system MUST notify the central admin through VK when a
+- **FR-013**: The system MUST send a VK discrepancy notification when a
   shipment reception includes a discrepancy.
+- **FR-032**: When shipment reception includes a discrepancy, the system MUST
+  send the VK notification to all `central_admin` users assigned to the origin
+  central headquarters of that shipment that have configured `vk_peer_id`
+  bindings.
+- **FR-033**: During shipment reception, each recorded `actual_quantity` MUST
+  be an integer in the range from `0` to the shipped quantity for that line.
 - **FR-014**: The system MUST allow a regional admin to register aid
   distribution from the regional headquarters by category and quantity.
 - **FR-015**: The system MUST NOT store donor data in MVP.
@@ -191,11 +198,13 @@ reference data.
   to be configured per category.
 - **FR-020**: The system MUST send a VK low-stock alert to the admin
   responsible for the affected headquarters when stock reaches or falls below
-  the configured threshold for a category in that headquarters.
+  the configured threshold for a category in that headquarters, resolving the
+  recipients from configured `vk_peer_id` bindings.
 - **FR-021**: The system MUST allow a regional admin to create a replenishment
   request from the interface by selecting categories and quantities.
 - **FR-022**: The system MUST deliver each replenishment request to the central
-  admin as a VK message.
+  admin recipients resolved from configured `vk_peer_id` bindings as a VK
+  message.
 - **FR-023**: If VK is unavailable during replenishment-request submission, the
   system MUST show a sending error, MUST NOT treat the request as sent, and
   MUST allow the user to retry.
@@ -218,6 +227,15 @@ reference data.
   flows, provided the required reference data exists.
 - **FR-031**: One central-intake operation MUST support one or more intake
   lines, each with a category and quantity, within the same confirmed action.
+- **FR-034**: The system MUST support an optional `vk_peer_id` binding on admin
+  accounts for outbound operational messaging.
+- **FR-035**: Discrepancy notifications and low-stock alerts MUST resolve
+  recipients only from in-scope admin accounts with configured `vk_peer_id`
+  bindings; missing bindings MUST be logged or surfaced operationally and MUST
+  NOT roll back already committed stock-affecting operations.
+- **FR-036**: If replenishment-request submission has no reachable target
+  `vk_peer_id` binding or VK delivery fails, the system MUST show a sending
+  error, MUST NOT treat the request as sent, and MUST allow the user to retry.
 
 ### Interface-Facing Requirements
 
@@ -292,9 +310,14 @@ reference data.
 - **UIR-025**: User-facing tables and lists MUST present operational data in a
   user-readable order, keep quantity and unit easy to read together, and show a
   meaningful empty state when there is nothing to display.
+- **UIR-026**: The regional shipment-reception flow MUST distinguish exact
+  receipt from receipt with discrepancy in its observable result state and MUST
+  NOT expose shipment-photo viewing as part of MVP reception.
 
 ### Key Entities *(include if feature involves data)*
 
+- **User Account**: A local admin account with role, headquarters assignment,
+  and an optional `vk_peer_id` binding used for operational VK delivery.
 - **Headquarters**: A central or regional operating unit that owns its own stock
   balances, threshold settings, and operational context.
 - **Category**: A tracked aid type with a name and unit of measure that is used

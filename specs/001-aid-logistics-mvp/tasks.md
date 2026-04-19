@@ -107,11 +107,11 @@ reconciliation gate, and Slice `S2` are closed. The next execution point is
 
 ### Slice S3
 
-- [ ] T025 [US2] Write or extend failing tests for single-step reception and discrepancy stock rules in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
-- [ ] T026 [US2] Add reception persistence support in `db/migrations/` and `internal/logistics/`
-- [ ] T027 [US2] Implement regional reception flow in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
-- [ ] T028 [US2] Implement VK discrepancy notification in `internal/messaging/` and `internal/platform/`
-- [ ] T029 [US2] Verify Slice S3 and update discrepancy docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T025 [US2] Write failing tests for regional reception scope, one-time finalization, actual-quantity validation, and discrepancy stock rules in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and any required scope tests under `internal/web/*_test.go`
+- [ ] T026 [US2] Extend the post-S2 shipment model with one-final-reception persistence and status-transition support in `db/migrations/`, `internal/logistics/`, and any needed schema-invariant tests
+- [ ] T027 [US2] Implement `/regional/shipments` and `/regional/shipments/{shipmentID}/receive` with confirmation, Russian UX, explicit result states, and no regional shipment-photo viewer in `internal/web/regional/`, `web/templates/regional/`, `internal/logistics/`, and `internal/inventory/`
+- [ ] T028 [US2] Implement discrepancy notification for all `central_admin` users of the origin headquarters using persisted `user_account.vk_peer_id` bindings, including missing-binding handling and no rollback on VK failure, in `db/migrations/`, `internal/access/`, `internal/messaging/`, `internal/platform/`, and required orchestration code
+- [ ] T029 [US2] Verify Slice S3, add `make demo-s3`, and update smoke/manual discrepancy docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 ### Slice S4 - Distribution Subset
 
@@ -132,12 +132,12 @@ reconciliation gate, and Slice `S2` are closed. The next execution point is
 ### Slice S4 - Alert Subset
 
 - [ ] T033 [US3] Add threshold persistence support and implement threshold evaluation/UI in `db/migrations/`, `internal/reference/`, `internal/inventory/`, and `internal/web/regional/`
-- [ ] T034 [US3] Implement low-stock indication and VK alert trigger in `internal/messaging/`, `internal/web/regional/`, and `internal/web/central/`
+- [ ] T034 [US3] Implement low-stock indication and VK alert trigger through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `internal/web/central/`
 - [ ] T035 [US3] Verify Slice S4 and update distribution/alert docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 
 ### Slice S5
 
-- [ ] T036 [US3] Implement replenishment request send path in `internal/messaging/`, `internal/web/regional/`, and `web/templates/regional/`
+- [ ] T036 [US3] Implement replenishment request send path to configured central-admin `user_account.vk_peer_id` recipients in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `web/templates/regional/`
 - [ ] T037 [US3] Implement explicit failure and retry UX without persistence in `internal/web/regional/` and `internal/messaging/`
 - [ ] T038 [US3] Verify Slice S5 and update replenishment docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 

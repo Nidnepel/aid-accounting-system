@@ -193,12 +193,22 @@ What this means in practice:
 
 - `required update` The reception screen should clearly distinguish expected
   shipment content from actual received outcome.
+- `required update` The regional pending-shipment list should show a readable
+  table, stay scoped to the assigned headquarters, and provide a meaningful
+  empty state when nothing awaits reception.
 - `required update` The final confirmation step must make discrepancy impact
   understandable before completion.
+- `required update` The confirmation step should explicitly state that regional
+  stock will increase by the entered actual quantities and that lower values
+  produce a discrepancy outcome.
 - `required update` After reception, the user should see a clear result state:
   received normally or received with discrepancy.
+- `required update` The reception flow should reject impossible actual values,
+  including over-receipt, with understandable Russian validation feedback.
 - `required update` If no pending shipments exist, the regional admin should
   see a meaningful empty state rather than a dead-end list.
+- `required update` The flow should keep a clear path back to the regional
+  workspace and should not expose shipment-photo viewing inside `S3`.
 
 ### S4 - Distribution And Thresholds
 
@@ -215,6 +225,9 @@ What this means in practice:
   that the action sends a VK message rather than creating a stored document.
 - `required update` Success and failure states must be unmistakable.
 - `required update` Retry must be visible and understandable after failure.
+- `required update` Failure states must explicitly distinguish VK transport
+  failure from missing configured recipient bindings and must not imply that
+  the request was accepted.
 
 ## 8. Workflow Integration
 

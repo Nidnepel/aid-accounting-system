@@ -56,5 +56,6 @@ For project-specific terms, define:
 | `Low-stock threshold` | A per-headquarters, per-category trigger level for shortage alerts | thresholds, alerts, acceptance checks | A global stock minimum for the whole system |
 | `Low-stock alert` | A VK notification and UI signal sent to the admin responsible for the affected headquarters | alerts, VK integration | A dashboard-only warning with no routing rule |
 | `Replenishment request` | A transient user-initiated request for more stock sent through VK and not stored as an inventory entity | regional flow, VK integration | A persisted inventory document |
+| `VK recipient binding` | The optional persisted `vk_peer_id` stored on an admin account and used to resolve who receives outbound VK messages | access model, messaging, S3-S5 tasks | A nickname, screen name, or one global environment variable for all recipients |
 | `Movement history` | The traceable record of intake, shipment, reception, and distribution operations | inventory model, verification, thesis notes | A mutable current-balance table |
 | `Shipment photo` | Optional photo evidence attached to a shipment and opened only on explicit request | media handling, security checks | Public gallery content or generic file storage |

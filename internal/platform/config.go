@@ -15,7 +15,6 @@ const (
 	envAppTimezone   = "AAS_APP_TIMEZONE"
 	envVKEnabled     = "AAS_VK_ENABLED"
 	envVKAPIToken    = "AAS_VK_API_TOKEN"
-	envVKPeerID      = "AAS_VK_PEER_ID"
 )
 
 // Config carries the environment-driven runtime configuration baseline.
@@ -27,7 +26,6 @@ type Config struct {
 	AppTimezone   string
 	VKEnabled     bool
 	VKAPIToken    string
-	VKPeerID      string
 }
 
 // LoadConfigFromEnv loads the minimum MVP runtime configuration from the environment.
@@ -45,7 +43,6 @@ func LoadConfigFromEnv() (Config, error) {
 		AppTimezone:   readRequiredEnv(envAppTimezone),
 		VKEnabled:     vkEnabled,
 		VKAPIToken:    os.Getenv(envVKAPIToken),
-		VKPeerID:      os.Getenv(envVKPeerID),
 	}
 
 	if err := cfg.Validate(); err != nil {
@@ -70,8 +67,6 @@ func (c Config) Validate() error {
 		return fmt.Errorf("%s is required", envAppTimezone)
 	case c.VKEnabled && c.VKAPIToken == "":
 		return fmt.Errorf("%s is required when %s=true", envVKAPIToken, envVKEnabled)
-	case c.VKEnabled && c.VKPeerID == "":
-		return fmt.Errorf("%s is required when %s=true", envVKPeerID, envVKEnabled)
 	default:
 		return nil
 	}

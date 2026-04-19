@@ -171,9 +171,19 @@ Evidence:
 ### S3 - Regional reception and discrepancy handling
 
 - [ ] Regional admin receives shipment in one final action
+- [ ] Pending shipment list is visible only for the assigned regional headquarters
+- [ ] Regional admin can open a receive flow from a pending shipment
+- [ ] Expected and actual quantities are shown in a readable table
+- [ ] Over-receipt is rejected with understandable Russian validation feedback
+- [ ] Final confirmation step exists before commit
+- [ ] Exact receipt produces a clear success state
+- [ ] Discrepancy receipt produces a clear discrepancy result state
+- [ ] Empty pending-shipments state is understandable after seeded shipments are finalized
 - [ ] Regional stock increases by actual received quantity
 - [ ] Missing quantity is not returned to any stock balance
-- [ ] Discrepancy triggers VK notification to central admin
+- [ ] Discrepancy triggers VK notification to all `central_admin` users of the origin headquarters through configured `vk_peer_id` bindings
+- [ ] Missing discrepancy-recipient bindings do not roll back a committed reception
+- [ ] Repeated receive attempt is blocked
 - [ ] Self-review completion is recorded
 - [ ] Docs sync is recorded
 - [ ] Manual verification path is recorded
@@ -183,7 +193,7 @@ Evidence:
 - [ ] Distribution decreases regional stock correctly
 - [ ] Threshold is configurable for the administered headquarters only
 - [ ] Low-stock breach becomes visible in the UI
-- [ ] Low-stock alert reaches the responsible headquarters admin only
+- [ ] Low-stock alert reaches only the responsible headquarters admins with configured `vk_peer_id` bindings
 - [ ] Self-review completion is recorded
 - [ ] Docs sync is recorded
 - [ ] Manual verification path is recorded
@@ -192,6 +202,7 @@ Evidence:
 
 - [ ] Replenishment request is sent through VK
 - [ ] Replenishment request is not persisted as an inventory record
+- [ ] Replenishment request is not treated as sent if no target central-admin `vk_peer_id` binding exists
 - [ ] VK failure is visible to the user
 - [ ] Failed request is retryable and not treated as success
 - [ ] Self-review completion is recorded

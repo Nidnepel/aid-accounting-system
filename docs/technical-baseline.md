@@ -70,7 +70,7 @@ Decision status legend used below:
 | File upload | Standard multipart form upload handled inside the Go app | `confirmed` | Aligns with HTML-first forms and avoids separate media upload APIs |
 | Photo storage | Protected local filesystem rooted under a non-public app data directory | `confirmed` | Already approved in ADR-003 and required for safe on-demand access |
 | Photo serving | Binary file access only through authorized application handlers; never via a public static directory | `confirmed` | Prevents access-model drift and accidental exposure |
-| VK integration boundary | One outbound adapter inside the monolith, implemented with the standard Go HTTP client | `confirmed` | Avoids SDK/tooling fragmentation and keeps VK outside the domain truth boundary |
+| VK integration boundary | One outbound adapter inside the monolith, implemented with `github.com/SevereCloud/vksdk/v2`; recipient routing comes from persisted `vk_peer_id` bindings | `confirmed` | Keeps VK outside the domain truth boundary while matching the proven bot technology already used in a related project |
 | Replenishment delivery | Synchronous send on user action; request is not persisted and must fail visibly if VK send fails | `confirmed` | Prevents slice chats from inventing queues, outbox flows, or persisted request entities |
 | Testing tools | Go `testing`, `httptest`, table-driven tests, and slice-level smoke checks | `confirmed` | Standardizes verification without adding test-framework drift |
 | Local development tools | `go`, `make`, `docker compose`, `.env`-driven config | `confirmed` | Matches available local tooling and keeps bootstrap instructions uniform |
@@ -281,7 +281,7 @@ within these boundaries.
 
 | Object | Purpose | Status |
 |---|---|---|
-| `user_account` | Local credentials, role, and headquarters assignment | `confirmed` |
+| `user_account` | Local credentials, role, headquarters assignment, and optional `vk_peer_id` recipient binding | `confirmed` |
 | `headquarters` | Central and regional headquarters reference data | `confirmed` |
 | `category` | Tracked aid category and unit of measure | `confirmed` |
 | `low_stock_threshold` | Threshold per category within a headquarters | `confirmed` |
@@ -302,6 +302,9 @@ within these boundaries.
   `shipment_photo` records.
 - `confirmed` One `shipment` has at most one finalized `shipment_reception` in
   MVP because partial reception is excluded.
+- `confirmed` One `user_account` may carry an optional `vk_peer_id` binding for
+  outbound VK routing; runtime recipient resolution does not depend on
+  nicknames or screen names.
 - `confirmed` Each finalized intake, shipment, reception, and distribution
   yields one or more `movement_entry` records.
 - `confirmed` `movement_entry` rows link to the exact source line that caused
@@ -398,7 +401,9 @@ within these boundaries.
   - session secret
   - storage root path
   - application timezone
-  - VK enablement flag and credentials
+  - VK enablement flag and API token
+- `confirmed` Recipient routing for VK messages is resolved from persisted
+  `user_account.vk_peer_id` bindings, not from a global environment variable.
 
 ### 6.5 Logging Minimum
 
@@ -626,18 +631,26 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - reception is one final action
   - regional stock increases by actual received quantity
   - missing quantity returns to no stock
+  - `actual_quantity` is an integer in the range `0..shipped_quantity`
 - Depends on:
   - pending shipment
   - `shipment_reception`
   - `movement_entry`
   - VK discrepancy send path
 - Already fixed:
-  - discrepancy notifies central admin through VK
+  - discrepancy notification is part of the approved `S3` flow
   - partial reception is excluded from MVP
+  - discrepancy notification targets all `central_admin` users of the origin headquarters
+  - recipients are resolved through `user_account.vk_peer_id` bindings
+  - regional shipment-photo access is outside `S3`
+  - committed reception is not rolled back by a later VK delivery failure
 - Must not be reconsidered locally:
   - shipment reservation vs later stock subtraction
   - shortage returning to central stock
   - reconciliation workflow
+  - over-receipt acceptance
+  - regional shipment-photo viewer
+  - nickname-based or screen-name-based VK recipient resolution
 
 ### Slice S4 - Regional Distribution and Low-Stock Alert
 
@@ -651,7 +664,7 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - `low_stock_threshold`
   - `movement_entry`
 - Already fixed:
-  - alerts go to the admin responsible for that headquarters
+  - alerts go to the admin responsible for that headquarters through configured `vk_peer_id` bindings
   - threshold management is local to the administered headquarters
 - Must not be reconsidered locally:
   - central visibility into all regional stock
@@ -662,6 +675,7 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 
 - Technical context:
   - request is transient and sent synchronously through VK
+  - central recipients are resolved from persisted `vk_peer_id` bindings
   - failure must be visible and retryable
 - Depends on:
   - regional role scope
@@ -670,6 +684,7 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 - Already fixed:
   - request is not persisted as a domain entity
   - failure is blocking for successful completion
+  - missing target `vk_peer_id` bindings are treated as visible send failure
 - Must not be reconsidered locally:
   - outbox or queue as default MVP behavior
   - pending replenishment table/entity

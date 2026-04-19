@@ -40,13 +40,16 @@ regional headquarters:
 2. Central admin creates a shipment from central stock to a regional
    headquarters and may attach zero or more shipment photos.
 3. Regional admin receives the shipment in one final action, either confirming
-   or recording discrepancy.
+   or recording discrepancy; any discrepancy notifies all `central_admin`
+   users of the origin central headquarters through VK using configured
+   `vk_peer_id` bindings.
 4. Regional admin records distribution from regional stock.
 5. Admin configures low-stock thresholds for the administered headquarters.
-6. System notifies the responsible headquarters admin through VK on low stock.
+6. System notifies the responsible headquarters admin through VK on low stock
+   using configured `vk_peer_id` bindings.
 7. Regional admin sends a replenishment request through the interface; the
-   request is delivered to the central admin through VK without becoming a
-   stored inventory entity.
+   request is delivered to configured central-admin VK recipients without
+   becoming a stored inventory entity.
 
 ## Business Rules
 
@@ -55,8 +58,15 @@ regional headquarters:
 - Unit of measure is defined at the category level.
 - Low-stock threshold is defined per category within a specific headquarters.
 - Shipment reception updates regional stock by actual received quantity.
+- During shipment reception, each actual quantity must be an integer in the
+  range from `0` to the shipped quantity for that line.
 - Missing quantity during discrepancy does not return to any stock balance and
   remains only as discrepancy outcome.
+- Admin accounts may have an optional `vk_peer_id` binding used for outbound VK
+  routing.
+- Discrepancy and low-stock notifications resolve recipients from in-scope
+  admin accounts with configured `vk_peer_id`; missing bindings do not roll
+  back already committed stock changes.
 - Replenishment requests are transient and are not stored as database entities.
 - Donor and recipient data are excluded from MVP.
 - Expiration dates are fully excluded from MVP.
@@ -78,6 +88,7 @@ regional headquarters:
   system-error, and empty states in Russian where those states are relevant.
 - Shipment photos are not shown by default and are opened only on explicit
   request, such as discrepancy investigation.
+- Regional shipment reception does not expose shipment-photo viewing in MVP.
 - Replenishment request failure in VK must be visible to the user and must not
   be treated as success.
 - All user-facing web UI copy must be in Russian, including labels, buttons,
@@ -99,7 +110,8 @@ regional headquarters:
 - Distribution cannot reduce regional stock below valid levels.
 - Low-stock alert triggers when stock reaches or falls below the configured
   threshold.
-- Replenishment request is not considered sent if VK is unavailable.
+- Replenishment request is not considered sent if VK is unavailable or if no
+  target central-admin `vk_peer_id` binding is configured.
 
 ## Artifact Traceability
 

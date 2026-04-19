@@ -25,6 +25,7 @@ which defines what the interface must make observable to the user.
   - VK discrepancy notification
   - VK low-stock alert
   - VK replenishment request success/failure behavior
+  - persisted VK recipient-binding resolution where the slice depends on routed delivery
 - A slice is not complete without:
   - automated evidence where expected
   - at least one slice-level smoke scenario
@@ -211,11 +212,15 @@ Project standard:
 ### S3
 
 - Required evidence:
-  - tests for one-step reception
-  - tests for actual-received stock increase
-  - tests for missing-quantity treatment
-  - integration check for VK discrepancy notification
-  - smoke scenario for reception with and without discrepancy
+  - `T025` must run test-first and define receive-once behavior, headquarters scope, `actual_quantity` validation, over-receipt rejection, and missing-quantity treatment before implementation starts
+  - package tests for logistics reception rules and shipment status transition
+  - package tests for regional stock increase by actual received quantity
+  - web tests for scope, validation, confirmation, and observable result states where relevant
+  - integration checks for VK discrepancy notification success, partial-recipient resolution, and non-blocking failure behavior
+  - smoke scenario for exact receipt, receipt with discrepancy, repeated-receive rejection, and empty pending-shipments state after seeded shipments are finalized
+  - canonical local demo evidence through `make demo-s3`
+  - Russian manual verification note in `tests/smoke/s3-shipment-reception.md`
+  - final verification command set: `make lint`, `go vet ./...`, `go build ./cmd/server`, and `go test ./...`
 - Main risk:
   - incorrect discrepancy semantics or implicit partial reception
 
@@ -224,7 +229,7 @@ Project standard:
 - Required evidence:
   - tests for distribution stock decrease
   - tests for threshold evaluation
-  - integration check for low-stock alert routing
+  - integration check for low-stock alert routing through configured `vk_peer_id` bindings
   - smoke scenario for distribution -> threshold breach
 - Main risk:
   - low-stock routing to the wrong admin or breaking stock rules
@@ -232,7 +237,7 @@ Project standard:
 ### S5
 
 - Required evidence:
-  - integration checks for replenishment success and failure
+  - integration checks for replenishment success, missing-target-binding failure, and VK-delivery failure
   - smoke scenario for retryable failure
 - Main risk:
   - request shown as accepted when VK send failed

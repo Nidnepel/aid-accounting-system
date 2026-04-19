@@ -39,7 +39,8 @@ documentation, and thesis source material.
 - The application persists operational state in PostgreSQL.
 - Shipment photos are stored in protected server-local storage and are served
   only through the application after authorization checks.
-- The application sends outbound operational messages to VK.
+- The application sends outbound operational messages to VK by resolving stored
+  recipient `peer_id` values from scoped admin accounts.
 
 ## Major Components
 
@@ -61,6 +62,8 @@ documentation, and thesis source material.
 - Regional admin responsibilities stay within one assigned regional
   headquarters.
 - VK is an outbound integration boundary, not a source of inventory truth.
+- Recipient routing for VK is stored in PostgreSQL account bindings rather than
+  in one global recipient environment variable.
 - Photo storage is an infrastructure concern around shipment records, not a
   separate subsystem.
 
@@ -96,7 +99,7 @@ documentation, and thesis source material.
 - one Go application instance
 - one PostgreSQL database
 - one protected local photo storage location
-- one VK integration configuration
+- one VK transport configuration plus recipient bindings in PostgreSQL
 
 ## Operational Verification and Handoff
 
@@ -117,6 +120,7 @@ documentation, and thesis source material.
 - `ADR-002`: use a server-rendered desktop-first web UI instead of React SPA
 - `ADR-003`: use protected local file storage for shipment photos
 - `ADR-004`: use the movement ledger as the primary stock source of truth
+- `ADR-006`: resolve VK recipients through per-user `vk_peer_id` bindings
 
 ## Risks
 
