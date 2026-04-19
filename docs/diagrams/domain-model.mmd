@@ -81,11 +81,25 @@ classDiagram
         int64 actual_quantity
     }
 
+    class Distribution {
+        int64 id
+        int64 headquarters_id
+        int64 actor_user_id
+        timestamptz created_at
+    }
+
     class DistributionLine {
         int64 id
         int64 distribution_id
         int64 category_id
         int64 quantity
+    }
+
+    class LowStockThreshold {
+        int64 id
+        int64 headquarters_id
+        int64 category_id
+        int64 threshold_quantity
     }
 
     class MovementEntry {
@@ -126,7 +140,12 @@ classDiagram
     ShipmentReception "*" --> "1" UserAccount : recorded by
     ShipmentReceptionLine "*" --> "1" ShipmentLine : records actual
     ShipmentReception "1" --> "*" ShipmentReceptionLine : contains
+    Distribution "*" --> "1" Headquarters : recorded at
+    Distribution "*" --> "1" UserAccount : created by
+    Distribution "1" --> "*" DistributionLine : contains
     DistributionLine "*" --> "1" Category : references
+    LowStockThreshold "*" --> "1" Headquarters : applies to
+    LowStockThreshold "*" --> "1" Category : tracks
     MovementEntry "*" --> "1" Headquarters : affects
     MovementEntry "*" --> "1" Category : aggregates by
     MovementEntry "*" --> "1" UserAccount : recorded by

@@ -148,6 +148,33 @@ Invalid uses:
 - wrapping already simple code with extra indirection without a concrete gain
 - inventing abstractions for dependencies that are not meaningfully substituted
 
+## Applying The Style To Upcoming Operational Slices
+
+For future stock-affecting slices such as `S4` and `S5`, the approved default
+is:
+
+- keep HTTP handlers thin and let them coordinate request parsing, service
+  calls, and rendering only
+- place distribution, threshold-evaluation, and alert-trigger orchestration in
+  focused services rather than scattering it across handlers or startup wiring
+- declare consumer-owned interfaces close to the workflow that needs them,
+  especially for recipient lookup, stock reads, threshold lookup, and outbound
+  messaging
+- keep infrastructure details such as VK transport, SQL transaction helpers,
+  and persistence adapters behind narrow service-facing boundaries
+
+For `S4` specifically, this means:
+
+- distribution write rules should live in `internal/distribution/`, not in
+  `internal/web/regional/`
+- threshold evaluation and low-stock alert trigger should not be encoded as
+  template conditionals or handler-local branching
+- recipient-resolution policy should stay behind narrow interfaces and must not
+  leak `database/sql` or transport details into handlers
+- implementation should reuse the current route family and composition-root
+  assembly rather than introducing a new package taxonomy or extra framework
+  layer
+
 ## Current Hardening Direction
 
 Before `S4`, the repository is expected to harden these areas:

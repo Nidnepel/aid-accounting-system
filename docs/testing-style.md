@@ -97,6 +97,20 @@ The implementation chat should:
 3. rerun coverage
 4. compare results and confirm no loss for touched packages
 
+## Applying The Style To S4 And Later Flows
+
+For future operational slices such as `S4`:
+
+- prefer table-driven service tests for distribution rules and threshold
+  evaluation logic
+- use simple local stubs/fakes in focused handler tests when they keep the test
+  easier to read than generated mocks
+- use `mockery` for interaction-heavy orchestration where the test needs to
+  assert calls to recipient lookup, notification sending, or other outbound
+  collaborators
+- do not generate mocks for every repository or helper by default; only do it
+  when expectation-based interaction checks make the test clearer
+
 ## Makefile Expectations
 
 The repository should provide:

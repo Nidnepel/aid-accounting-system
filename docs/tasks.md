@@ -235,6 +235,9 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
   project documents.
 - `T029E` is complete and records the `mockery` workflow plus `make test-cover`
   / `make mocks` command entrypoints for the hardening phase.
+- `T030-T035` now carry implementation-ready `S4` handoff detail for
+  distribution, regional stock visibility, threshold management, and low-stock
+  alert routing on top of the post-`H1` code baseline.
 - The next implementation execution point is `T030`.
 
 ## Phase 1: Setup
@@ -929,90 +932,117 @@ Done condition: H1 is formally closed with zero-regression evidence and the next
 ### Slice ID: S4
 Slice name: Regional distribution and low-stock alerts
 Goal: Complete regional consumption flow and shortage detection
-Scenario covered: Admin records distribution, stock decreases, thresholds apply to the administered headquarters, and low-stock alerts reach the correct admin
-Relevant architecture context: regional stock flow, thresholds per headquarters/category, movement ledger, VK alert boundary
-Constraints: no analytics dashboard, no global alert center, central admin still sees only central stock
+Scenario covered: Regional admin sees current regional stock, records distribution from the assigned headquarters, configures thresholds for that headquarters, and observes low-stock state plus correct alert routing when a breach occurs
+Relevant architecture context: post-`H1` thin handlers, `internal/distribution/` for stock-decreasing workflow, `internal/inventory/` for regional stock and derived low-stock state, `internal/reference/` for thresholds, `internal/messaging/` for outbound alert routing, movement ledger as stock truth, and the approved regional route family
+Constraints: no analytics dashboard, no global alert center, no widening of central stock visibility, no recipient identity collection, no rollback of committed distribution because alert delivery failed, no overengineering beyond the approved post-`H1` style
 Batch: Batch 3
-Independent validation target: regional distribution changes stock correctly and threshold breach becomes visible and triggers the correct alert recipient
+Independent validation target: regional stock is visible for the assigned headquarters only, distribution changes stock correctly with confirmation and non-negative enforcement, threshold breach becomes visible in the regional stock context, and low-stock alerts reach only the approved recipients
+Escalation conditions: stop and return to planning/spec flow if `S4` implementation would require a new route family, central-admin threshold screens inside `S4`, direct editable stock counters, a persisted alert/outbox entity, or rollback of committed distribution because a later alert send failed
 Task list:
 
 #### T030
 
 - [ ] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T029F
-Inputs / required context: requirements distribution rules, technical baseline sections 5 and 7
-Expected touched areas: `internal/distribution/*_test.go`, `internal/inventory/*_test.go`
-Expected outcome: distribution behavior is defined test-first
-Verification: tests fail before distribution implementation begins
+Inputs / required context: [docs/requirements.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/requirements.md) distribution and stock rules, `FR-014`, `FR-018`, `FR-037`, `UIR-008`, `UIR-012`, `UIR-013`, the approved line-linked ledger model, and the post-`H1` testing-style baseline
+Expected touched areas: `internal/distribution/*_test.go`, `internal/inventory/*_test.go`, and any focused test helpers needed for regional-stock fixtures
+Expected outcome: failing tests lock the approved domain behavior for:
+  - distribution scoped to the acting regional headquarters only
+  - one stock-decreasing distribution document yielding one or more exact line-linked ledger entries
+  - rejection of zero/negative quantities and insufficient stock
+  - no recipient identity persistence inside the distribution flow
+Verification: tests fail before distribution implementation begins and make non-negative stock enforcement explicit rather than inferred
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: failing tests define valid and invalid distribution outcomes
+Done condition: failing tests define valid and invalid distribution outcomes clearly enough that later code cannot invent stock or scope semantics locally
 
 #### T031
 
 - [ ] T031 [US2] Add distribution persistence support in `db/migrations/` and `internal/distribution/`
 Type: backend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T030
-Inputs / required context: technical baseline section 5
-Expected touched areas: `db/migrations/`, `internal/distribution/`
-Expected outcome: persistence support exists for regional issue operations
-Verification: object model aligns with distribution as a stock-affecting business document
-Updates artifacts: none required beyond task completion trace
-Done condition: approved distribution objects can be implemented without re-deciding persistence shape
+Inputs / required context: technical baseline sections 4, 5, and 7; existing `movement_entry.distribution_line_id` linkage; placeholder `distribution_line` schema from the hardened baseline; and post-`H1` composition rules
+Expected touched areas: `db/migrations/`, `internal/distribution/`, and any schema-invariant or DB-facing tests needed to prove the aggregate shape
+Expected outcome:
+  - a `distribution` document table exists for the regional stock-decreasing operation
+  - the existing placeholder `distribution_line` table is evolved into the real line table linked to `distribution`
+  - persistence shape supports exact line linkage from `movement_entry` to `distribution_line`
+  - one distribution can contain one or more category lines without reopening stock truth
+Verification: schema and persistence align with the approved line-based ledger model and do not require local reinvention of the distribution aggregate
+Updates artifacts: [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd) if implementation reveals a needed sync
+Done condition: approved distribution objects can be implemented without re-deciding persistence shape or breaking the existing hardened FK model
 
 #### T032
 
-- [ ] T032 [US2] Implement regional distribution flow in `internal/web/regional/`, `web/templates/regional/`, and `internal/distribution/`
+- [ ] T032 [US2] Implement `/regional/stock` and `/regional/distributions/new` with stock visibility, confirmation, Russian UX, and no recipient-identity capture in `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, and `internal/inventory/`
 Type: frontend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T031
-Inputs / required context: requirements and technical baseline sections 4 and 7, `docs/ui-ux-baseline.md`
-Expected touched areas: `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`
-Expected outcome: admin can register distribution from regional stock without recipient data and can understand the stock context being changed
-Verification: flow stays within approved role and stock constraints and exposes understandable confirmation, validation, and success/error behavior
-Updates artifacts: none required beyond task completion trace
-Done condition: distribution flow is present end to end for the administered headquarters
+Inputs / required context: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md), `UIR-003`, `UIR-008`, `UIR-012`, `UIR-013`, `UIR-023`, `UIR-025`, `UIR-027`, and the approved regional route family
+Expected touched areas: `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, `internal/inventory/`, `internal/web/routes.go`, and related regional web tests
+Expected outcome:
+  - regional admin can open `/regional/stock` and see only the assigned headquarters stock
+  - `/regional/distributions/new` uses current regional stock context rather than a blind form
+  - distribution collects only category and quantity composition data required by MVP
+  - explicit confirmation step exists before the stock-decreasing commit
+  - successful distribution returns the user to a useful regional stock context with clear success or low-stock warning feedback
+  - empty, validation, and business-conflict states are understandable in Russian
+Verification: flow stays within approved role and stock constraints, omits recipient identity, and exposes understandable confirmation, validation, success, warning, and empty states with a clear path back to the regional workspace
+Updates artifacts: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md) only if implementation reveals a mismatch with the approved S4 UX rules
+Done condition: regional stock visibility and distribution flow are present end to end for the administered headquarters without inventing new navigation or widening scope
 
 #### T033
 
 - [ ] T033 [US3] Add threshold persistence support and implement threshold evaluation/UI in `db/migrations/`, `internal/reference/`, `internal/inventory/`, and `internal/web/regional/`
 Type: backend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T031
-Inputs / required context: requirements threshold rules, technical baseline sections 5 and 7
-Expected touched areas: `db/migrations/`, `internal/reference/`, `internal/inventory/`, `internal/web/regional/`
-Expected outcome: thresholds can be configured for the administered headquarters and evaluated against derived stock
-Verification: threshold logic stays per headquarters and category only
-Updates artifacts: none required beyond task completion trace
-Done condition: threshold management and evaluation follow the approved model
+Inputs / required context: threshold rules from [docs/requirements.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/requirements.md), `FR-019`, `FR-020`, `UIR-011`, `UIR-015`, `UIR-028`, the approved route `/regional/thresholds`, and the post-`H1` service/interface placement rules
+Expected touched areas: `db/migrations/`, `internal/reference/`, `internal/inventory/`, `internal/web/regional/`, `web/templates/regional/`, and related unit/web tests
+Expected outcome:
+  - `low_stock_threshold` persistence exists per headquarters and category
+  - threshold evaluation is derived from regional stock vs threshold, not stored as mutable stock state
+  - regional admin can set/update thresholds only for the administered headquarters
+  - the threshold UI shows current threshold values and headquarters scope clearly
+Verification: threshold logic stays per headquarters and category only, the UI does not leak or allow another headquarters scope, and low-stock state can be derived without a separate analytics subsystem
+Updates artifacts: [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd) and [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md) only if implementation reveals a wording mismatch
+Done condition: threshold management and evaluation follow the approved model closely enough that alert trigger logic can build on top without local reinterpretation
 
 #### T034
 
-- [ ] T034 [US3] Implement low-stock indication and VK alert trigger through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `internal/web/central/`
+- [ ] T034 [US3] Implement low-stock indication and VK alert trigger for the affected regional headquarters through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, and `internal/platform/`
 Type: integration
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T032, T033
-Inputs / required context: clarified alert recipient rule, technical baseline sections 2, 4, and 7, and the persisted `vk_peer_id` binding model
-Expected touched areas: `internal/access/`, `internal/messaging/`, `internal/web/regional/`, `internal/web/central/`
-Expected outcome: low-stock conditions are visible in the workspace and send alerts to the responsible headquarters admins with configured `vk_peer_id` bindings only
-Verification: alert path proves the correct recipient logic, including missing-binding handling, without widening central stock visibility
+Inputs / required context: clarified low-stock recipient rule, `FR-020`, `FR-035`, `UIR-015`, `UIR-029`, the persisted `vk_peer_id` binding model, and the approved non-rollback semantics for already committed stock-affecting operations
+Expected touched areas: `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, `internal/platform/`, and interaction-focused tests around recipient resolution plus transport failure
+Expected outcome:
+  - low-stock state becomes visible in the regional stock context after a threshold breach
+  - alert recipients are resolved only from the admins responsible for the affected regional headquarters that have configured `vk_peer_id` bindings
+  - missing bindings or VK send failure are observable operationally and do not roll back the already committed distribution result
+  - no central-stock visibility or global alert-center behavior is introduced
+Verification: alert path proves correct recipient logic, missing-binding handling, and VK-failure behavior without widening stock visibility or conflating alert delivery with stock truth
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: low-stock behavior matches approved recipient and visibility rules
+Done condition: low-stock behavior matches approved recipient and visibility rules and stays inside the post-`H1` messaging/integration boundaries
 
 #### T035
 
-- [ ] T035 [US3] Verify Slice S4 and update distribution/alert docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T035 [US3] Verify Slice S4, add `make demo-s4`, and update distribution/alert smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 Type: docs
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T034
-Inputs / required context: S4 independent validation target
-Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: distribution and low-stock behavior are validated and preserved in docs, including user-facing state expectations
-Verification: smoke scenario covers distribution, threshold breach, alert trigger, and observable workspace feedback
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
-Done condition: Slice S4 has explicit verification evidence and doc sync
+Inputs / required context: S4 independent validation target, the S4 testing/UX baselines, and the post-`H1` no-regression expectations
+Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and any demo seed/runbook docs needed for `make demo-s4`
+Expected outcome:
+  - `make demo-s4` exists
+  - a Russian manual note for `S4` exists under `tests/smoke/`
+  - docs record distribution success/failure, threshold configuration, low-stock visibility, and alert-routing evidence
+  - the next chat can start from a stable S4 evidence package instead of reconstructing manual expectations
+Verification: smoke/manual evidence covers regional stock page, successful distribution, insufficient-stock rejection, threshold save/update, visible threshold breach, and alert-routing proof through package/integration evidence
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
+Done condition: Slice S4 has explicit verification evidence, demo/manual handoff, and doc sync strong enough that `S5` can build on top without reopening `S4`
 
 ### Slice ID: S5
 Slice name: Replenishment request and VK failure handling

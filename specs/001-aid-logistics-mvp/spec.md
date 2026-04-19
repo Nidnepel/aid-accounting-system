@@ -236,6 +236,9 @@ reference data.
 - **FR-036**: If replenishment-request submission has no reachable target
   `vk_peer_id` binding or VK delivery fails, the system MUST show a sending
   error, MUST NOT treat the request as sent, and MUST allow the user to retry.
+- **FR-037**: The system MUST reject any distribution attempt whose requested
+  quantities would reduce the derived stock of the acting regional
+  headquarters below zero.
 
 ### Interface-Facing Requirements
 
@@ -313,6 +316,17 @@ reference data.
 - **UIR-026**: The regional shipment-reception flow MUST distinguish exact
   receipt from receipt with discrepancy in its observable result state and MUST
   NOT expose shipment-photo viewing as part of MVP reception.
+- **UIR-027**: The regional distribution flow MUST show the current stock
+  context for the administered headquarters, collect only the distribution
+  composition data required by MVP, and present a clear confirmation step
+  before the stock-decreasing action is committed.
+- **UIR-028**: The threshold-management flow used in `S4` MUST show the
+  administered headquarters context, the current per-category threshold values,
+  and understandable empty, validation, success, and error states in Russian.
+- **UIR-029**: The low-stock condition for `S4` MUST be observable in the
+  regional stock context even when no reachable `vk_peer_id` binding exists or
+  VK delivery fails, and the UI MUST NOT imply that alert delivery is the same
+  thing as stock truth.
 
 ### Key Entities *(include if feature involves data)*
 

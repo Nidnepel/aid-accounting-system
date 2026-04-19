@@ -213,11 +213,21 @@ What this means in practice:
 ### S4 - Distribution And Thresholds
 
 - `required update` Distribution UI should make the primary action obvious and
-  show what stock context the user is acting in.
+  show what regional stock context the user is acting in.
+- `required update` The regional stock page should provide a readable table of
+  current stock for the assigned headquarters and expose a direct path to start
+  a distribution.
+- `required update` The distribution flow should omit recipient identity
+  fields, present an explicit confirmation step, and return the user to a
+  useful stock context with success or low-stock feedback after commit.
 - `required update` Threshold screens should explain what the threshold applies
-  to and for which headquarters.
-- `required update` Low-stock state should be visible in the workspace and not
-  only implied by VK delivery.
+  to, for which headquarters, and what the current threshold values are.
+- `required update` Threshold management should provide meaningful empty,
+  validation, success, and system-error states in Russian.
+- `required update` Low-stock state should be visible in the regional stock
+  context and not only implied by VK delivery.
+- `required update` UI copy must not imply that successful alert delivery is
+  the same thing as the low-stock state itself.
 
 ### S5 - Replenishment Request
 

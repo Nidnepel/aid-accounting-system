@@ -699,20 +699,35 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 ### Slice S4 - Regional Distribution and Low-Stock Alert
 
 - Technical context:
+  - regional stock visibility must be exposed through the approved
+    `/regional/stock` route family before or together with the distribution
+    flow
+  - distribution is a regional stock-affecting business document expressed as
+    `distribution` plus one or more `distribution_line` rows
   - distribution decreases regional stock
   - low-stock state is derived from stock vs threshold
   - threshold is per category per administered headquarters
+  - low-stock alert is a side effect of threshold breach and is not a separate
+    stock source of truth
 - Depends on:
   - H1 hardening gate
   - `distribution`
   - `distribution_line`
   - `low_stock_threshold`
   - `movement_entry`
+  - regional route family: `/regional/stock`, `/regional/distributions/new`,
+    and `/regional/thresholds`
 - Already fixed:
   - alerts go to the admin responsible for that headquarters through configured `vk_peer_id` bindings
   - threshold management is local to the administered headquarters
+  - post-`H1` implementation must keep handlers thin and push workflow logic
+    into focused services with consumer-owned interfaces
 - Must not be reconsidered locally:
   - central visibility into all regional stock
+  - direct editable stock counters or alert state as stock truth
+  - central-admin threshold UI as part of `S4`
+  - rolling back a committed stock change because low-stock alert delivery
+    could not be completed
   - separate analytics subsystem
   - global alert center
 

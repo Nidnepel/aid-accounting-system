@@ -246,20 +246,27 @@ separate SPA frontend.
   issue and shortage detection
 - **Scenario covered**: admin records distribution, stock decreases, threshold
   is configured for the administered headquarters, threshold breach becomes
-  visible and sends VK alert
-- **Backend work**: distribution registration, regional stock decrease,
-  threshold storage and evaluation per headquarters/category, low-stock
-  detection
-- **Frontend work**: distribution form, threshold configuration for the
-  admin's own headquarters, low-stock indication in the workspace
-- **Integration work**: VK low-stock notification to the responsible admin
+  visible in the regional stock context, and the correct VK alert is sent
+- **Backend work**: distribution aggregate and persistence, regional-stock read
+  path for the assigned headquarters, threshold storage and evaluation per
+  headquarters/category, and low-stock detection/orchestration
+- **Frontend work**: `/regional/stock`, `/regional/distributions/new`, and
+  `/regional/thresholds` with Russian confirmation, validation, success, and
+  empty states
+- **Integration work**: VK low-stock notification to the responsible
+  headquarters admins with configured bindings only
+- **Architecture-style expectations**: handlers stay thin, orchestration lives
+  in focused services, consumer-owned interfaces stay near usage, and `S4`
+  must not introduce new route families or overengineered layer trees
 - **Verification approach**: test-first for distribution and threshold logic;
-  integration check for alert trigger; smoke check for distribution -> alert
-- **Documentation impact**: document threshold configuration and low-stock
-  behavior
-- **Risks / simplifications**: no alert center, no analytics dashboard
+  interaction-focused checks for recipient resolution and VK send behavior;
+  smoke check for stock view -> distribution -> threshold breach
+- **Documentation impact**: document threshold configuration, low-stock
+  visibility, and the manual demo/runbook evidence for `S4`
+- **Risks / simplifications**: no alert center, no analytics dashboard, and no
+  rollback of committed stock changes because alert delivery failed
 - **Done condition**: distribution changes stock and threshold breach becomes
-  visible and sends the correct alert
+  visible and sends the correct alert without opening replenishment behavior
 - **Dependencies**: H1
 
 ### Slice S5

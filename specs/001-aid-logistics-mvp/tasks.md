@@ -125,9 +125,9 @@ execution point is `T030`.
 
 ### Slice S4 - Distribution Subset
 
-- [ ] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go` after `H1` is green
-- [ ] T031 [US2] Add distribution persistence support in `db/migrations/` and `internal/distribution/`
-- [ ] T032 [US2] Implement regional distribution flow in `internal/web/regional/`, `web/templates/regional/`, and `internal/distribution/`
+- [ ] T030 [US2] Write or extend failing tests for regional distribution scope, exact line-linked stock decrease, and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go` after `H1` is green
+- [ ] T031 [US2] Add distribution persistence support by creating the `distribution` document and evolving the existing placeholder `distribution_line` schema in `db/migrations/` and `internal/distribution/`
+- [ ] T032 [US2] Implement `/regional/stock` and `/regional/distributions/new` with stock visibility, confirmation, Russian UX, and no recipient-identity capture in `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, and `internal/inventory/`
 
 **Checkpoint**: User Story 2 supports regional receipt and issue flows without reopening discrepancy rules
 
@@ -141,9 +141,9 @@ execution point is `T030`.
 
 ### Slice S4 - Alert Subset
 
-- [ ] T033 [US3] Add threshold persistence support and implement threshold evaluation/UI in `db/migrations/`, `internal/reference/`, `internal/inventory/`, and `internal/web/regional/`
-- [ ] T034 [US3] Implement low-stock indication and VK alert trigger through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `internal/web/central/`
-- [ ] T035 [US3] Verify Slice S4 and update distribution/alert docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T033 [US3] Add `low_stock_threshold` persistence plus threshold evaluation and `/regional/thresholds` UI scoped to the administered headquarters in `db/migrations/`, `internal/reference/`, `internal/inventory/`, `internal/web/regional/`, and `web/templates/regional/`
+- [ ] T034 [US3] Implement visible low-stock state and VK alert trigger for the affected regional headquarters through persisted `user_account.vk_peer_id` bindings, without rolling back committed distribution on missing binding or VK failure, in `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, and `internal/platform/`
+- [ ] T035 [US3] Verify Slice S4, add `make demo-s4`, and update smoke/manual distribution-alert docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 ### Slice S5
 

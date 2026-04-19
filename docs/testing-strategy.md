@@ -276,13 +276,34 @@ Project standard:
 ### S4
 
 - Required evidence:
-  - tests for distribution stock decrease
-  - tests for threshold evaluation
-  - integration check for low-stock alert routing through configured `vk_peer_id` bindings
-  - smoke scenario for distribution -> threshold breach
+  - `T030` marked and executed as test-first for distribution scope,
+    line-linked stock decrease, and non-negative enforcement
+  - service-level tests for distribution rules and threshold evaluation
+  - interaction-focused checks for low-stock recipient resolution and VK send
+    behavior through configured `vk_peer_id` bindings
+  - smoke/manual scenario for `regional stock -> distribution -> threshold
+    breach`
+  - `make demo-s4`
+  - `tests/smoke/s4-regional-distribution-and-alerts.md`
   - `S4` starts only after the `H1` architecture/test-style hardening gate is green
 - Main risk:
   - low-stock routing to the wrong admin or breaking stock rules
+- Testing-style notes:
+  - table-driven tests remain the default for distribution and threshold logic
+  - `mockery` is expected for interaction-heavy alert orchestration when
+    recipient lookup and transport calls need explicit expectation checks
+  - focused handler tests may keep simple stubs when they stay clearer than
+    generated mocks
+- Required command set:
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make test-cover`
+  - startup with `GET /healthz` because `S4` includes migrations plus startup
+    wiring touches
 
 ### S5
 

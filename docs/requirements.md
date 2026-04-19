@@ -60,6 +60,13 @@ regional headquarters:
 - Shipment reception updates regional stock by actual received quantity.
 - During shipment reception, each actual quantity must be an integer in the
   range from `0` to the shipped quantity for that line.
+- Distribution is recorded as a regional stock-decreasing operational document
+  tied to the acting regional headquarters and exact distribution lines.
+- Distribution must be rejected if any requested quantity would reduce the
+  derived regional stock below zero.
+- Low-stock state is derived from current stock versus configured threshold and
+  remains a visibility concern in the UI even when outbound VK delivery cannot
+  be completed.
 - Missing quantity during discrepancy does not return to any stock balance and
   remains only as discrepancy outcome.
 - Admin accounts may have an optional `vk_peer_id` binding used for outbound VK
@@ -79,6 +86,13 @@ regional headquarters:
 - Central admin sees central-headquarters stock only.
 - Regional admin sees and acts only within the assigned headquarters.
 - Inventory-affecting actions require explicit confirmation before finalization.
+- Regional stock visibility for `S4` must be available through the approved
+  regional route family and stay scoped to the assigned headquarters only.
+- The regional distribution flow must make the current stock context obvious,
+  omit recipient-identity collection, and show what will be written before the
+  final commit.
+- Threshold screens must show which headquarters and categories the thresholds
+  belong to and keep current threshold values readable in the UI.
 - Authenticated workspaces must expose a visible logout action.
 - Authenticated operational screens must provide a clear path back to the
   corresponding headquarters workspace.
@@ -91,6 +105,9 @@ regional headquarters:
 - Regional shipment reception does not expose shipment-photo viewing in MVP.
 - Replenishment request failure in VK must be visible to the user and must not
   be treated as success.
+- A low-stock breach must remain visible in the relevant regional stock/work
+  context even if no reachable `vk_peer_id` binding exists or VK delivery
+  fails.
 - All user-facing web UI copy must be in Russian, including labels, buttons,
   headings, navigation, validation text, confirmation text, and empty states.
 

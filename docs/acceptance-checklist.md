@@ -207,10 +207,17 @@ Evidence:
 ### S4 - Regional distribution and low-stock alert
 
 - [ ] `S4` starts only after the `H1` hardening gate is green
+- [ ] Regional admin can open `/regional/stock` and see stock only for the assigned headquarters
 - [ ] Distribution decreases regional stock correctly
+- [ ] Distribution flow shows current stock context and does not collect recipient identity
+- [ ] Distribution flow has an explicit confirmation step before commit
+- [ ] Insufficient or impossible distribution is rejected with understandable Russian feedback and does not change stock
 - [ ] Threshold is configurable for the administered headquarters only
+- [ ] Threshold UI shows current threshold values and headquarters scope clearly
 - [ ] Low-stock breach becomes visible in the UI
+- [ ] Low-stock state remains visible in the regional stock context even if outbound VK delivery cannot be completed
 - [ ] Low-stock alert reaches only the responsible headquarters admins with configured `vk_peer_id` bindings
+- [ ] Missing binding or VK transport failure does not roll back an already committed distribution result
 - [ ] Self-review completion is recorded
 - [ ] Docs sync is recorded
 - [ ] Manual verification path is recorded
