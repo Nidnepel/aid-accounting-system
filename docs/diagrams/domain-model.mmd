@@ -1,28 +1,135 @@
 classDiagram
-    class UserAccount
-    class Headquarters
-    class Category
-    class ReceiptToCentral
-    class Shipment
-    class ShipmentReception
-    class Distribution
-    class LowStockThreshold
-    class ReplenishmentRequestMessage
-    class ShipmentPhoto
-    class MovementHistory
-    class StockBalanceView
+    class SliceStatusLegend {
+        implemented_now Headquarters,UserAccount,Category,Intake,IntakeLine,MovementEntry
+        planned_next ShipmentLine,ShipmentReceptionLine,DistributionLine
+    }
 
-    UserAccount "*" --> "1" Headquarters
-    Headquarters "1" --> "*" LowStockThreshold
-    Category "1" --> "*" LowStockThreshold
-    Headquarters "1" --> "*" ReceiptToCentral
-    Headquarters "1" --> "*" Shipment
-    Headquarters "1" --> "*" ShipmentReception
-    Headquarters "1" --> "*" Distribution
-    Shipment "1" --> "*" ShipmentPhoto
-    Shipment "1" --> "0..1" ShipmentReception
-    Shipment --> "*" MovementHistory
-    ReceiptToCentral --> "*" MovementHistory
-    ShipmentReception --> "*" MovementHistory
-    Distribution --> "*" MovementHistory
-    MovementHistory --> StockBalanceView : derives
+    class UserAccount {
+        int64 id
+        string login
+        string password_hash
+        string role
+        int64 headquarters_id
+        bool is_active
+    }
+
+    class Headquarters {
+        int64 id
+        string name
+        string code
+        string kind
+    }
+
+    class Category {
+        int64 id
+        string name
+        string unit_of_measure
+        immutable unit reference truth
+    }
+
+    class Intake {
+        int64 id
+        int64 headquarters_id
+        int64 actor_user_id
+        timestamptz created_at
+    }
+
+    class IntakeLine {
+        int64 id
+        int64 intake_id
+        int64 category_id
+        int64 quantity
+    }
+
+    class Shipment {
+        int64 id
+        int64 origin_headquarters_id
+        int64 destination_headquarters_id
+        int64 actor_user_id
+        string status
+        timestamptz created_at
+    }
+
+    class ShipmentLine {
+        int64 id
+        int64 shipment_id
+        int64 category_id
+        int64 quantity
+    }
+
+    class ShipmentPhoto {
+        int64 id
+        int64 shipment_id
+        string storage_path
+        string original_filename
+    }
+
+    class ShipmentReception {
+        int64 id
+        int64 shipment_id
+        int64 headquarters_id
+        int64 actor_user_id
+        timestamptz created_at
+    }
+
+    class ShipmentReceptionLine {
+        int64 id
+        int64 shipment_reception_id
+        int64 shipment_line_id
+        int64 actual_quantity
+    }
+
+    class DistributionLine {
+        int64 id
+        int64 distribution_id
+        int64 category_id
+        int64 quantity
+    }
+
+    class MovementEntry {
+        int64 id
+        int64 headquarters_id
+        int64 category_id
+        int64 actor_user_id
+        int64 quantity_delta
+        int64 intake_line_id
+        int64 shipment_line_id
+        int64 shipment_reception_line_id
+        int64 distribution_line_id
+        timestamptz created_at
+        append-only
+        exactly one source line FK
+    }
+
+    class CentralStockView {
+        int64 headquarters_id
+        int64 category_id
+        int64 quantity
+        derived from movement_entry
+    }
+
+    UserAccount "*" --> "1" Headquarters : belongs to
+    Intake "*" --> "1" Headquarters : recorded at
+    Intake "*" --> "1" UserAccount : created by
+    Intake "1" --> "*" IntakeLine : contains
+    IntakeLine "*" --> "1" Category : references
+    Shipment "*" --> "1" Headquarters : origin
+    Shipment "*" --> "1" Headquarters : destination
+    Shipment "*" --> "1" UserAccount : created by
+    Shipment "1" --> "*" ShipmentLine : contains
+    Shipment "1" --> "*" ShipmentPhoto : may include
+    Shipment "1" --> "0..1" ShipmentReception : finalized by
+    ShipmentLine "*" --> "1" Category : references
+    ShipmentReception "*" --> "1" Headquarters : received at
+    ShipmentReception "*" --> "1" UserAccount : recorded by
+    ShipmentReceptionLine "*" --> "1" ShipmentLine : records actual
+    ShipmentReception "1" --> "*" ShipmentReceptionLine : contains
+    DistributionLine "*" --> "1" Category : references
+    MovementEntry "*" --> "1" Headquarters : affects
+    MovementEntry "*" --> "1" Category : aggregates by
+    MovementEntry "*" --> "1" UserAccount : recorded by
+    MovementEntry "*" --> "0..1" IntakeLine : sourced from
+    MovementEntry "*" --> "0..1" ShipmentLine : sourced from
+    MovementEntry "*" --> "0..1" ShipmentReceptionLine : sourced from
+    MovementEntry "*" --> "0..1" DistributionLine : sourced from
+    MovementEntry --> CentralStockView : derives

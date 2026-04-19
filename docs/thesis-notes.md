@@ -51,6 +51,9 @@ is intentionally a rough, reusable note file rather than polished final text.
   replenishment request failure handling.
 - Verification evidence strategy: test-first on stock and role rules, then
   slice-level smoke checks, then docs update.
+- Post-Batch1 delivery discipline:
+  every user-facing slice should also leave behind a local demo command,
+  seeded demo data, and a short manual verification path.
 - Risk-based scenarios around role boundaries and VK availability.
 
 ## Important for Diagrams
@@ -61,3 +64,12 @@ is intentionally a rough, reusable note file rather than polished final text.
   distribution, threshold, user account, movement ledger, and replenishment
   request message.
 - Shipment and inventory movement sequences.
+
+## Batch 1 Narrative Notes
+
+- `S1*` is important not only as a schema refactor, but as a thesis-grade
+  example of moving stock integrity from application assumptions into
+  DB-enforced constraints and triggers.
+- The local demo workflow matters for the diploma too: it shows that each
+  delivered slice is not only tested automatically, but can be demonstrated
+  interactively from a known clean state.

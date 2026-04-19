@@ -1,0 +1,7 @@
+.env
+.cache/
+.gocache/
+.gomodcache/
+bin/
+server
+storage/uploads/

@@ -35,6 +35,8 @@ regional headquarters:
 ## Core User Flows
 
 1. Central admin registers aid intake to the central headquarters.
+   One intake should support one or more category lines within the same
+   confirmed operation.
 2. Central admin creates a shipment from central stock to a regional
    headquarters and may attach zero or more shipment photos.
 3. Regional admin receives the shipment in one final action, either confirming
@@ -49,6 +51,7 @@ regional headquarters:
 ## Business Rules
 
 - Inventory is tracked separately for each headquarters.
+- One intake document may contain one or more intake lines.
 - Unit of measure is defined at the category level.
 - Low-stock threshold is defined per category within a specific headquarters.
 - Shipment reception updates regional stock by actual received quantity.
@@ -66,10 +69,19 @@ regional headquarters:
 - Central admin sees central-headquarters stock only.
 - Regional admin sees and acts only within the assigned headquarters.
 - Inventory-affecting actions require explicit confirmation before finalization.
+- Authenticated workspaces must expose a visible logout action.
+- Authenticated operational screens must provide a clear path back to the
+  corresponding headquarters workspace.
+- Authenticated navigation must place the workspace-home action and logout
+  control in a consistent and visually coherent location.
+- User-facing screens must provide understandable success, validation-error,
+  system-error, and empty states in Russian where those states are relevant.
 - Shipment photos are not shown by default and are opened only on explicit
   request, such as discrepancy investigation.
 - Replenishment request failure in VK must be visible to the user and must not
   be treated as success.
+- All user-facing web UI copy must be in Russian, including labels, buttons,
+  headings, navigation, validation text, confirmation text, and empty states.
 
 ## Non-Functional Requirements
 

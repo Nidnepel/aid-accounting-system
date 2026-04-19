@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-aid-logistics-mvp`  
 **Created**: 2026-04-18  
-**Status**: Draft  
+**Status**: Approved  
 **Input**: User description: "MVP system for humanitarian aid logistics between central and regional headquarters with per-headquarters inventory, shipments, receptions, distributions, VK notifications, optional shipment photos, and managed reference data under a strict Spec Kit workflow."
 
 ## Clarifications
@@ -28,15 +28,16 @@ what is sent to each region.
 inventory at the central headquarters or move aid to regions.
 
 **Independent Test**: Can be fully tested by creating required reference data,
-registering central intake, verifying central stock changes, creating a shipment
-to a regional headquarters, and verifying that the outbound shipment is visible
-for reception.
+registering a central intake with one or more lines, verifying central stock
+changes, creating a shipment to a regional headquarters, and verifying that the
+outbound shipment is visible for reception.
 
 **Acceptance Scenarios**:
 
 1. **Given** a central admin has available categories and a target regional
    headquarters, **When** the admin registers an intake to the central
-   headquarters, **Then** the central stock increases for the selected category.
+   headquarters with one or more category lines, **Then** the central stock
+   increases for the selected categories.
 2. **Given** the central headquarters has sufficient stock, **When** the central
    admin creates a shipment containing one or more category lines for a regional
    headquarters, **Then** the shipment is recorded as pending reception and
@@ -215,6 +216,8 @@ reference data.
 - **FR-030**: The system MUST support core logistics workflows even if
   reference-data management screens are delivered later than the initial core
   flows, provided the required reference data exists.
+- **FR-031**: One central-intake operation MUST support one or more intake
+  lines, each with a category and quantity, within the same confirmed action.
 
 ### Interface-Facing Requirements
 
@@ -263,6 +266,32 @@ reference data.
 - **UIR-016**: Reference-data management screens for headquarters and categories
   remain part of MVP scope, but they MAY be delivered after the first core
   logistics screens if baseline data can be prepared beforehand.
+- **UIR-017**: Authenticated workspaces MUST expose a visible logout action and
+  MUST NOT rely on a hidden route alone for normal user sign-out.
+- **UIR-018**: The central-intake flow MUST allow the central admin to compose
+  one intake with one or more category-and-quantity lines before confirmation.
+- **UIR-019**: All user-facing web UI copy in MVP MUST be written in Russian,
+  including labels, buttons, headings, navigation, validation messages,
+  confirmation text, empty states, and manual verification expectations tied to
+  the delivered UI.
+- **UIR-020**: Authenticated operational screens MUST provide a clear path back
+  to the corresponding headquarters workspace and MUST NOT trap users on stock,
+  intake, shipment, or other working pages.
+- **UIR-021**: Authenticated user-facing screens MUST place the workspace-home
+  action and logout control in a consistent, visually coherent navigation shell
+  so the user does not need to guess where those controls moved.
+- **UIR-022**: User-facing operational screens MUST make the current section
+  and the next primary action understandable without relying on hidden
+  conventions or browser-back behavior.
+- **UIR-023**: User-facing mutation flows MUST show clear success feedback
+  after a completed action and MUST preserve a recovery path after validation
+  failure.
+- **UIR-024**: When a user-facing operation fails for a system or integration
+  reason, the interface MUST show an understandable non-success state and MUST
+  NOT leave completion ambiguous.
+- **UIR-025**: User-facing tables and lists MUST present operational data in a
+  user-readable order, keep quantity and unit easy to read together, and show a
+  meaningful empty state when there is nothing to display.
 
 ### Key Entities *(include if feature involves data)*
 

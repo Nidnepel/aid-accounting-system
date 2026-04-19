@@ -17,6 +17,10 @@ This document fixes the following for the MVP:
 - project-wide implementation conventions
 - slice-specific handoff constraints
 
+For user-facing interaction behavior, it works together with
+[docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md),
+which is the canonical source for cross-slice UX/UI expectations.
+
 Implementation chats MUST NOT override the following locally:
 
 - architecture style: modular monolith
@@ -56,6 +60,7 @@ Decision status legend used below:
 | Frontend UI model | Server-rendered HTML pages with Post/Redirect/Get after successful mutations | `confirmed` | Prevents slice chats from drifting into SPA or ad hoc AJAX-heavy flows |
 | Client-side scripting | Minimal vanilla JavaScript only for progressive enhancement; no SPA framework, no HTMX, no JS build pipeline | `confirmed` | Keeps frontend risk low and aligned with the approved desktop-first delivery strategy |
 | Styling | Hand-authored CSS files under `web/static/`; no CSS framework or bundler | `confirmed` | Avoids tooling drift and keeps UI implementation simple for MVP |
+| UI copy language | All user-facing web UI copy is Russian; technical identifiers may remain English in code and tooling | `confirmed` | Prevents future slice chats from deepening mixed-language UI behavior |
 | Database | PostgreSQL as the only transactional data store | `confirmed` | Already approved architecturally and required for a shared movement ledger |
 | DB access | `database/sql` with `pgx/v5` stdlib driver and hand-written SQL | `confirmed` | Avoids ORM and code-generation drift while staying simple and explicit |
 | Migration approach | SQL-first migrations managed with `goose` | `confirmed` | Gives one migration workflow for all future chats instead of tool-by-tool divergence |
@@ -79,6 +84,10 @@ Decision status legend used below:
 - `goose`, `sqlc`, `migrate`, and `air` are not currently installed. This
   baseline intentionally chooses a minimal toolchain that only requires `go`,
   `make`, and `docker compose` to get started.
+- `golangci-lint` is adopted as the project-wide lint entrypoint and is
+  configured in `.golangci.yml`. The repository bootstraps a pinned version
+  into `./bin` through `make lint`, `make verify`, and `make verify-slice`, so
+  linting stays reproducible and mandatory across implementation chats.
 
 ## 3. Repo and File Structure
 
@@ -95,9 +104,11 @@ Decision status legend used below:
 ```text
 /
 ├── cmd/
+│   ├── demo-seed/
 │   └── server/
 ├── internal/
 │   ├── access/
+│   ├── demo/
 │   ├── reference/
 │   ├── inventory/
 │   ├── logistics/
@@ -128,8 +139,10 @@ Decision status legend used below:
 
 | Path | Responsibility | Status |
 |---|---|---|
+| `cmd/demo-seed/` | Local demo reset and seed command for slice-level manual verification | `confirmed` |
 | `cmd/server/` | Application entrypoint and startup wiring | `confirmed` |
 | `internal/access/` | Local auth, role checks, session-aware access rules | `confirmed` |
+| `internal/demo/` | Local demo package metadata, seed helpers, and manual-check runbook output | `confirmed` |
 | `internal/reference/` | Headquarters, categories, thresholds | `confirmed` |
 | `internal/inventory/` | Movement ledger and derived stock balance logic | `confirmed` |
 | `internal/logistics/` | Central intake, shipment creation, reception, discrepancy behavior | `confirmed` |
@@ -165,6 +178,12 @@ Decision status legend used below:
 - `confirmed` JSON is limited to operational endpoints such as health checks,
   not to a separate public frontend API.
 - `confirmed` Successful POST requests follow `Post/Redirect/Get`.
+- `confirmed` Authenticated user-facing pages must expose a visible logout
+  action and must not rely on a hidden route alone.
+- `confirmed` Authenticated operational pages must expose a clear route back to
+  the corresponding role workspace.
+- `confirmed` Workspace-home navigation and logout must live in a consistent,
+  visually coherent authenticated shell rather than drifting between screens.
 
 ### 4.2 Route Groups
 
@@ -285,6 +304,11 @@ within these boundaries.
   MVP because partial reception is excluded.
 - `confirmed` Each finalized intake, shipment, reception, and distribution
   yields one or more `movement_entry` records.
+- `confirmed` `movement_entry` rows link to the exact source line that caused
+  the stock change through explicit foreign keys, not through a polymorphic
+  `reference_type/reference_id` pair.
+- `confirmed` Duplicate same-category lines inside one business document are
+  allowed and must remain traceable line by line in the ledger.
 
 ### 5.4 Derived and Transient Data
 
@@ -305,6 +329,9 @@ within these boundaries.
   inventory-affecting operations.
 - `confirmed` All stock-affecting writes must atomically persist both the
   business document outcome and the corresponding movement entries.
+- `confirmed` Append-only ledger behavior is enforced at the database level; the
+  application must not rely on UI or handler discipline alone to protect stock
+  history.
 - `deferred decision` Future correction workflows may introduce compensating
   records, but that is outside MVP.
 
@@ -315,6 +342,8 @@ within these boundaries.
 - `confirmed` Expiration date data is excluded.
 - `confirmed` Replenishment request is not persisted as an inventory document.
 - `confirmed` Photo previews or derived image assets are not persisted in MVP.
+- `confirmed` Fractional quantities are excluded; inventory quantities are
+  integer-only in MVP.
 
 ### 5.7 Slice-to-Object Baseline
 
@@ -322,6 +351,7 @@ within these boundaries.
 |---|---|---|
 | `S0` | `user_account`, `headquarters` | `confirmed` |
 | `S1` | `category`, `intake`, `intake_line`, `movement_entry` | `confirmed` |
+| `S1*` | hardened `user_account`, `category`, `intake`, `intake_line`, `movement_entry` constraints and append-only enforcement | `confirmed` |
 | `S2` | `shipment`, `shipment_line`, `shipment_photo`, `movement_entry` | `confirmed` |
 | `S3` | `shipment_reception`, reception detail lines, `movement_entry` | `confirmed` |
 | `S4` | `distribution`, `distribution_line`, `low_stock_threshold`, `movement_entry` | `confirmed` |
@@ -390,6 +420,19 @@ within these boundaries.
   movement-entry write in the same transaction boundary.
 - `confirmed` Inventory-changing actions require explicit confirmation before
   finalization in the UI.
+- `confirmed` One intake operation may contain one or more intake lines; slice
+  implementations must not collapse the approved intake document model into a
+  permanently single-line form flow.
+- `confirmed` User-facing labels, buttons, headings, success/error messages,
+  navigation items, empty states, and confirmation text must be written in
+  Russian.
+- `confirmed` User-facing slices must also follow
+  `docs/ui-ux-baseline.md` for navigation clarity, form behavior, user-facing
+  states, table/list readability, and manual verification expectations.
+- `confirmed` Database constraints and triggers must enforce role/headquarters
+  ownership invariants for persisted stock-affecting records.
+- `confirmed` Database constraints and triggers must enforce immutable category
+  units and append-only ledger rows.
 
 ### 6.7 Documentation and Verification Rules
 
@@ -401,8 +444,89 @@ within these boundaries.
 - `confirmed` Stock-rule and role-boundary work should be approached test-first.
 - `confirmed` Integration-dependent slices require explicit integration checks,
   not only unit tests.
+- `confirmed` Slice completion must also leave behind an interactive manual-check
+  package when the functionality is user-facing.
 
-### 6.8 Escalation Back to Planning
+### 6.8 Quality Gates and Canonical Commands
+
+- `confirmed` Every completed task, slice, or major logical part of a slice must
+  pass the required quality gates before it is presented as complete.
+- `confirmed` Always-required checks after implementation are:
+  - formatting
+  - package-level tests for touched areas
+  - `make lint`
+  - `go vet ./...`
+  - `go build ./cmd/server`
+  - relevant smoke test or a documented manual smoke check
+  - final `go test ./...`
+- `confirmed` Conditional checks are mandatory when relevant:
+  - config/bootstrap/migration changes require startup plus `GET /healthz`
+    verification
+  - VK-related changes require explicit integration checks for success/failure
+    behavior
+  - photo/storage changes require explicit authorized-access checks and
+    confirmation that files are not served as public static assets
+- `confirmed` Canonical project command entrypoints are:
+  - `make fmt`
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make verify`
+  - `make verify-slice PACKAGES="..." [SMOKE="..."]`
+- `confirmed` `golangci-lint` is the primary lint tool and must run through the
+  committed `.golangci.yml` configuration.
+- `confirmed` Separate `staticcheck` and `govet` binaries are not required
+  because their checks are enforced through `golangci-lint` plus `go vet`.
+- `deferred decision` `gofumpt` and `goimports` are intentionally not required
+  yet; `gofmt` remains the canonical formatter until stricter formatting
+  tooling is explicitly adopted.
+
+### 6.9 Self-Review and Completion Flow
+
+- `confirmed` Completion order is mandatory:
+  implementation -> verification -> self-review -> fixes -> rerun checks -> docs sync
+- `confirmed` Self-review is a required quality gate, not a best-effort step.
+- `confirmed` Every implementation chat must review:
+  - architecture and technical-baseline compliance
+  - alignment with approved requirements and current task scope
+  - absence of unrelated edits
+  - naming, readability, and maintainability
+  - validation, error handling, and regression risk
+  - required docs, diagrams, testing, and acceptance updates
+  - whether a real interactive manual verification path exists
+- `confirmed` Final completion reporting must state:
+  - what was implemented
+  - what was verified
+  - what self-review found
+  - what was fixed after self-review
+  - which artifacts were updated
+  - what limitations or risks remain
+
+### 6.10 Local Demo Workflow and Manual Verification Package
+
+- `confirmed` The canonical operator entrypoint for local interactive checks is
+  `Makefile`, not ad hoc command sequences.
+- `confirmed` Each delivered user-facing slice should provide or update:
+  - one short local demo command such as `make demo-s1`
+  - a hard-reset local demo data path for known-good state
+  - a Go-based demo seed command behind `make`
+  - documented demo accounts and minimum slice fixtures
+  - a short manual verification note under `tests/smoke/`
+- `confirmed` `README.md` keeps the global local-demo workflow and available
+  `make demo-*` entrypoints.
+- `confirmed` `tests/smoke/*.md` keeps slice-specific manual steps, demo
+  accounts, and expected visible results.
+- `confirmed` The canonical demo flow for this project is:
+  database up -> local hard reset -> migrations -> slice seed -> app run -> manual check
+- `confirmed` The destructive demo reset must stay local-only and must not be
+  allowed against non-local DSNs.
+- `confirmed` A slice is not operationally ready for handoff if the new feature
+  cannot be demonstrated from a clean local environment in a few minutes.
+
+### 6.11 Escalation Back to Planning
 
 Implementation chats must stop and return to spec/plan approval if they need to:
 
@@ -452,9 +576,33 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - donor fields
   - expiration tracking
 
+### Slice S1* - Schema Hardening and Stock-Truth Enforcement
+
+- Technical context:
+  - the accepted `S1` behavior must be preserved while weak schema contracts are
+    upgraded to DB-enforced invariants
+  - later slices must inherit line-level ledger traceability
+- Depends on:
+  - `user_account`
+  - `category`
+  - `intake`
+  - `intake_line`
+  - `movement_entry`
+- Already fixed:
+  - ledger rows link to exact source lines through explicit foreign keys
+  - category `unit_of_measure` is immutable reference truth
+  - duplicate same-category lines within one document are allowed
+  - quantities are integer-only
+- Must not be reconsidered locally:
+  - polymorphic `reference_type/reference_id`
+  - mutable ledger rows
+  - editable stock counters
+  - fractional quantities
+
 ### Slice S2 - Shipment Creation and Shipment Photos
 
 - Technical context:
+  - start only after the pre-S2 Batch 1 reconciliation hardening is green
   - shipment creation decreases central stock
   - photos are optional and attached only to shipments
   - photo binary access is authorized and on-demand only

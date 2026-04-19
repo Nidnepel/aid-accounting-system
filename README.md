@@ -15,6 +15,75 @@ applied during implementation.
 `superpowers` is used explicitly for `TDD`, `systematic debugging`, and
 `verification before completion`.
 
+## Inherited Project Policy
+
+Implementation chats inherit project policy from:
+
+- [AGENTS.md](/Users/dalependin/GolandProjects/aid-accounting-system/AGENTS.md)
+- [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+- [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
+- [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
+- [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md)
+
+That means a new implementation chat should reference these artifacts instead of
+re-requesting the full policy prompt.
+
+## Quality Workflow
+
+Canonical command entrypoints:
+
+- `make fmt`
+- `make fmt-check`
+- `make lint`
+- `make vet`
+- `make build`
+- `make test`
+- `make test-smoke`
+- `make verify`
+- `make verify-slice PACKAGES="..." [SMOKE="..."]`
+
+Always-required checks after a completed slice or major logical part:
+
+- formatting
+- package-level tests for touched areas
+- `make lint`
+- `go vet ./...`
+- `go build ./cmd/server`
+- relevant smoke test or documented manual smoke check
+- final `go test ./...`
+
+Conditional checks:
+
+- extra startup + `GET /healthz` check after config/bootstrap/migration changes
+- extra VK integration check for VK-related changes
+- extra authorized-access check for photo/storage changes
+
+Primary lint tool:
+
+- `golangci-lint` with repository config in `.golangci.yml`
+
+Current note:
+
+- `make lint`, `make verify`, and `make verify-slice` bootstrap the pinned
+  repository version of `golangci-lint` into `./bin`
+- linting is a mandatory quality gate for every implementation task
+
+## Self-Review Rule
+
+Completion order for implementation chats:
+
+1. implementation
+2. verification
+3. self-review
+4. fixes after self-review
+5. rerun checks
+6. docs sync
+
+Self-review is mandatory and must cover architecture compliance, task
+alignment, unrelated changes, readability, validation/error handling, required
+docs updates, and the presence of a manual verification path.
+
 ## Spec Kit Flow
 
 Run the planning flow in the requirements chat:
@@ -46,3 +115,86 @@ overview article is captured in
 [docs/consolidated-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/consolidated-baseline.md).
 Use it as the starting point for the next `requirements + SDD + architecture`
 chat.
+
+## Implementation Status
+
+Current implemented Batch 1 scope on the active implementation branch:
+
+- `S0`: login/logout, session-backed role boundaries, central/regional landing shells
+- `S1`: central intake registration, movement-ledger write path, derived central stock page, intake confirmation flow
+- `S1*`: schema hardening for DB-enforced role/headquarters invariants, explicit ledger line linkage, immutable category units, and append-only movement history
+
+Current verification evidence:
+
+- `go test ./internal/access ./internal/logistics ./internal/inventory ./internal/web ./internal/platform`
+- `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`
+- `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
+- `go test ./tests/smoke`
+- `go test ./...`
+
+Current Batch 2 gate:
+
+- `S2` must start from the hardened `S1*` schema, not from the original weak `reference_type/reference_id` ledger shape
+- Batch 1 reconciliation hardening for visible logout UI, multi-line intake,
+  Russian localization, and the authenticated navigation shell is complete
+- the pre-`S2` Batch 1 UX follow-up gate is green
+- `T020` is now the next clean execution point before the rest of `S2`
+
+## Local Demo Workflow
+
+The repository now provides a canonical local demo path for delivered slices.
+For Batch 1, the supported entrypoints are:
+
+- `make demo-s0`
+- `make demo-s1`
+- `make demo-info DEMO_SLICE=s0`
+- `make demo-info DEMO_SLICE=s1`
+- `make demo-smoke DEMO_SLICE=s0`
+- `make demo-smoke DEMO_SLICE=s1`
+
+What `make demo-sX` does:
+
+1. starts local PostgreSQL with `docker compose up -d db`
+   and waits for the database health check
+2. performs a hard reset of the local demo database schema
+3. runs migrations
+4. seeds known demo data for the selected slice
+5. prints the demo accounts and manual-check note path
+6. starts the Go web application locally
+
+Important safety rule:
+
+- the destructive demo reset is allowed only for local demo DSNs such as
+  `localhost`, `127.0.0.1`, or the local Compose hostname `db`
+
+Canonical local demo defaults:
+
+- app URL: `http://localhost:8080`
+- demo central login: `central_admin_demo`
+- demo central password: `central-demo-pass`
+- demo regional login: `regional_admin_demo`
+- demo regional password: `regional-demo-pass`
+
+Slice-specific demo coverage:
+
+| Slice | Command | What you can check manually | Manual note |
+|---|---|---|---|
+| `S0` | `make demo-s0` | login, logout, central/regional route boundaries | [tests/smoke/s0-role-routing.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s0-role-routing.md) |
+| `S1` | `make demo-s1` | central intake, confirmation UX, stock refresh | [tests/smoke/s1-central-intake.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s1-central-intake.md) |
+
+Current demo data by slice:
+
+- `S0`: one central headquarters, one regional headquarters, one central demo admin, one regional demo admin
+- `S1`: everything from `S0`, plus demo categories `Rice (kg)` and `Water (bottle)` for manual intake registration
+
+Important current schema rules that still shape the demo:
+
+- `central_admin` must belong to the central headquarters, and `regional_admin` must belong to a regional headquarters
+- category `unit_of_measure` is immutable; changing units requires creating a new category
+- movement-ledger rows are append-only and linked to exact source lines in the database
+
+Canonical operator pattern for later slices:
+
+- `README.md` keeps the global run and demo commands
+- `tests/smoke/*.md` keeps slice-specific manual steps and expected results
+- all user-facing UI text and manual verification wording should stay in Russian

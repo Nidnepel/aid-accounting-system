@@ -60,6 +60,14 @@ Start a new chat and paste this:
 
 ```text
 Работаем только над backend.
+Сначала прочитай и используй как inherited policy:
+- AGENTS.md
+- docs/technical-baseline.md
+- docs/testing-strategy.md
+- docs/acceptance-checklist.md
+- docs/tasks.md
+- specs/001-aid-logistics-mvp/tasks.md
+
 Ниже актуальные артефакты:
 1. краткий approved spec
 2. архитектурное решение
@@ -77,7 +85,12 @@ Start a new chat and paste this:
 3. напиши failing test
 4. реализуй минимальное решение
 5. выполни verification
-6. проверь, нужны ли обновления документации
+6. выполни обязательный self-review
+7. внеси правки после self-review при необходимости
+8. проверь, нужны ли обновления документации
+
+Все ответы мне пиши на русском.
+Если используешь английский термин, коротко поясняй его по-русски.
 
 После 2 неудачных попыток остановись и перейди к root-cause analysis.
 ```
@@ -89,6 +102,14 @@ vertical slice.
 
 ```text
 Работаем только над frontend.
+Сначала прочитай и используй как inherited policy:
+- AGENTS.md
+- docs/technical-baseline.md
+- docs/testing-strategy.md
+- docs/acceptance-checklist.md
+- docs/tasks.md
+- specs/001-aid-logistics-mvp/tasks.md
+
 Используем approved spec, backend contracts и frontend tasks как source of truth.
 Не придумывай новое поведение API.
 
@@ -97,10 +118,12 @@ vertical slice.
 2. перечисли затрагиваемые зоны
 3. покажи способ проверки
 4. реализуй минимально достаточное решение
-5. проверь, требуется ли update docs
+5. выполни обязательный self-review
+6. проверь, требуется ли update docs
 
 Не делай несвязанных улучшений.
 Если backend contract не хватает, остановись и явно опиши блокер.
+Все ответы мне пиши на русском и поясняй английские термины по смыслу.
 ```
 
 ## Chat 4: Documentation / Release Hardening
@@ -132,6 +155,10 @@ Use this when the main implementation slices are done:
 - Test-first for backend business logic and bug fixes.
 - After two failed fix attempts, stop and switch to root-cause analysis.
 - Update documentation when behavior, contracts, or setup change.
+- Implementation chats inherit quality, self-review, and communication rules
+  from `AGENTS.md`, `docs/technical-baseline.md`,
+  `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`.
+- User-facing answers must be in Russian.
 
 ## Definitions
 

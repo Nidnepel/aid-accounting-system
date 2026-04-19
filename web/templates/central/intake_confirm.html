@@ -1,0 +1,23 @@
+{{ define "central_intake_confirm" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>Подтвердите поступление перед записью в остатки центрального штаба.</p>
+    {{ range .Lines }}
+      <dl class="confirm-list">
+        <dt>Категория</dt>
+        <dd>{{ .Category }}</dd>
+        <dt>Количество</dt>
+        <dd>{{ .Quantity }} {{ .UnitOfMeasure }}</dd>
+      </dl>
+    {{ end }}
+    <form class="auth-form" method="post" action="/central/intake">
+      {{ range .Lines }}
+        <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+        <input type="hidden" name="quantity" value="{{ .Quantity }}">
+      {{ end }}
+      <input type="hidden" name="confirm" value="yes">
+      <button type="submit">Подтвердить поступление</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

@@ -1,0 +1,226 @@
+:root {
+  color-scheme: light;
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  background:
+    radial-gradient(circle at top right, #f7d7a5, transparent 32%),
+    linear-gradient(180deg, #f6efe4 0%, #efe4d3 100%);
+  color: #1f2933;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.app-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+}
+
+.app-header {
+  margin-bottom: 24px;
+}
+
+.app-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.app-header h1 {
+  margin: 8px 0 0;
+  font-size: 2.4rem;
+}
+
+.shell-home {
+  display: flex;
+  align-items: center;
+}
+
+.shell-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid rgba(73, 45, 16, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.92);
+  color: #1f2933;
+  text-decoration: none;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.shell-link-current {
+  background: rgba(138, 75, 8, 0.12);
+  color: #5f3305;
+}
+
+.logout-form {
+  margin: 0;
+}
+
+.logout-form button {
+  width: fit-content;
+  padding: 10px 16px;
+  border: 1px solid rgba(73, 45, 16, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.92);
+  color: #1f2933;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a4b08;
+}
+
+.app-main {
+  display: grid;
+  gap: 16px;
+}
+
+.panel {
+  padding: 24px;
+  border: 1px solid rgba(73, 45, 16, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.9);
+  box-shadow: 0 18px 40px rgba(73, 45, 16, 0.08);
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+  max-width: 420px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 8px;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+}
+
+.intake-line {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid rgba(73, 45, 16, 0.12);
+  border-radius: 16px;
+}
+
+.intake-line legend {
+  padding: 0 8px;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 700;
+}
+
+.auth-form input {
+  padding: 12px 14px;
+  border: 1px solid rgba(73, 45, 16, 0.2);
+  border-radius: 12px;
+  background: #fffdfa;
+  font: inherit;
+}
+
+.auth-form select {
+  padding: 12px 14px;
+  border: 1px solid rgba(73, 45, 16, 0.2);
+  border-radius: 12px;
+  background: #fffdfa;
+  font: inherit;
+}
+
+.auth-form button {
+  width: fit-content;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #8a4b08;
+  color: #fffdfa;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.error-message {
+  margin-top: 0;
+  color: #9f1239;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 600;
+}
+
+.success-message {
+  margin-top: 0;
+  color: #166534;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 600;
+}
+
+.workspace-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.nav-card {
+  display: block;
+  padding: 18px 20px;
+  border: 1px solid rgba(73, 45, 16, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.92);
+  color: #1f2933;
+  text-decoration: none;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 700;
+  box-shadow: 0 14px 30px rgba(73, 45, 16, 0.07);
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stock-table th,
+.stock-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(73, 45, 16, 0.12);
+  text-align: left;
+}
+
+.confirm-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0 0 24px;
+}
+
+.confirm-list dt {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 700;
+}
+
+.confirm-list dd {
+  margin: 0;
+}

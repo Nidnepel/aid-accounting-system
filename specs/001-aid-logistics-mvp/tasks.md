@@ -7,6 +7,18 @@
 
 **Organization**: Tasks are ordered for execution and grouped by setup/foundational work plus user-story-aligned slices.
 
+**Delivery rule**: Each delivered user-facing slice must also leave behind a
+canonical `make demo-sX` path, seeded demo accounts/fixtures, and a
+slice-specific manual verification note under `tests/smoke/`.
+
+**UX/UI rule**: Any user-facing slice must also follow
+[docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+instead of inventing local navigation, state, or copy conventions.
+
+**Current execution state**: `T001-T019L` are complete. The pre-`S2` Batch 1
+UX follow-up gate is closed. The next execution point is `T020`, not
+`T019K-T019L`.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel when prerequisites are satisfied
@@ -17,9 +29,9 @@
 
 **Purpose**: Establish the approved project structure and runtime scaffolding
 
-- [ ] T001 Create the approved root project skeleton in `cmd/server/`, `internal/`, `web/`, `db/migrations/`, `storage/uploads/shipments/`, and `tests/smoke/`
-- [ ] T002 Create baseline runtime scaffolding in `.env.example`, `Dockerfile`, `compose.yml`, and `Makefile`
-- [ ] T003 Establish application bootstrap and config-loading shell in `cmd/server/` and `internal/platform/`
+- [x] T001 Create the approved root project skeleton in `cmd/server/`, `internal/`, `web/`, `db/migrations/`, `storage/uploads/shipments/`, and `tests/smoke/`
+- [x] T002 Create baseline runtime scaffolding in `.env.example`, `Dockerfile`, `compose.yml`, and `Makefile`
+- [x] T003 Establish application bootstrap and config-loading shell in `cmd/server/` and `internal/platform/`
 
 ---
 
@@ -27,16 +39,16 @@
 
 **Purpose**: Blocking prerequisites for all slices
 
-- [ ] T004 Add base migrations for `user_account`, `headquarters`, and `category` in `db/migrations/`
-- [ ] T005 [P] Establish shared database wiring and migration-runner integration in `internal/platform/` and `cmd/server/`
-- [ ] T006 [P] Establish structured request logging, request ID, and `GET /healthz` in `internal/platform/` and `internal/web/`
-- [ ] T007 Establish shared web layout, static asset shell, and route mount skeleton in `internal/web/`, `web/templates/`, and `web/static/`
-- [ ] T008 Write failing access and scoping tests in `internal/access/*_test.go` and `tests/smoke/`
-- [ ] T009 Implement account lookup, password verification, and session-backed auth service in `internal/access/`
-- [ ] T010 Implement login, logout, and auth middleware in `internal/web/` and `internal/access/`
-- [ ] T011 Implement central and regional landing screens, navigation shell, and role-aware workspace entry in `internal/web/central/`, `internal/web/regional/`, and `web/templates/`
-- [ ] T012 Verify Slice S0 through package tests and a role-routing smoke scenario in `internal/access/*_test.go` and `tests/smoke/`
-- [ ] T013 Update Batch 1 docs for login, roles, and implementation evidence in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
+- [x] T004 Add base migrations for `user_account`, `headquarters`, and `category` in `db/migrations/`
+- [x] T005 [P] Establish shared database wiring and migration-runner integration in `internal/platform/` and `cmd/server/`
+- [x] T006 [P] Establish structured request logging, request ID, and `GET /healthz` in `internal/platform/` and `internal/web/`
+- [x] T007 Establish shared web layout, static asset shell, and route mount skeleton in `internal/web/`, `web/templates/`, and `web/static/`
+- [x] T008 Write failing access and scoping tests in `internal/access/*_test.go` and `tests/smoke/`
+- [x] T009 Implement account lookup, password verification, and session-backed auth service in `internal/access/`
+- [x] T010 Implement login, logout, and auth middleware in `internal/web/` and `internal/access/`
+- [x] T011 Implement central and regional landing screens, navigation shell, and role-aware workspace entry in `internal/web/central/`, `internal/web/regional/`, and `web/templates/`
+- [x] T012 Verify Slice S0 through package tests and a role-routing smoke scenario in `internal/access/*_test.go` and `tests/smoke/`
+- [x] T013 Update Batch 1 docs for login, roles, and implementation evidence in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
 
 **Checkpoint**: Access shell, routing shell, runtime shell, and core project structure are ready
 
@@ -50,16 +62,34 @@
 
 ### Batch 1 - Slice S1
 
-- [ ] T014 [US1] Write failing tests for intake registration, movement-entry write, and derived central stock in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
-- [ ] T015 [US1] Add `intake`, `intake_line`, and `movement_entry` migrations in `db/migrations/`
-- [ ] T016 [US1] Implement intake write path and central stock query in `internal/logistics/` and `internal/inventory/`
-- [ ] T017 [US1] Implement central stock page, intake form, and confirmation/validation UX in `internal/web/central/` and `web/templates/central/`
-- [ ] T018 [US1] Verify Slice S1 with package tests and a central intake smoke scenario in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and `tests/smoke/`
-- [ ] T019 [US1] Update Batch 1 docs for intake, stock truth, and verification evidence in `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T014 [US1] Write failing tests for intake registration, movement-entry write, and derived central stock in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
+- [x] T015 [US1] Add `intake`, `intake_line`, and `movement_entry` migrations in `db/migrations/`
+- [x] T016 [US1] Implement intake write path and central stock query in `internal/logistics/` and `internal/inventory/`
+- [x] T017 [US1] Implement central stock page, intake form, and confirmation/validation UX in `internal/web/central/` and `web/templates/central/`
+- [x] T018 [US1] Verify Slice S1 with package tests and a central intake smoke scenario in `internal/logistics/*_test.go`, `internal/inventory/*_test.go`, and `tests/smoke/`
+- [x] T019 [US1] Update Batch 1 docs for intake, stock truth, and verification evidence in `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+
+### Batch 1 - Slice S1*
+
+- [x] T019A [US1*] Update approved planning artifacts to insert Slice `S1*`, record DB-enforced stock-truth decisions, and update diagrams plus ADR coverage
+- [x] T019B [US1*] Write failing DB-facing tests for schema invariants, append-only ledger enforcement, and duplicate-line support
+- [x] T019C [US1*] Add schema-hardening migrations for strong ledger line FKs, immutable category units, append-only enforcement, and role/headquarters invariants
+- [x] T019D [US1*] Adapt access, logistics, and inventory code to the hardened schema without changing visible `S0`/`S1` behavior
+- [x] T019E [US1*] Re-verify `S0` and `S1` with package tests, smoke checks, and final `go test ./...`
+- [x] T019F [US1*] Record `S1*` verification evidence and gate `S2` on the hardened schema
+
+### Pre-Batch 2 Reconciliation Hardening
+
+- [x] T019G [US0/US1] Add a visible logout entry point to authenticated Batch 1 screens and align S0 manual verification with the real UI path
+- [x] T019H [US1] Expand the central intake flow so one intake supports one or more lines while preserving confirmation and ledger traceability
+- [x] T019I [US0/US1] Localize delivered Batch 1 web UI copy to Russian and apply the approved stock-table presentation adjustments
+- [x] T019J [US0/US1] Re-verify reconciled Batch 1 behavior, close reopened acceptance items, and then unlock `S2`
+- [x] T019K [US0/US1] Harden the authenticated Batch 1 navigation shell so stock and intake screens provide a clear path back to the headquarters workspace and the logout control sits in a consistent, visually coherent place
+- [x] T019L [US0/US1] Re-verify the hardened Batch 1 navigation shell, close the remaining pre-`S2` acceptance items, and then unlock `S2`
 
 ### Batch 2 - Slice S2
 
-- [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go`
+- [ ] T020 [US1] Write or extend failing tests for shipment stock deduction and pending-shipment visibility in `internal/logistics/*_test.go` and `internal/inventory/*_test.go` after `S1*` and `T019L` are green
 - [ ] T021 [US1] Add `shipment`, `shipment_line`, and `shipment_photo` persistence support in `db/migrations/`, `internal/logistics/`, and `internal/media/`
 - [ ] T022 [US1] Implement shipment creation flow and pending-shipment pages in `internal/web/central/`, `web/templates/central/`, and `internal/logistics/`
 - [ ] T023 [US1] Implement protected shipment photo upload and on-demand photo access in `internal/media/`, `internal/web/`, and `storage/uploads/shipments/`
@@ -154,7 +184,8 @@
 
 ### Batch Dependencies
 
-- Batch 1: `T001-T019`
+- Batch 1: `T001-T019F`
+- Batch 1 reconciliation: `T019G-T019L`
 - Batch 2: `T020-T029`
 - Batch 3: `T030-T038`
 - Batch 4: `T039-T041`
@@ -173,6 +204,10 @@
   - `T012`, `T018`, `T024`, `T029`, `T035`, `T038`, `T041`, `T042`
 - Docs update is part of done condition for each delivered slice:
   - `T013`, `T019`, `T024`, `T029`, `T035`, `T038`, `T041`, `T043`
+- Slice completion also requires:
+  - updated demo command / seed path if the slice changes interactive behavior
+  - updated manual verification note under `tests/smoke/`
+  - updated README and diagrams when runtime flow or data/interaction model changes
 
 ### Parallel Opportunities
 
@@ -187,8 +222,9 @@
 ### MVP First
 
 1. Complete `T001-T013`
-2. Complete `T014-T019`
-3. Stop and validate Batch 1 before moving to shipment work
+2. Complete `T014-T019F`
+3. Complete `T019G-T019L`
+4. Stop and validate Batch 1 reconciliation before moving to shipment work
 
 ### Incremental Delivery
 
@@ -199,8 +235,10 @@
 
 ### Handoff Rule
 
-Implementation chats should usually start from the next incomplete Batch 1 or
-later task, but must always read:
+Implementation chats should usually start from the next incomplete task in the
+current gate. Right now that means `T020`.
+
+They must always read:
 
 - [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
 - [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md)

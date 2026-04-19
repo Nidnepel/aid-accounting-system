@@ -1,0 +1,210 @@
+package demo
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"runtime"
+	"time"
+
+	"github.com/pressly/goose/v3"
+	"golang.org/x/crypto/bcrypt"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+)
+
+const defaultDemoDatabaseDSN = "postgres://aid_accounting:aid_accounting@localhost:5432/aid_accounting?sslmode=disable"
+
+type SeedResult struct {
+	Package        Package
+	CentralHQID    int64
+	RegionalHQID   int64
+	CentralUserID  int64
+	RegionalUserID int64
+}
+
+func OpenDatabase(ctx context.Context, dsn string) (*sql.DB, error) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("ping database: %w", err)
+	}
+
+	return db, nil
+}
+
+func DefaultDatabaseDSN() string {
+	return defaultDemoDatabaseDSN
+}
+
+func ResetSchema(ctx context.Context, db *sql.DB) error {
+	statements := []string{
+		`DROP SCHEMA IF EXISTS public CASCADE`,
+		`CREATE SCHEMA public`,
+	}
+
+	for _, statement := range statements {
+		if _, err := db.ExecContext(ctx, statement); err != nil {
+			return fmt.Errorf("reset schema with %q: %w", statement, err)
+		}
+	}
+
+	return nil
+}
+
+func RunMigrations(ctx context.Context, db *sql.DB) error {
+	if err := goose.SetDialect("postgres"); err != nil {
+		return fmt.Errorf("set goose dialect: %w", err)
+	}
+
+	if err := goose.UpContext(ctx, db, migrationsDir()); err != nil {
+		return fmt.Errorf("run migrations: %w", err)
+	}
+
+	return nil
+}
+
+func SeedPackage(ctx context.Context, db *sql.DB, pkg Package) (SeedResult, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return SeedResult{}, fmt.Errorf("begin seed transaction: %w", err)
+	}
+
+	result, err := seedPackage(ctx, tx, pkg)
+	if err != nil {
+		_ = tx.Rollback()
+		return SeedResult{}, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return SeedResult{}, fmt.Errorf("commit seed transaction: %w", err)
+	}
+
+	return result, nil
+}
+
+func seedPackage(ctx context.Context, tx *sql.Tx, pkg Package) (SeedResult, error) {
+	centralHQID, err := upsertHeadquarters(ctx, tx, "Central HQ", "central-hq", "central")
+	if err != nil {
+		return SeedResult{}, err
+	}
+
+	regionalHQID, err := upsertHeadquarters(ctx, tx, "Regional HQ 1", "regional-hq-1", "regional")
+	if err != nil {
+		return SeedResult{}, err
+	}
+
+	centralUserID, err := upsertUserAccount(ctx, tx, pkg.Accounts[0], centralHQID)
+	if err != nil {
+		return SeedResult{}, err
+	}
+
+	regionalUserID, err := upsertUserAccount(ctx, tx, pkg.Accounts[1], regionalHQID)
+	if err != nil {
+		return SeedResult{}, err
+	}
+
+	for _, category := range pkg.Categories {
+		if _, err := upsertCategory(ctx, tx, category); err != nil {
+			return SeedResult{}, err
+		}
+	}
+
+	return SeedResult{
+		Package:        pkg,
+		CentralHQID:    centralHQID,
+		RegionalHQID:   regionalHQID,
+		CentralUserID:  centralUserID,
+		RegionalUserID: regionalUserID,
+	}, nil
+}
+
+func upsertHeadquarters(ctx context.Context, tx *sql.Tx, name, code, kind string) (int64, error) {
+	const query = `
+INSERT INTO headquarters (name, code, kind)
+VALUES ($1, $2, $3)
+ON CONFLICT (code) DO UPDATE
+SET
+    name = EXCLUDED.name,
+    kind = EXCLUDED.kind
+RETURNING id
+`
+	return queryID(ctx, tx, query, name, code, kind)
+}
+
+func upsertUserAccount(ctx context.Context, tx *sql.Tx, account Account, headquartersID int64) (int64, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(account.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return 0, fmt.Errorf("hash password for %s: %w", account.Login, err)
+	}
+
+	const query = `
+INSERT INTO user_account (login, password_hash, role, headquarters_id, is_active)
+VALUES ($1, $2, $3, $4, TRUE)
+ON CONFLICT (login) DO UPDATE
+SET
+    password_hash = EXCLUDED.password_hash,
+    role = EXCLUDED.role,
+    headquarters_id = EXCLUDED.headquarters_id,
+    is_active = TRUE
+RETURNING id
+`
+	return queryID(ctx, tx, query, account.Login, string(hash), account.Role, headquartersID)
+}
+
+func upsertCategory(ctx context.Context, tx *sql.Tx, category Category) (int64, error) {
+	const insertQuery = `
+INSERT INTO category (name, unit_of_measure)
+VALUES ($1, $2)
+ON CONFLICT (name) DO NOTHING
+RETURNING id
+`
+
+	id, err := queryID(ctx, tx, insertQuery, category.Name, category.UnitOfMeasure)
+	if err == nil {
+		return id, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("upsert category %s: %w", category.Name, err)
+	}
+
+	const selectQuery = `
+SELECT id
+FROM category
+WHERE name = $1
+`
+	id, err = queryID(ctx, tx, selectQuery, category.Name)
+	if err != nil {
+		return 0, fmt.Errorf("select existing category %s: %w", category.Name, err)
+	}
+
+	return id, nil
+}
+
+func queryID(ctx context.Context, tx *sql.Tx, query string, args ...any) (int64, error) {
+	var id int64
+	if err := tx.QueryRowContext(ctx, query, args...).Scan(&id); err != nil {
+		return 0, err
+	}
+
+	return id, nil
+}
+
+func migrationsDir() string {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		return "db/migrations"
+	}
+
+	return filepath.Join(filepath.Dir(file), "..", "..", "db", "migrations")
+}
+
+func SeedContext() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), 30*time.Second)
+}
