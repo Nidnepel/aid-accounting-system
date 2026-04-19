@@ -1,0 +1,51 @@
+{{ define "regional_shipment_receive_form" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    <dl class="confirm-list">
+      <dt>Номер поставки</dt>
+      <dd>#{{ .ShipmentID }}</dd>
+      <dt>Центральный штаб</dt>
+      <dd>{{ .OriginHeadquarters }}</dd>
+      <dt>Статус</dt>
+      <dd>{{ .StatusLabel }}</dd>
+    </dl>
+    <form class="auth-form shipment-form" method="post" action="/regional/shipments/{{ .ShipmentID }}/receive">
+      <table class="stock-table shipment-form-table">
+        <thead>
+          <tr>
+            <th>№ строки</th>
+            <th>Категория</th>
+            <th>Единица измерения</th>
+            <th>Ожидалось</th>
+            <th>Фактически принято</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range $index, $line := .Lines }}
+            <tr>
+              <td>{{ add1 $index }}</td>
+              <td>{{ $line.CategoryName }}</td>
+              <td>{{ $line.UnitOfMeasure }}</td>
+              <td>{{ $line.ExpectedQuantity }}</td>
+              <td>
+                <input type="hidden" name="shipment_line_id" value="{{ $line.ShipmentLineID }}">
+                <label class="table-field">
+                  <span class="visually-hidden">Фактически принято</span>
+                  <input type="number" min="0" max="{{ $line.ExpectedQuantity }}" name="actual_quantity" value="{{ $line.ActualQuantity }}">
+                </label>
+              </td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+      <div class="form-actions">
+        <button type="submit">Перейти к подтверждению</button>
+      </div>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

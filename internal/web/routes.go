@@ -25,15 +25,16 @@ type Authenticator interface {
 
 // HandlerDependencies carries the injected web-layer collaborators for S0.
 type HandlerDependencies struct {
-	Logger          *slog.Logger
-	Authenticator   Authenticator
-	SessionManager  *scs.SessionManager
-	CentralStock    centralnav.StockService
-	IntakeService   centralnav.IntakeService
-	CategoryCatalog reference.CategoryRepository
-	RegionalHQs     reference.HeadquartersRepository
-	ShipmentService centralnav.ShipmentService
-	ShipmentPhotos  centralnav.ShipmentPhotoService
+	Logger            *slog.Logger
+	Authenticator     Authenticator
+	SessionManager    *scs.SessionManager
+	CentralStock      centralnav.StockService
+	IntakeService     centralnav.IntakeService
+	CategoryCatalog   reference.CategoryRepository
+	RegionalHQs       reference.HeadquartersRepository
+	ShipmentService   centralnav.ShipmentService
+	ShipmentPhotos    centralnav.ShipmentPhotoService
+	RegionalShipments regionalnav.ShipmentService
 }
 
 // NewHandler builds the application HTTP handler for S0 login and route boundaries.
@@ -65,6 +66,9 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	if deps.ShipmentPhotos == nil {
 		return nil, errors.New("shipment photo service is required")
 	}
+	if deps.RegionalShipments == nil {
+		return nil, errors.New("regional shipment service is required")
+	}
 
 	renderer, err := NewRenderer()
 	if err != nil {
@@ -91,7 +95,18 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	regionalHandlers, err := regionalnav.NewHandlers(regionalnav.Dependencies{
+		Renderer:        renderer,
+		SessionManager:  deps.SessionManager,
+		ShipmentService: deps.RegionalShipments,
+	})
+	if err != nil {
+		return nil, err
+	}
 	centralHandlers.Register(mux, func(handler http.Handler) http.Handler {
+		return protectedHandler(deps.SessionManager, handler)
+	})
+	regionalHandlers.Register(mux, func(handler http.Handler) http.Handler {
 		return protectedHandler(deps.SessionManager, handler)
 	})
 	mux.HandleFunc("GET /login", loginPageHandler(renderer, deps.SessionManager))

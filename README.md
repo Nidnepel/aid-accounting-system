@@ -124,6 +124,7 @@ Current implemented scope on the active implementation branch:
 - `S1`: central intake registration, movement-ledger write path, derived central stock page, intake confirmation flow
 - `S1*`: schema hardening for DB-enforced role/headquarters invariants, explicit ledger line linkage, immutable category units, and append-only movement history
 - `S2`: central shipment creation, pending shipment detail/list pages, immediate ledger-based stock deduction, optional shipment-photo attachment, and protected `/photos/{photoID}` access
+- `S3`: regional shipment reception with one final confirmation step, regional stock increase by actual received quantity, discrepancy result states, persisted `shipment_reception` records, and post-commit VK discrepancy notification routing through `user_account.vk_peer_id`
 
 Current verification evidence:
 
@@ -131,6 +132,7 @@ Current verification evidence:
 - `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`
 - `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
 - `go test ./tests/smoke -run TestS2ShipmentCreationSmoke -v`
+- `go test ./tests/smoke -run TestS3ShipmentReceptionSmoke -v`
 - `make lint`
 - `go vet ./...`
 - `go build ./cmd/server`
@@ -140,8 +142,8 @@ Current verification evidence:
 
 Current Batch 2 gate:
 
-- `S2` is now implemented on top of the hardened `S1*` schema and the reconciled Batch 1 UI shell
-- the next implementation execution point after this slice is `T025`
+- `S3` is now implemented on top of the hardened `S1*` schema and the delivered `S2` shipment baseline
+- the next implementation execution point after this slice is `T030`
 
 ## Local Demo Workflow
 
@@ -151,12 +153,15 @@ For the currently delivered slices, the supported entrypoints are:
 - `make demo-s0`
 - `make demo-s1`
 - `make demo-s2`
+- `make demo-s3`
 - `make demo-info DEMO_SLICE=s0`
 - `make demo-info DEMO_SLICE=s1`
 - `make demo-info DEMO_SLICE=s2`
+- `make demo-info DEMO_SLICE=s3`
 - `make demo-smoke DEMO_SLICE=s0`
 - `make demo-smoke DEMO_SLICE=s1`
 - `make demo-smoke DEMO_SLICE=s2`
+- `make demo-smoke DEMO_SLICE=s3`
 
 What `make demo-sX` does:
 
@@ -188,12 +193,14 @@ Slice-specific demo coverage:
 | `S0` | `make demo-s0` | login, logout, central/regional route boundaries | [tests/smoke/s0-role-routing.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s0-role-routing.md) |
 | `S1` | `make demo-s1` | central intake, confirmation UX, stock refresh | [tests/smoke/s1-central-intake.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s1-central-intake.md) |
 | `S2` | `make demo-s2` | shipment creation, pending shipment detail/list, protected photo open | [tests/smoke/s2-shipment-creation.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s2-shipment-creation.md) |
+| `S3` | `make demo-s3` | regional pending shipments, final reception confirmation, exact/discrepancy result states | [tests/smoke/s3-shipment-reception.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s3-shipment-reception.md) |
 
 Current demo data by slice:
 
 - `S0`: one central headquarters, one regional headquarters, one central demo admin, one regional demo admin
 - `S1`: everything from `S0`, plus demo categories `Rice (kg)` and `Water (bottle)` for manual intake registration
 - `S2`: everything from `S1`, plus seeded central stock `Rice=40` and `Water=20` for manual shipment creation
+- `S3`: everything from `S2`, plus two pending inbound shipments for the regional demo admin and a persisted test `vk_peer_id` on the central demo admin for discrepancy-recipient routing
 
 Important current schema rules that still shape the demo:
 

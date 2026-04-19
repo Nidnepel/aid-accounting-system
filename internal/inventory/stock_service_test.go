@@ -3,9 +3,12 @@ package inventory
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,6 +94,44 @@ func TestSQLLedgerRepositorySubtractsShipmentMovementFromCentralStock(t *testing
 	}
 }
 
+func TestSQLLedgerRepositoryAddsReceiptMovementToRegionalStockWithoutReturningShortageToCentral(t *testing.T) {
+	db := mustPrepareInventoryTestDB(t)
+	ctx := inventoryTestContext(t)
+
+	centralHQID := insertInventoryHeadquarters(t, ctx, db, "Central HQ", "central-hq", "central")
+	regionalHQID := insertInventoryHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	centralUserID := insertInventoryUserAccount(t, ctx, db, "central-admin", "central_admin", centralHQID)
+	regionalUserID := insertInventoryUserAccount(t, ctx, db, "regional-admin", "regional_admin", regionalHQID)
+	categoryID := insertInventoryCategory(t, ctx, db, "Rice", "kg")
+	intakeID := insertInventoryIntake(t, ctx, db, centralHQID, centralUserID)
+	intakeLineID := insertInventoryIntakeLine(t, ctx, db, intakeID, categoryID, 25)
+	insertInventoryMovementEntry(t, ctx, db, centralHQID, categoryID, centralUserID, 25, intakeLineID)
+
+	shipmentID := insertInventoryShipment(t, ctx, db, centralHQID, regionalHQID, centralUserID)
+	shipmentLineID := insertInventoryShipmentLine(t, ctx, db, shipmentID, categoryID, 10)
+	insertInventoryShipmentMovementEntry(t, ctx, db, centralHQID, categoryID, centralUserID, -10, shipmentLineID)
+
+	receptionID := insertInventoryShipmentReception(t, ctx, db, shipmentID, regionalHQID, regionalUserID)
+	receptionLineID := insertInventoryShipmentReceptionLine(t, ctx, db, receptionID, shipmentLineID, 6)
+	insertInventoryShipmentReceptionMovementEntry(t, ctx, db, regionalHQID, categoryID, regionalUserID, 6, receptionLineID)
+
+	centralRows, err := NewSQLLedgerRepository(db).ListCentralStock(ctx, centralHQID)
+	if err != nil {
+		t.Fatalf("ListCentralStock() central error = %v, want nil", err)
+	}
+	if len(centralRows) != 1 || centralRows[0].Quantity != 15 {
+		t.Fatalf("central stock rows = %+v, want quantity 15", centralRows)
+	}
+
+	regionalRows, err := NewSQLLedgerRepository(db).ListCentralStock(ctx, regionalHQID)
+	if err != nil {
+		t.Fatalf("ListCentralStock() regional error = %v, want nil", err)
+	}
+	if len(regionalRows) != 1 || regionalRows[0].Quantity != 6 {
+		t.Fatalf("regional stock rows = %+v, want quantity 6", regionalRows)
+	}
+}
+
 const defaultInventoryTestDSN = "postgres://aid_accounting:aid_accounting@localhost:5432/aid_accounting?sslmode=disable"
 
 func mustPrepareInventoryTestDB(t *testing.T) *sql.DB {
@@ -102,6 +143,27 @@ func mustPrepareInventoryTestDB(t *testing.T) *sql.DB {
 		dsn = defaultInventoryTestDSN
 	}
 
+	adminDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatalf("sql.Open() admin db: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = adminDB.Close()
+	})
+
+	if err := adminDB.PingContext(ctx); err != nil {
+		t.Fatalf("PingContext() admin db: %v", err)
+	}
+
+	schemaName := inventoryTestSchemaName(t.Name())
+	if _, err := adminDB.ExecContext(ctx, `CREATE SCHEMA `+schemaName); err != nil {
+		t.Fatalf("create schema %q: %v", schemaName, err)
+	}
+	t.Cleanup(func() {
+		_, _ = adminDB.ExecContext(context.Background(), `DROP SCHEMA IF EXISTS `+schemaName+` CASCADE`)
+	})
+
+	dsn = inventoryTestDSNWithSearchPath(t, dsn, schemaName)
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		t.Fatalf("sql.Open(): %v", err)
@@ -112,16 +174,6 @@ func mustPrepareInventoryTestDB(t *testing.T) *sql.DB {
 
 	if err := db.PingContext(ctx); err != nil {
 		t.Fatalf("PingContext(): %v", err)
-	}
-
-	statements := []string{
-		`DROP SCHEMA IF EXISTS public CASCADE`,
-		`CREATE SCHEMA public`,
-	}
-	for _, statement := range statements {
-		if _, err := db.ExecContext(ctx, statement); err != nil {
-			t.Fatalf("reset schema with %q: %v", statement, err)
-		}
 	}
 
 	if err := goose.SetDialect("postgres"); err != nil {
@@ -149,6 +201,26 @@ func inventoryMigrationsDir() string {
 	}
 
 	return filepath.Join(filepath.Dir(file), "..", "..", "db", "migrations")
+}
+
+func inventoryTestDSNWithSearchPath(t *testing.T, rawDSN, schemaName string) string {
+	t.Helper()
+
+	parsed, err := url.Parse(rawDSN)
+	if err != nil {
+		t.Fatalf("url.Parse(%q): %v", rawDSN, err)
+	}
+
+	query := parsed.Query()
+	query.Set("search_path", schemaName)
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
+func inventoryTestSchemaName(testName string) string {
+	replacer := strings.NewReplacer("/", "_", " ", "_", "-", "_")
+	safeName := strings.ToLower(replacer.Replace(testName))
+	return fmt.Sprintf("inventory_%d_%s", time.Now().UnixNano(), safeName)
 }
 
 func insertInventoryHeadquarters(t *testing.T, ctx context.Context, db *sql.DB, name, code, kind string) int64 {
@@ -268,6 +340,64 @@ RETURNING id
 `, originHeadquartersID, destinationHeadquartersID, actorUserID, "pending", time.Now().UTC()).Scan(&id)
 	if err != nil {
 		t.Fatalf("insert shipment: %v", err)
+	}
+
+	return id
+}
+
+func insertInventoryShipmentReception(t *testing.T, ctx context.Context, db *sql.DB, shipmentID, headquartersID, actorUserID int64) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO shipment_reception (shipment_id, headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3, $4)
+RETURNING id
+`, shipmentID, headquartersID, actorUserID, time.Now().UTC()).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert shipment_reception: %v", err)
+	}
+
+	return id
+}
+
+func insertInventoryShipmentReceptionLine(t *testing.T, ctx context.Context, db *sql.DB, shipmentReceptionID, shipmentLineID, actualQuantity int64) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO shipment_reception_line (shipment_reception_id, shipment_line_id, actual_quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`, shipmentReceptionID, shipmentLineID, actualQuantity).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert shipment_reception_line: %v", err)
+	}
+
+	return id
+}
+
+func insertInventoryShipmentReceptionMovementEntry(t *testing.T, ctx context.Context, db *sql.DB, headquartersID, categoryID, actorUserID, quantityDelta, shipmentReceptionLineID int64) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO movement_entry (
+    headquarters_id,
+    category_id,
+    actor_user_id,
+    quantity_delta,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
+    created_at
+)
+VALUES ($1, $2, $3, $4, NULL, NULL, $5, NULL, $6)
+RETURNING id
+`, headquartersID, categoryID, actorUserID, quantityDelta, shipmentReceptionLineID, time.Now().UTC()).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert shipment reception movement_entry: %v", err)
 	}
 
 	return id

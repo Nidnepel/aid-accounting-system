@@ -170,23 +170,23 @@ Evidence:
 
 ### S3 - Regional reception and discrepancy handling
 
-- [ ] Regional admin receives shipment in one final action
-- [ ] Pending shipment list is visible only for the assigned regional headquarters
-- [ ] Regional admin can open a receive flow from a pending shipment
-- [ ] Expected and actual quantities are shown in a readable table
-- [ ] Over-receipt is rejected with understandable Russian validation feedback
-- [ ] Final confirmation step exists before commit
-- [ ] Exact receipt produces a clear success state
-- [ ] Discrepancy receipt produces a clear discrepancy result state
-- [ ] Empty pending-shipments state is understandable after seeded shipments are finalized
-- [ ] Regional stock increases by actual received quantity
-- [ ] Missing quantity is not returned to any stock balance
-- [ ] Discrepancy triggers VK notification to all `central_admin` users of the origin headquarters through configured `vk_peer_id` bindings
-- [ ] Missing discrepancy-recipient bindings do not roll back a committed reception
-- [ ] Repeated receive attempt is blocked
-- [ ] Self-review completion is recorded
-- [ ] Docs sync is recorded
-- [ ] Manual verification path is recorded
+- [x] Regional admin receives shipment in one final action
+- [x] Pending shipment list is visible only for the assigned regional headquarters
+- [x] Regional admin can open a receive flow from a pending shipment
+- [x] Expected and actual quantities are shown in a readable table
+- [x] Over-receipt is rejected with understandable Russian validation feedback
+- [x] Final confirmation step exists before commit
+- [x] Exact receipt produces a clear success state
+- [x] Discrepancy receipt produces a clear discrepancy result state
+- [x] Empty pending-shipments state is understandable after seeded shipments are finalized
+- [x] Regional stock increases by actual received quantity
+- [x] Missing quantity is not returned to any stock balance
+- [x] Discrepancy triggers VK notification to all `central_admin` users of the origin headquarters through configured `vk_peer_id` bindings
+- [x] Missing discrepancy-recipient bindings do not roll back a committed reception
+- [x] Repeated receive attempt is blocked
+- [x] Self-review completion is recorded
+- [x] Docs sync is recorded
+- [x] Manual verification path is recorded
 
 ### S4 - Regional distribution and low-stock alert
 

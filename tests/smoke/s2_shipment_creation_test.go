@@ -311,13 +311,14 @@ func mustNewS2SmokeHandler(
 				},
 			},
 		},
-		SessionManager:  access.NewSessionManager(),
-		CentralStock:    stock,
-		IntakeService:   &mutableIntakeService{stock: stock},
-		CategoryCatalog: smokeCategoryCatalog{},
-		RegionalHQs:     smokeRegionalHeadquartersCatalog{},
-		ShipmentService: shipments,
-		ShipmentPhotos:  photos,
+		SessionManager:    access.NewSessionManager(),
+		CentralStock:      stock,
+		IntakeService:     &mutableIntakeService{stock: stock},
+		CategoryCatalog:   smokeCategoryCatalog{},
+		RegionalHQs:       smokeRegionalHeadquartersCatalog{},
+		ShipmentService:   shipments,
+		ShipmentPhotos:    photos,
+		RegionalShipments: noopRegionalShipmentService{},
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)

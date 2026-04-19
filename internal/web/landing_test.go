@@ -63,14 +63,23 @@ func TestRegionalWorkspaceShowsRegionalNavigationOnly(t *testing.T) {
 	if !strings.Contains(text, "Остатки регионального штаба") {
 		t.Fatalf("regional workspace body missing regional nav item: %s", text)
 	}
+	if !strings.Contains(text, "Входящие поставки") {
+		t.Fatalf("regional workspace body missing inbound shipments nav item with updated wording: %s", text)
+	}
 	if !strings.Contains(text, "Запрос пополнения") {
 		t.Fatalf("regional workspace body missing replenishment nav item: %s", text)
 	}
 	if strings.Contains(text, "Приемка центрального штаба") {
 		t.Fatalf("regional workspace body contains central nav item: %s", text)
 	}
-	if !strings.Contains(text, "Рабочая область регионального штаба") {
-		t.Fatalf("regional workspace body missing russian heading: %s", text)
+	if !strings.Contains(text, "СИСТЕМА УЧЕТА ГУМАНИТАРНОЙ ПОМОЩИ") {
+		t.Fatalf("regional workspace body missing shared main heading: %s", text)
+	}
+	if strings.Contains(text, "Рабочая область регионального штаба") {
+		t.Fatalf("regional workspace body still contains old regional-only heading: %s", text)
+	}
+	if strings.Contains(text, "Региональный администратор работает только в пределах назначенного штаба") {
+		t.Fatalf("regional workspace body still contains redundant intro copy: %s", text)
 	}
 	if strings.Contains(text, "Вернуться на главную") {
 		t.Fatalf("regional workspace body should not show return-home button on the main page: %s", text)

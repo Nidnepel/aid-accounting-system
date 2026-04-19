@@ -317,6 +317,213 @@ ORDER BY sl.id ASC
 	return detail, nil
 }
 
+func (r *SQLShipmentRepository) ListInboundPendingShipments(ctx context.Context, headquartersID int64) ([]InboundPendingShipment, error) {
+	const query = `
+SELECT
+    s.id,
+    s.origin_headquarters_id,
+    h.name,
+    s.status,
+    COUNT(sl.id) AS total_lines,
+    s.created_at
+FROM shipment s
+JOIN headquarters h ON h.id = s.origin_headquarters_id
+LEFT JOIN shipment_line sl ON sl.shipment_id = s.id
+WHERE s.destination_headquarters_id = $1
+  AND s.status = $2
+GROUP BY s.id, s.origin_headquarters_id, h.name, s.status, s.created_at
+ORDER BY s.created_at DESC, s.id DESC
+`
+
+	rows, err := queryContext(ctx, r.db, r.tx, query, headquartersID, ShipmentStatusPending)
+	if err != nil {
+		return nil, fmt.Errorf("list inbound pending shipments: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	shipments := make([]InboundPendingShipment, 0)
+	for rows.Next() {
+		var row InboundPendingShipment
+		if err := rows.Scan(
+			&row.ID,
+			&row.OriginHeadquartersID,
+			&row.OriginHeadquartersName,
+			&row.Status,
+			&row.TotalLines,
+			&row.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan inbound pending shipment: %w", err)
+		}
+		shipments = append(shipments, row)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate inbound pending shipments: %w", err)
+	}
+
+	return shipments, nil
+}
+
+func (r *SQLShipmentRepository) FindInboundShipmentDetail(ctx context.Context, shipmentID, destinationHeadquartersID int64) (InboundShipmentDetail, error) {
+	const shipmentQuery = `
+SELECT
+    s.id,
+    s.origin_headquarters_id,
+    h.name,
+    s.destination_headquarters_id,
+    s.status,
+    s.created_at
+FROM shipment s
+JOIN headquarters h ON h.id = s.origin_headquarters_id
+WHERE s.id = $1
+  AND s.destination_headquarters_id = $2
+`
+
+	row := rowScanner(r.db, r.tx, ctx, shipmentQuery, shipmentID, destinationHeadquartersID)
+
+	var detail InboundShipmentDetail
+	if err := row.Scan(
+		&detail.ID,
+		&detail.OriginHeadquartersID,
+		&detail.OriginHeadquartersName,
+		&detail.DestinationHeadquartersID,
+		&detail.Status,
+		&detail.CreatedAt,
+	); err != nil {
+		return InboundShipmentDetail{}, err
+	}
+
+	const linesQuery = `
+SELECT
+    sl.id,
+    sl.category_id,
+    c.name,
+    c.unit_of_measure,
+    sl.quantity,
+    srl.actual_quantity
+FROM shipment_line sl
+JOIN category c ON c.id = sl.category_id
+LEFT JOIN shipment_reception sr ON sr.shipment_id = sl.shipment_id
+LEFT JOIN shipment_reception_line srl
+    ON srl.shipment_reception_id = sr.id
+   AND srl.shipment_line_id = sl.id
+WHERE sl.shipment_id = $1
+ORDER BY sl.id ASC
+`
+
+	rows, err := queryContext(ctx, r.db, r.tx, linesQuery, shipmentID)
+	if err != nil {
+		return InboundShipmentDetail{}, fmt.Errorf("list inbound shipment lines: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	lines := make([]InboundShipmentLine, 0)
+	for rows.Next() {
+		var line InboundShipmentLine
+		var actualQuantity sql.NullInt64
+		if err := rows.Scan(
+			&line.ShipmentLineID,
+			&line.CategoryID,
+			&line.CategoryName,
+			&line.UnitOfMeasure,
+			&line.ExpectedQuantity,
+			&actualQuantity,
+		); err != nil {
+			return InboundShipmentDetail{}, fmt.Errorf("scan inbound shipment line: %w", err)
+		}
+		if actualQuantity.Valid {
+			value := actualQuantity.Int64
+			line.ActualQuantity = &value
+			if value < line.ExpectedQuantity {
+				detail.HasDiscrepancy = true
+			}
+		}
+		lines = append(lines, line)
+	}
+
+	if err := rows.Err(); err != nil {
+		return InboundShipmentDetail{}, fmt.Errorf("iterate inbound shipment lines: %w", err)
+	}
+
+	detail.Lines = lines
+	return detail, nil
+}
+
+func (r *SQLShipmentRepository) FinalizeShipmentReception(ctx context.Context, input SaveShipmentReceptionInput) (SavedShipmentReception, error) {
+	const updateQuery = `
+UPDATE shipment
+SET status = $1
+WHERE id = $2
+  AND destination_headquarters_id = $3
+  AND status = $4
+`
+
+	updateResult, err := execContext(
+		ctx,
+		r.db,
+		r.tx,
+		updateQuery,
+		ShipmentStatusReceived,
+		input.ShipmentID,
+		input.DestinationHeadquartersID,
+		ShipmentStatusPending,
+	)
+	if err != nil {
+		return SavedShipmentReception{}, fmt.Errorf("mark shipment received: %w", err)
+	}
+	rowsAffected, err := updateResult.RowsAffected()
+	if err != nil {
+		return SavedShipmentReception{}, fmt.Errorf("mark shipment received rows affected: %w", err)
+	}
+	if rowsAffected == 0 {
+		return SavedShipmentReception{}, ErrShipmentAlreadyReceived
+	}
+
+	const receptionQuery = `
+INSERT INTO shipment_reception (shipment_id, headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3, $4)
+RETURNING id
+`
+
+	receptionID, err := queryRowContext(
+		ctx,
+		r.db,
+		r.tx,
+		receptionQuery,
+		input.ShipmentID,
+		input.DestinationHeadquartersID,
+		input.ActorUserID,
+		input.CreatedAt,
+	)
+	if err != nil {
+		return SavedShipmentReception{}, fmt.Errorf("insert shipment reception: %w", err)
+	}
+
+	const lineQuery = `
+INSERT INTO shipment_reception_line (shipment_reception_id, shipment_line_id, actual_quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`
+
+	lineIDs := make([]int64, 0, len(input.Lines))
+	for _, line := range input.Lines {
+		lineID, err := queryRowContext(ctx, r.db, r.tx, lineQuery, receptionID, line.ShipmentLineID, line.ActualQuantity)
+		if err != nil {
+			return SavedShipmentReception{}, fmt.Errorf("insert shipment reception line: %w", err)
+		}
+		lineIDs = append(lineIDs, lineID)
+	}
+
+	return SavedShipmentReception{
+		ReceptionID: receptionID,
+		LineIDs:     lineIDs,
+	}, nil
+}
+
 func (r *SQLShipmentStockRepository) ListAvailableStock(ctx context.Context, headquartersID int64) ([]AvailableStockRow, error) {
 	const query = `
 SELECT category_id, SUM(quantity_delta) AS quantity

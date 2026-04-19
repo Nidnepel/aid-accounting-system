@@ -161,13 +161,14 @@ func mustNewS1SmokeHandler(t *testing.T, stock *mutableCentralStockService) http
 				},
 			},
 		},
-		SessionManager:  access.NewSessionManager(),
-		CentralStock:    stock,
-		IntakeService:   &mutableIntakeService{stock: stock},
-		CategoryCatalog: smokeCategoryCatalog{},
-		RegionalHQs:     stubRegionalHeadquartersCatalog{},
-		ShipmentService: stubShipmentService{},
-		ShipmentPhotos:  stubShipmentPhotoService{},
+		SessionManager:    access.NewSessionManager(),
+		CentralStock:      stock,
+		IntakeService:     &mutableIntakeService{stock: stock},
+		CategoryCatalog:   smokeCategoryCatalog{},
+		RegionalHQs:       stubRegionalHeadquartersCatalog{},
+		ShipmentService:   stubShipmentService{},
+		ShipmentPhotos:    stubShipmentPhotoService{},
+		RegionalShipments: noopRegionalShipmentService{},
 	})
 	if err != nil {
 		t.Fatalf("NewHandler() error = %v", err)
