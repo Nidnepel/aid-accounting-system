@@ -1,0 +1,54 @@
+{{ define "regional_stock" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    {{ if .Warning }}
+      <p class="warning-message">{{ .Warning }}</p>
+    {{ end }}
+    <p><a class="shell-link" href="/regional/distributions/new">Оформить выдачу помощи</a></p>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>Категория</th>
+          <th>Единица измерения</th>
+          <th>Доступный остаток</th>
+          <th>Порог</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ if .HasRows }}
+          {{ range .Rows }}
+            <tr>
+              <td>{{ .CategoryName }}</td>
+              <td>{{ .UnitOfMeasure }}</td>
+              <td>{{ .Quantity }}</td>
+              <td>
+                {{ if .ThresholdQuantity }}
+                  {{ .ThresholdQuantity }}
+                {{ else }}
+                  не настроен
+                {{ end }}
+              </td>
+              <td>
+                {{ if .LowStockBreached }}
+                  Низкий остаток
+                {{ else }}
+                  Норма
+                {{ end }}
+              </td>
+            </tr>
+          {{ end }}
+        {{ else }}
+          <tr>
+            <td colspan="5">Сейчас нет остатков, доступных для выдачи.</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

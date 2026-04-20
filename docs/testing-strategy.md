@@ -304,6 +304,16 @@ Project standard:
   - `make test-cover`
   - startup with `GET /healthz` because `S4` includes migrations plus startup
     wiring touches
+- Implemented evidence:
+  - `internal/distribution/service_test.go` covers regional scope, exact line-linked stock decrease, rejection of zero/negative quantities, insufficient-stock rejection, low-stock threshold trigger, and non-blocking notifier failure after a committed distribution
+  - `internal/inventory/stock_service_test.go` covers distribution-linked stock decrease and derived low-stock visibility from thresholds
+  - `internal/web/regional_distribution_test.go` covers `/regional/stock`, `/regional/distributions/new`, explicit confirmation, Russian validation feedback, success banner rendering, and non-rollback warning redirect semantics
+  - `internal/web/regional_threshold_test.go` covers `/regional/thresholds`, Russian validation, visible scope wording, and low-stock UI state
+  - `internal/messaging/low_stock_test.go` covers recipient resolution for responsible regional admins, missing-binding behavior, and partial-delivery reporting through persisted `vk_peer_id` bindings
+  - `internal/platform/schema_invariants_test.go` covers regional-only distribution persistence and regional-only `low_stock_threshold` invariants
+  - `tests/smoke/s4_regional_distribution_and_alerts_test.go` covers stock page visibility, threshold save, distribution confirmation, visible low-stock state, and impossible-distribution rejection through the regional HTML flow
+  - `tests/smoke/s4-regional-distribution-and-alerts.md` records the canonical `make demo-s4` manual path in Russian
+  - fresh verification command set: `go test ./internal/distribution ./internal/inventory ./internal/messaging ./internal/reference ./internal/web ./internal/platform ./internal/demo ./tests/smoke`, `go test ./tests/smoke -run TestS4RegionalDistributionAndAlertsSmoke -v`, `make demo-smoke DEMO_SLICE=s4`, `make lint`, `make vet`, `make build`, startup with `GET /healthz`, and `go test ./...`
 
 ### S5
 

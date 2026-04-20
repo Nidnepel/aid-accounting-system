@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as Admin User
+    participant Browser as Browser
+    participant Web as HTML Handler
+    participant Access as Access Service
+    participant DB as PostgreSQL
+    participant Session as Session Store
+
+    User->>Browser: Submit login form
+    Browser->>Web: POST /login
+    Web->>Access: Authenticate(login, password)
+    Access->>DB: Load user account by login
+    DB-->>Access: Account + role + headquarters
+    Access-->>Web: Session user
+    Web->>Session: Persist authenticated session
+    Web-->>Browser: 303 redirect to role workspace
+    Browser->>Web: GET /central/... or /regional/...
+    Web->>Session: Load session user
+    Web-->>Browser: Render scoped workspace

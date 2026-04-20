@@ -1,0 +1,36 @@
+{{ define "regional_distribution_confirm" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    <p class="helper-text">После подтверждения остаток регионального штаба уменьшится по указанным количествам.</p>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>Категория</th>
+          <th>Единица измерения</th>
+          <th>Доступный остаток</th>
+          <th>Количество к выдаче</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Rows }}
+          <tr>
+            <td>{{ .CategoryName }}</td>
+            <td>{{ .UnitOfMeasure }}</td>
+            <td>{{ .AvailableQuantity }}</td>
+            <td>{{ .RequestedQuantity }}</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    <form class="auth-form" method="post" action="/regional/distributions/new">
+      {{ range .Rows }}
+        <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+        <input type="hidden" name="quantity" value="{{ .RequestedQuantity }}">
+      {{ end }}
+      <input type="hidden" name="confirm" value="yes">
+      <button type="submit">Подтвердить выдачу</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/access"
+	"github.com/Nidnepel/aid-accounting-system/internal/distribution"
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
 	"github.com/Nidnepel/aid-accounting-system/internal/media"
@@ -70,6 +71,9 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 	sessionManager := access.NewSessionManager()
 	accessRepo := access.NewRepository(db)
 	sqlTransactor := platformsqltx.NewSQLTransactor(db)
+	ledgerRepo := inventory.NewSQLLedgerRepository(db)
+	movementRepo := logistics.NewSQLMovementRepository(db)
+	thresholdService := reference.NewSQLThresholdRepository(db)
 
 	shipmentPhotoService := media.NewService(
 		media.NewSQLRepository(db),
@@ -83,16 +87,17 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 	}
 
 	discrepancyNotifier := messaging.NewDiscrepancyNotifier(accessRepo, vkTransport, logger)
+	lowStockNotifier := messaging.NewLowStockNotifier(accessRepo, vkTransport, logger)
 
 	handler, err := web.NewHandler(web.HandlerDependencies{
 		Logger:         logger,
 		Authenticator:  access.NewService(accessRepo),
 		SessionManager: sessionManager,
-		CentralStock:   inventory.NewService(inventory.NewSQLLedgerRepository(db)),
+		CentralStock:   inventory.NewService(ledgerRepo),
 		IntakeService: logistics.NewServiceWithTransactor(
 			logistics.NewSQLIntakeRepository(db),
 			logistics.NewSQLCategoryRepository(db),
-			logistics.NewSQLMovementRepository(db),
+			movementRepo,
 			time.Now,
 			sqlTransactor,
 		),
@@ -101,18 +106,29 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 		ShipmentService: logistics.NewShipmentServiceWithTransactor(
 			logistics.NewSQLShipmentRepository(db),
 			logistics.NewSQLShipmentStockRepository(db),
-			logistics.NewSQLMovementRepository(db),
+			movementRepo,
 			time.Now,
 			sqlTransactor,
 		),
 		ShipmentPhotos: shipmentPhotoService,
 		RegionalShipments: logistics.NewShipmentReceptionServiceWithDependencies(
 			logistics.NewSQLShipmentRepository(db),
-			logistics.NewSQLMovementRepository(db),
+			movementRepo,
 			time.Now,
 			sqlTransactor,
 			discrepancyNotifier,
 		),
+		RegionalStock: inventory.NewRegionalServiceWithThresholds(ledgerRepo, thresholdService),
+		RegionalDistribution: distribution.NewServiceWithDependencies(
+			distribution.NewSQLDistributionRepository(db),
+			distribution.NewSQLStockRepository(db),
+			movementRepo,
+			time.Now,
+			sqlTransactor,
+			distributionThresholdProvider{thresholds: thresholdService},
+			lowStockNotifier,
+		),
+		RegionalThresholds: thresholdService,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("build web handler: %w", err)

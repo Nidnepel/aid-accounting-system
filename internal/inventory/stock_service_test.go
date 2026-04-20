@@ -132,6 +132,43 @@ func TestSQLLedgerRepositoryAddsReceiptMovementToRegionalStockWithoutReturningSh
 	}
 }
 
+func TestSQLLedgerRepositorySubtractsDistributionMovementFromRegionalStock(t *testing.T) {
+	db := mustPrepareInventoryTestDB(t)
+	ctx := inventoryTestContext(t)
+
+	centralHQID := insertInventoryHeadquarters(t, ctx, db, "Central HQ", "central-hq", "central")
+	regionalHQID := insertInventoryHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	centralUserID := insertInventoryUserAccount(t, ctx, db, "central-admin", "central_admin", centralHQID)
+	regionalUserID := insertInventoryUserAccount(t, ctx, db, "regional-admin", "regional_admin", regionalHQID)
+	categoryID := insertInventoryCategory(t, ctx, db, "Rice", "kg")
+	intakeID := insertInventoryIntake(t, ctx, db, centralHQID, centralUserID)
+	intakeLineID := insertInventoryIntakeLine(t, ctx, db, intakeID, categoryID, 25)
+	insertInventoryMovementEntry(t, ctx, db, centralHQID, categoryID, centralUserID, 25, intakeLineID)
+
+	shipmentID := insertInventoryShipment(t, ctx, db, centralHQID, regionalHQID, centralUserID)
+	shipmentLineID := insertInventoryShipmentLine(t, ctx, db, shipmentID, categoryID, 10)
+	insertInventoryShipmentMovementEntry(t, ctx, db, centralHQID, categoryID, centralUserID, -10, shipmentLineID)
+
+	receptionID := insertInventoryShipmentReception(t, ctx, db, shipmentID, regionalHQID, regionalUserID)
+	receptionLineID := insertInventoryShipmentReceptionLine(t, ctx, db, receptionID, shipmentLineID, 10)
+	insertInventoryShipmentReceptionMovementEntry(t, ctx, db, regionalHQID, categoryID, regionalUserID, 10, receptionLineID)
+
+	distributionID := insertInventoryDistribution(t, ctx, db, regionalHQID, regionalUserID)
+	distributionLineID := insertInventoryDistributionLine(t, ctx, db, distributionID, categoryID, 4)
+	insertInventoryDistributionMovementEntry(t, ctx, db, regionalHQID, categoryID, regionalUserID, -4, distributionLineID)
+
+	rows, err := NewSQLLedgerRepository(db).ListCentralStock(ctx, regionalHQID)
+	if err != nil {
+		t.Fatalf("ListCentralStock() error = %v, want nil", err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("ListCentralStock() rows = %d, want 1", len(rows))
+	}
+	if rows[0].Quantity != 6 {
+		t.Fatalf("ListCentralStock() quantity = %d, want 6", rows[0].Quantity)
+	}
+}
+
 const defaultInventoryTestDSN = "postgres://aid_accounting:aid_accounting@localhost:5432/aid_accounting?sslmode=disable"
 
 func mustPrepareInventoryTestDB(t *testing.T) *sql.DB {
@@ -440,6 +477,64 @@ RETURNING id
 `, headquartersID, categoryID, actorUserID, quantityDelta, shipmentLineID, time.Now().UTC()).Scan(&id)
 	if err != nil {
 		t.Fatalf("insert shipment movement_entry: %v", err)
+	}
+
+	return id
+}
+
+func insertInventoryDistribution(t *testing.T, ctx context.Context, db *sql.DB, headquartersID, actorUserID int64) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO distribution (headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3)
+RETURNING id
+`, headquartersID, actorUserID, time.Now().UTC()).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert distribution: %v", err)
+	}
+
+	return id
+}
+
+func insertInventoryDistributionLine(t *testing.T, ctx context.Context, db *sql.DB, distributionID, categoryID, quantity int64) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO distribution_line (distribution_id, category_id, quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`, distributionID, categoryID, quantity).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert distribution_line: %v", err)
+	}
+
+	return id
+}
+
+func insertInventoryDistributionMovementEntry(t *testing.T, ctx context.Context, db *sql.DB, headquartersID, categoryID, actorUserID, quantityDelta, distributionLineID int64) int64 {
+	t.Helper()
+
+	var id int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO movement_entry (
+    headquarters_id,
+    category_id,
+    actor_user_id,
+    quantity_delta,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
+    created_at
+)
+VALUES ($1, $2, $3, $4, NULL, NULL, NULL, $5, $6)
+RETURNING id
+`, headquartersID, categoryID, actorUserID, quantityDelta, distributionLineID, time.Now().UTC()).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert distribution movement_entry: %v", err)
 	}
 
 	return id

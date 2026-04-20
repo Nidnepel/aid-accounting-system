@@ -59,6 +59,25 @@ documentation, and thesis source material.
   replenishment requests.
 - **Media Handling**: shipment photo attach/open behavior with protected access.
 
+## Implemented Use-Case Coverage
+
+The currently implemented architectural surface covers delivered slices
+`S0-S4`:
+
+- shared access shell with scoped login/logout and role-aware workspaces
+- central intake and derived central stock visibility
+- central shipment creation with protected shipment-photo access
+- regional shipment reception with discrepancy handling and VK notification
+- regional stock visibility, distribution, threshold management, and low-stock
+  alerting
+
+This architecture intentionally stops short of:
+
+- persisted replenishment entities or outbox-style alert storage
+- a separate analytics subsystem for stock thresholds
+- client-heavy list experiences beyond server-rendered pages and simple query
+  filters
+
 ## Code Architecture Style
 
 - Startup wiring lives in one explicit composition root under
@@ -102,6 +121,52 @@ documentation, and thesis source material.
 9. Stock-affecting ledger rows are append-only and must point to the exact
    source document line through explicit foreign keys so traceability survives
    future shipment, reception, and distribution growth.
+
+## Architectural Views
+
+### Context And Container Views
+
+- Context diagram: [docs/diagrams/context.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/context.mmd)
+- Container diagram: [docs/diagrams/containers.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/containers.mmd)
+- Code-architecture diagram: [docs/diagrams/code-architecture.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/code-architecture.mmd)
+
+### Database View
+
+The current persisted schema is best read through two complementary diagrams:
+
+- conceptual domain model:
+  [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd)
+- implementation-oriented database schema:
+  [docs/diagrams/database-schema.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/database-schema.mmd)
+
+Together they show:
+
+- role and headquarters scoping in persisted data
+- business-document tables for intake, shipment, reception, and distribution
+- threshold persistence per `headquarters + category`
+- append-only `movement_entry` linkage to exact source lines
+
+### Sequence Views For Implemented Flows
+
+- login and workspace scoping:
+  [docs/diagrams/login-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/login-sequence.mmd)
+- central intake:
+  [docs/diagrams/intake-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/intake-sequence.mmd)
+- central shipment creation plus regional receipt:
+  [docs/diagrams/shipment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/shipment-sequence.mmd)
+- regional reception and discrepancy notification:
+  [docs/diagrams/reception-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/reception-sequence.mmd)
+- regional distribution and low-stock alert:
+  [docs/diagrams/distribution-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/distribution-sequence.mmd)
+
+### Use-Case View
+
+- delivered actor/use-case coverage:
+  [docs/diagrams/use-cases.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/use-cases.mmd)
+
+This view is intentionally actor-oriented rather than package-oriented, so it
+is easier to reuse in thesis text, architecture reviews, and future slice
+handoffs.
 
 ## Data Integrity Principles
 
@@ -150,6 +215,8 @@ documentation, and thesis source material.
 - VK failure modes influencing perceived operation success
 - Photo handling accidentally growing into a larger subsystem
 - Late addition of richer browser-side behavior creating frontend complexity
+- Late introduction of search-heavy stock tables without a consistent
+  server-rendered filtering convention
 
 ## Deferred Decisions
 
@@ -159,6 +226,7 @@ documentation, and thesis source material.
 - backup policy for media
 - post-MVP correction flows
 - post-MVP partial reception
+- post-MVP category-name full-text search for larger stock and document tables
 
 ## Artifact Traceability
 

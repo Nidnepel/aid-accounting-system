@@ -129,14 +129,17 @@ Current implemented scope on the active implementation branch:
 - `S1*`: schema hardening for DB-enforced role/headquarters invariants, explicit ledger line linkage, immutable category units, and append-only movement history
 - `S2`: central shipment creation, pending shipment detail/list pages, immediate ledger-based stock deduction, optional shipment-photo attachment, and protected `/photos/{photoID}` access
 - `S3`: regional shipment reception with one final confirmation step, regional stock increase by actual received quantity, discrepancy result states, persisted `shipment_reception` records, and post-commit VK discrepancy notification routing through `user_account.vk_peer_id`
+- `S4`: regional stock page, distribution flow with explicit confirmation, threshold management scoped to the administered headquarters, visible low-stock state, and post-commit low-stock VK alert routing that does not roll back committed stock changes on delivery failure
 
 Current verification evidence:
 
-- `go test ./internal/access ./internal/logistics ./internal/inventory ./internal/web ./internal/platform`
+- `go test ./internal/access ./internal/logistics ./internal/distribution ./internal/inventory ./internal/messaging ./internal/reference ./internal/web ./internal/platform ./internal/demo ./tests/smoke`
 - `go test ./tests/smoke -run TestS0RoleRoutingSmoke -v`
 - `go test ./tests/smoke -run TestS1CentralIntakeSmoke -v`
 - `go test ./tests/smoke -run TestS2ShipmentCreationSmoke -v`
 - `go test ./tests/smoke -run TestS3ShipmentReceptionSmoke -v`
+- `go test ./tests/smoke -run TestS4RegionalDistributionAndAlertsSmoke -v`
+- `make demo-smoke DEMO_SLICE=s4`
 - `make lint`
 - `go vet ./...`
 - `go build ./cmd/server`
@@ -144,14 +147,12 @@ Current verification evidence:
 - `go test ./tests/smoke`
 - `go test ./...`
 
-Current pre-S4 hardening gate:
+Current S4 delivery state:
 
-- `S3` is now implemented on top of the hardened `S1*` schema and the delivered `S2` shipment baseline
-- `T029A-T029F` are now closed for the `H1` hardening gate
-- the next implementation execution point is `T030`
-- the pre-`S4` hardening evidence now includes explicit `internal/platform`
-  composition wiring, shared SQL transaction infrastructure under the
-  `internal/platform/` subtree, and zero-regression verification for `S0-S3`
+- `S4` is implemented on top of the hardened `H1` baseline without widening route families or stock truth rules
+- regional stock remains derived from the ledger and distribution decreases stock only through approved line-linked movement entries
+- low-stock alert delivery remains operationally visible but non-blocking after the stock-affecting commit
+- the next implementation execution point is `T036`
 
 ## Local Demo Workflow
 
@@ -162,14 +163,17 @@ For the currently delivered slices, the supported entrypoints are:
 - `make demo-s1`
 - `make demo-s2`
 - `make demo-s3`
+- `make demo-s4`
 - `make demo-info DEMO_SLICE=s0`
 - `make demo-info DEMO_SLICE=s1`
 - `make demo-info DEMO_SLICE=s2`
 - `make demo-info DEMO_SLICE=s3`
+- `make demo-info DEMO_SLICE=s4`
 - `make demo-smoke DEMO_SLICE=s0`
 - `make demo-smoke DEMO_SLICE=s1`
 - `make demo-smoke DEMO_SLICE=s2`
 - `make demo-smoke DEMO_SLICE=s3`
+- `make demo-smoke DEMO_SLICE=s4`
 
 What `make demo-sX` does:
 
@@ -202,6 +206,7 @@ Slice-specific demo coverage:
 | `S1` | `make demo-s1` | central intake, confirmation UX, stock refresh | [tests/smoke/s1-central-intake.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s1-central-intake.md) |
 | `S2` | `make demo-s2` | shipment creation, pending shipment detail/list, protected photo open | [tests/smoke/s2-shipment-creation.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s2-shipment-creation.md) |
 | `S3` | `make demo-s3` | regional pending shipments, final reception confirmation, exact/discrepancy result states | [tests/smoke/s3-shipment-reception.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s3-shipment-reception.md) |
+| `S4` | `make demo-s4` | regional stock page, threshold setup, distribution confirmation, visible low-stock state, non-blocking alert warning | [tests/smoke/s4-regional-distribution-and-alerts.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s4-regional-distribution-and-alerts.md) |
 
 Current demo data by slice:
 
@@ -209,6 +214,7 @@ Current demo data by slice:
 - `S1`: everything from `S0`, plus demo categories `Rice (kg)` and `Water (bottle)` for manual intake registration
 - `S2`: everything from `S1`, plus seeded central stock `Rice=40` and `Water=20` for manual shipment creation
 - `S3`: everything from `S2`, plus two pending inbound shipments for the regional demo admin and a persisted test `vk_peer_id` on the central demo admin for discrepancy-recipient routing
+- `S4`: everything from `S2`, plus seeded regional stock `Rice=9` and `Water=5` created through a received-shipment path, with threshold setup left for manual verification and optional `DEMO_VK_PEER_ID` binding on the regional demo admin for low-stock alert checks
 
 Important current schema rules that still shape the demo:
 
