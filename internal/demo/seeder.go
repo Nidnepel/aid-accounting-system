@@ -129,6 +129,11 @@ func seedPackage(ctx context.Context, tx *sql.Tx, pkg Package) (SeedResult, erro
 			return SeedResult{}, err
 		}
 	}
+	if len(pkg.RegionalStockSeeds) > 0 {
+		if err := seedRegionalStock(ctx, tx, centralHQID, regionalHQID, centralUserID, regionalUserID, pkg.RegionalStockSeeds, categoryIDs); err != nil {
+			return SeedResult{}, err
+		}
+	}
 	if pkg.Slice == SliceS3 {
 		if err := seedS3PendingShipments(ctx, tx, centralHQID, regionalHQID, centralUserID, categoryIDs); err != nil {
 			return SeedResult{}, err
@@ -190,6 +195,115 @@ VALUES ($1, $2, $3, $4, $5, NULL, NULL, NULL, $6)
 
 		if _, err := tx.ExecContext(ctx, movementQuery, headquartersID, categoryID, actorUserID, stock.Quantity, intakeLineID, createdAt); err != nil {
 			return fmt.Errorf("seed movement entry for %s: %w", stock.CategoryName, err)
+		}
+	}
+
+	return nil
+}
+
+func seedRegionalStock(
+	ctx context.Context,
+	tx *sql.Tx,
+	centralHQID, regionalHQID, centralUserID, regionalUserID int64,
+	stocks []StockSeed,
+	categoryIDs map[string]int64,
+) error {
+	const shipmentQuery = `
+INSERT INTO shipment (origin_headquarters_id, destination_headquarters_id, actor_user_id, status, created_at)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+`
+	const shipmentLineQuery = `
+INSERT INTO shipment_line (shipment_id, category_id, quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`
+	const shipmentMovementQuery = `
+INSERT INTO movement_entry (
+    headquarters_id,
+    category_id,
+    actor_user_id,
+    quantity_delta,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
+    created_at
+)
+VALUES ($1, $2, $3, $4, NULL, $5, NULL, NULL, $6)
+`
+	const receptionQuery = `
+INSERT INTO shipment_reception (shipment_id, headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3, $4)
+RETURNING id
+`
+	const receptionLineQuery = `
+INSERT INTO shipment_reception_line (shipment_reception_id, shipment_line_id, actual_quantity)
+VALUES ($1, $2, $3)
+RETURNING id
+`
+	const receptionMovementQuery = `
+INSERT INTO movement_entry (
+    headquarters_id,
+    category_id,
+    actor_user_id,
+    quantity_delta,
+    intake_line_id,
+    shipment_line_id,
+    shipment_reception_line_id,
+    distribution_line_id,
+    created_at
+)
+VALUES ($1, $2, $3, $4, NULL, NULL, $5, NULL, $6)
+`
+
+	shipmentCreatedAt := time.Now().UTC()
+	shipmentID, err := queryID(ctx, tx, shipmentQuery, centralHQID, regionalHQID, centralUserID, "received", shipmentCreatedAt)
+	if err != nil {
+		return fmt.Errorf("seed received shipment for regional stock: %w", err)
+	}
+
+	type seededRegionalLine struct {
+		categoryID     int64
+		quantity       int64
+		shipmentLineID int64
+	}
+
+	lines := make([]seededRegionalLine, 0, len(stocks))
+	for _, stock := range stocks {
+		categoryID, ok := categoryIDs[stock.CategoryName]
+		if !ok {
+			return fmt.Errorf("seed regional stock category %q not found", stock.CategoryName)
+		}
+
+		shipmentLineID, err := queryID(ctx, tx, shipmentLineQuery, shipmentID, categoryID, stock.Quantity)
+		if err != nil {
+			return fmt.Errorf("seed shipment line for regional stock %s: %w", stock.CategoryName, err)
+		}
+		if _, err := tx.ExecContext(ctx, shipmentMovementQuery, centralHQID, categoryID, centralUserID, -stock.Quantity, shipmentLineID, shipmentCreatedAt); err != nil {
+			return fmt.Errorf("seed shipment movement for regional stock %s: %w", stock.CategoryName, err)
+		}
+
+		lines = append(lines, seededRegionalLine{
+			categoryID:     categoryID,
+			quantity:       stock.Quantity,
+			shipmentLineID: shipmentLineID,
+		})
+	}
+
+	receptionCreatedAt := shipmentCreatedAt.Add(time.Minute)
+	receptionID, err := queryID(ctx, tx, receptionQuery, shipmentID, regionalHQID, regionalUserID, receptionCreatedAt)
+	if err != nil {
+		return fmt.Errorf("seed shipment reception for regional stock: %w", err)
+	}
+
+	for _, line := range lines {
+		receptionLineID, err := queryID(ctx, tx, receptionLineQuery, receptionID, line.shipmentLineID, line.quantity)
+		if err != nil {
+			return fmt.Errorf("seed reception line for regional stock category %d: %w", line.categoryID, err)
+		}
+		if _, err := tx.ExecContext(ctx, receptionMovementQuery, regionalHQID, line.categoryID, regionalUserID, line.quantity, receptionLineID, receptionCreatedAt); err != nil {
+			return fmt.Errorf("seed regional stock movement for category %d: %w", line.categoryID, err)
 		}
 	}
 

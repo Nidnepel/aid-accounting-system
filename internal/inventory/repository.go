@@ -5,6 +5,13 @@ import (
 	"database/sql"
 )
 
+type stockRow struct {
+	categoryID    int64
+	categoryName  string
+	unitOfMeasure string
+	quantity      int64
+}
+
 type SQLLedgerRepository struct {
 	db *sql.DB
 }
@@ -14,6 +21,44 @@ func NewSQLLedgerRepository(db *sql.DB) *SQLLedgerRepository {
 }
 
 func (r *SQLLedgerRepository) ListCentralStock(ctx context.Context, headquartersID int64) ([]CentralStockRow, error) {
+	baseRows, err := r.listStock(ctx, headquartersID)
+	if err != nil {
+		return nil, err
+	}
+
+	stockRows := make([]CentralStockRow, 0, len(baseRows))
+	for _, row := range baseRows {
+		stockRows = append(stockRows, CentralStockRow{
+			CategoryID:    row.categoryID,
+			CategoryName:  row.categoryName,
+			UnitOfMeasure: row.unitOfMeasure,
+			Quantity:      row.quantity,
+		})
+	}
+
+	return stockRows, nil
+}
+
+func (r *SQLLedgerRepository) ListRegionalStock(ctx context.Context, headquartersID int64) ([]RegionalStockRow, error) {
+	baseRows, err := r.listStock(ctx, headquartersID)
+	if err != nil {
+		return nil, err
+	}
+
+	stockRows := make([]RegionalStockRow, 0, len(baseRows))
+	for _, row := range baseRows {
+		stockRows = append(stockRows, RegionalStockRow{
+			CategoryID:    row.categoryID,
+			CategoryName:  row.categoryName,
+			UnitOfMeasure: row.unitOfMeasure,
+			Quantity:      row.quantity,
+		})
+	}
+
+	return stockRows, nil
+}
+
+func (r *SQLLedgerRepository) listStock(ctx context.Context, headquartersID int64) ([]stockRow, error) {
 	const query = `
 SELECT
     me.category_id,
@@ -35,10 +80,10 @@ ORDER BY c.name ASC
 		_ = rows.Close()
 	}()
 
-	stockRows := make([]CentralStockRow, 0)
+	stockRows := make([]stockRow, 0)
 	for rows.Next() {
-		var row CentralStockRow
-		if err := rows.Scan(&row.CategoryID, &row.CategoryName, &row.UnitOfMeasure, &row.Quantity); err != nil {
+		var row stockRow
+		if err := rows.Scan(&row.categoryID, &row.categoryName, &row.unitOfMeasure, &row.quantity); err != nil {
 			return nil, err
 		}
 

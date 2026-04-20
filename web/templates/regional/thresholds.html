@@ -1,0 +1,46 @@
+{{ define "regional_thresholds" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    {{ if .HasRows }}
+      <form class="auth-form shipment-form" method="post" action="/regional/thresholds">
+        <table class="stock-table shipment-form-table">
+          <thead>
+            <tr>
+              <th>Категория</th>
+              <th>Единица измерения</th>
+              <th>Порог остатка</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ range .Rows }}
+              <tr>
+                <td>{{ .CategoryName }}</td>
+                <td>{{ .UnitOfMeasure }}</td>
+                <td>
+                  <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+                  <label class="table-field">
+                    <span class="visually-hidden">Порог остатка</span>
+                    <input type="number" min="0" name="threshold_quantity" value="{{ if .ThresholdQuantity }}{{ .ThresholdQuantity }}{{ end }}">
+                  </label>
+                </td>
+              </tr>
+            {{ end }}
+          </tbody>
+        </table>
+        <div class="form-actions">
+          <button type="submit">Сохранить пороги</button>
+        </div>
+      </form>
+    {{ else }}
+      <p>Сейчас нет категорий для настройки порогов.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

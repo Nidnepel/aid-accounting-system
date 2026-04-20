@@ -15,10 +15,10 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T029` are complete. Batch 1, the pre-`S2`
-reconciliation gate, Slice `S2`, and Slice `S3` are closed. `T029A` and
-`T029A-T029F` are complete for the `H1` pre-`S4` hardening gate. The next
-execution point is `T030`.
+**Current execution state**: `T001-T035` are complete. Batch 1, the pre-`S2`
+reconciliation gate, Slice `S2`, Slice `S3`, and Slice `S4` are closed.
+`T029A-T029F` remain the completed `H1` hardening gate that unlocked `S4`.
+The next execution point is `T036`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -125,9 +125,9 @@ execution point is `T030`.
 
 ### Slice S4 - Distribution Subset
 
-- [ ] T030 [US2] Write or extend failing tests for regional distribution scope, exact line-linked stock decrease, and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go` after `H1` is green
-- [ ] T031 [US2] Add distribution persistence support by creating the `distribution` document and evolving the existing placeholder `distribution_line` schema in `db/migrations/` and `internal/distribution/`
-- [ ] T032 [US2] Implement `/regional/stock` and `/regional/distributions/new` with stock visibility, confirmation, Russian UX, and no recipient-identity capture in `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, and `internal/inventory/`
+- [x] T030 [US2] Write or extend failing tests for regional distribution scope, exact line-linked stock decrease, and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go` after `H1` is green
+- [x] T031 [US2] Add distribution persistence support by creating the `distribution` document and evolving the existing placeholder `distribution_line` schema in `db/migrations/` and `internal/distribution/`
+- [x] T032 [US2] Implement `/regional/stock` and `/regional/distributions/new` with stock visibility, confirmation, Russian UX, and no recipient-identity capture in `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, and `internal/inventory/`
 
 **Checkpoint**: User Story 2 supports regional receipt and issue flows without reopening discrepancy rules
 
@@ -141,9 +141,9 @@ execution point is `T030`.
 
 ### Slice S4 - Alert Subset
 
-- [ ] T033 [US3] Add `low_stock_threshold` persistence plus threshold evaluation and `/regional/thresholds` UI scoped to the administered headquarters in `db/migrations/`, `internal/reference/`, `internal/inventory/`, `internal/web/regional/`, and `web/templates/regional/`
-- [ ] T034 [US3] Implement visible low-stock state and VK alert trigger for the affected regional headquarters through persisted `user_account.vk_peer_id` bindings, without rolling back committed distribution on missing binding or VK failure, in `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, and `internal/platform/`
-- [ ] T035 [US3] Verify Slice S4, add `make demo-s4`, and update smoke/manual distribution-alert docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T033 [US3] Add `low_stock_threshold` persistence plus threshold evaluation and `/regional/thresholds` UI scoped to the administered headquarters in `db/migrations/`, `internal/reference/`, `internal/inventory/`, `internal/web/regional/`, and `web/templates/regional/`
+- [x] T034 [US3] Implement visible low-stock state and VK alert trigger for the affected regional headquarters through persisted `user_account.vk_peer_id` bindings, without rolling back committed distribution on missing binding or VK failure, in `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, and `internal/platform/`
+- [x] T035 [US3] Verify Slice S4, add `make demo-s4`, and update smoke/manual distribution-alert docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 ### Slice S5
 
@@ -247,7 +247,7 @@ execution point is `T030`.
 ### Handoff Rule
 
 Implementation chats should usually start from the next incomplete task in the
-current gate. Right now that means `T030`.
+current gate. Right now that means `T036`.
 
 They must always read:
 

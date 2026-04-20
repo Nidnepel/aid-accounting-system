@@ -86,3 +86,48 @@ ORDER BY id ASC
 
 	return accounts, nil
 }
+
+func (r *Repository) ListRegionalAdminsByHeadquarters(ctx context.Context, headquartersID int64) ([]UserAccount, error) {
+	const query = `
+SELECT id, login, role, headquarters_id, vk_peer_id, is_active
+FROM user_account
+WHERE headquarters_id = $1
+  AND role = 'regional_admin'
+  AND is_active = TRUE
+ORDER BY id ASC
+`
+
+	rows, err := r.db.QueryContext(ctx, query, headquartersID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	accounts := make([]UserAccount, 0)
+	for rows.Next() {
+		var account UserAccount
+		var vkPeerID sql.NullInt64
+		if err := rows.Scan(
+			&account.ID,
+			&account.Login,
+			&account.Role,
+			&account.HeadquartersID,
+			&vkPeerID,
+			&account.IsActive,
+		); err != nil {
+			return nil, err
+		}
+		if vkPeerID.Valid {
+			account.VKPeerID = &vkPeerID.Int64
+		}
+		accounts = append(accounts, account)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return accounts, nil
+}

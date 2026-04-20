@@ -245,6 +245,98 @@ WHERE intake_line_id IS NOT NULL
 	}
 }
 
+func TestSchemaRejectsDistributionRecordedAtCentralHeadquarters(t *testing.T) {
+	db := mustPrepareSchemaTestDB(t)
+	ctx := testContext(t)
+
+	centralHQID := insertHeadquarters(t, ctx, db, "Central HQ", "central-hq", "central")
+	actorUserID := insertUserAccount(t, ctx, db, "central-admin", "central_admin", centralHQID)
+
+	_, err := db.ExecContext(ctx, `
+INSERT INTO distribution (headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3)
+`, centralHQID, actorUserID, time.Now().UTC())
+	if err == nil || !strings.Contains(err.Error(), "regional headquarters") {
+		t.Fatalf("insert distribution at central headquarters error = %v, want regional-only rejection", err)
+	}
+}
+
+func TestSchemaRejectsDistributionActorOutsideRegionalScope(t *testing.T) {
+	db := mustPrepareSchemaTestDB(t)
+	ctx := testContext(t)
+
+	regionalHQID := insertHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	otherRegionalHQID := insertHeadquarters(t, ctx, db, "Regional HQ 2", "regional-hq-2", "regional")
+	actorUserID := insertUserAccount(t, ctx, db, "regional-admin-other", "regional_admin", otherRegionalHQID)
+
+	_, err := db.ExecContext(ctx, `
+INSERT INTO distribution (headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3)
+`, regionalHQID, actorUserID, time.Now().UTC())
+	if err == nil || !strings.Contains(err.Error(), "same regional headquarters") {
+		t.Fatalf("insert distribution with out-of-scope regional actor error = %v, want scope rejection", err)
+	}
+}
+
+func TestSchemaRejectsDistributionLineWithNonPositiveQuantity(t *testing.T) {
+	db := mustPrepareSchemaTestDB(t)
+	ctx := testContext(t)
+
+	regionalHQID := insertHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	actorUserID := insertUserAccount(t, ctx, db, "regional-admin", "regional_admin", regionalHQID)
+	categoryID := insertCategory(t, ctx, db, "Rice", "kg")
+
+	var distributionID int64
+	err := db.QueryRowContext(ctx, `
+INSERT INTO distribution (headquarters_id, actor_user_id, created_at)
+VALUES ($1, $2, $3)
+RETURNING id
+`, regionalHQID, actorUserID, time.Now().UTC()).Scan(&distributionID)
+	if err != nil {
+		t.Fatalf("insert distribution: %v", err)
+	}
+
+	_, err = db.ExecContext(ctx, `
+INSERT INTO distribution_line (distribution_id, category_id, quantity)
+VALUES ($1, $2, $3)
+`, distributionID, categoryID, 0)
+	if err == nil {
+		t.Fatal("insert distribution_line quantity=0 error = nil, want rejection")
+	}
+}
+
+func TestSchemaRejectsLowStockThresholdForCentralHeadquarters(t *testing.T) {
+	db := mustPrepareSchemaTestDB(t)
+	ctx := testContext(t)
+
+	centralHQID := insertHeadquarters(t, ctx, db, "Central HQ", "central-hq", "central")
+	categoryID := insertCategory(t, ctx, db, "Rice", "kg")
+
+	_, err := db.ExecContext(ctx, `
+INSERT INTO low_stock_threshold (headquarters_id, category_id, quantity)
+VALUES ($1, $2, $3)
+`, centralHQID, categoryID, 5)
+	if err == nil || !strings.Contains(err.Error(), "regional headquarters") {
+		t.Fatalf("insert low_stock_threshold at central headquarters error = %v, want regional-only rejection", err)
+	}
+}
+
+func TestSchemaRejectsNegativeLowStockThreshold(t *testing.T) {
+	db := mustPrepareSchemaTestDB(t)
+	ctx := testContext(t)
+
+	regionalHQID := insertHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	categoryID := insertCategory(t, ctx, db, "Rice", "kg")
+
+	_, err := db.ExecContext(ctx, `
+INSERT INTO low_stock_threshold (headquarters_id, category_id, quantity)
+VALUES ($1, $2, $3)
+`, regionalHQID, categoryID, -1)
+	if err == nil || strings.Contains(err.Error(), "does not exist") {
+		t.Fatalf("insert low_stock_threshold quantity<0 error = %v, want rejection", err)
+	}
+}
+
 func mustPrepareSchemaTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 

@@ -9,7 +9,13 @@ Text-first diagram sources for architecture, domain, and flow explanations.
 - [docs/diagrams/context.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/context.mmd)
 - [docs/diagrams/containers.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/containers.mmd)
 - [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd)
+- [docs/diagrams/database-schema.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/database-schema.mmd)
+- [docs/diagrams/use-cases.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/use-cases.mmd)
+- [docs/diagrams/login-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/login-sequence.mmd)
+- [docs/diagrams/intake-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/intake-sequence.mmd)
 - [docs/diagrams/shipment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/shipment-sequence.mmd)
+- [docs/diagrams/reception-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/reception-sequence.mmd)
+- [docs/diagrams/distribution-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/distribution-sequence.mmd)
 - [docs/diagrams/inventory-flow.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/inventory-flow.mmd)
 - [docs/diagrams/code-architecture.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/code-architecture.mmd)
 
@@ -24,19 +30,23 @@ Current implementation alignment:
   model already present in migrations:
   `headquarters`, `user_account`, `category`, `intake`, `intake_line`, and the
   hardened `movement_entry` with explicit source-line linkage
-- `domain-model.mmd` now also keeps approved next-slice entities for `S2/S3`:
-  `shipment`, `shipment_line`, `shipment_photo`, `shipment_reception`, and
-  `shipment_reception_line`; these are architectural placeholders for handoff,
-  not proof that `S2+` features are already implemented
+- `domain-model.mmd` and `database-schema.mmd` now reflect the implemented
+  persisted `S0-S4` surface:
+  `shipment`, `shipment_line`, `shipment_photo`, `shipment_reception`,
+  `shipment_reception_line`, `distribution`, `distribution_line`, and
+  `low_stock_threshold`
 - `inventory-flow.mmd` reflects the approved append-only ledger and derived
-  balance model; the currently implemented path is central intake ->
-  `movement_entry` -> central stock
+  balance model across the now-implemented intake, shipment, reception, and
+  distribution paths
 - `containers.mmd` should be read together with `README.md` when reviewing the
   local runtime and demo workflow because Batch 1 now includes a canonical
   `make demo-sX` path
 - `code-architecture.mmd` is the canonical diagram for the pre-S4 hardening
   direction: explicit composition root, inbound adapters, application/domain
   services, and outbound adapters
-- `S4` should start only after the pre-S4 architecture/test-style hardening
-  gate is green, even though the diagram layer already contains the approved
-  business-flow placeholders
+- the sequence-diagram set now covers implemented operational flows more
+  granularly:
+  access/login, intake, shipment corridor, reception/discrepancy, and
+  distribution/low-stock alert
+- `use-cases.mmd` gives the actor/use-case overview for delivered `S0-S4`,
+  which is useful for thesis and architecture-review material

@@ -89,6 +89,26 @@ func TestPackageForSliceReturnsS3PackageWithReceptionNotes(t *testing.T) {
 	}
 }
 
+func TestPackageForSliceReturnsS4PackageWithRegionalStockAndNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s4")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s4) error = %v, want nil", err)
+	}
+
+	if pkg.Slice != SliceS4 {
+		t.Fatalf("PackageForSlice(s4) slice = %q, want %q", pkg.Slice, SliceS4)
+	}
+	if pkg.ManualDocPath != "tests/smoke/s4-regional-distribution-and-alerts.md" {
+		t.Fatalf("PackageForSlice(s4) manual_doc_path = %q, want %q", pkg.ManualDocPath, "tests/smoke/s4-regional-distribution-and-alerts.md")
+	}
+	if len(pkg.RegionalStockSeeds) < 2 {
+		t.Fatalf("PackageForSlice(s4) regional_stock_seeds = %d, want at least 2", len(pkg.RegionalStockSeeds))
+	}
+	if len(pkg.Notes) < 3 {
+		t.Fatalf("PackageForSlice(s4) notes = %d, want at least 3", len(pkg.Notes))
+	}
+}
+
 func TestHardResetDSNAllowedAcceptsOnlyLocalDemoHosts(t *testing.T) {
 	cases := []struct {
 		name string
@@ -158,8 +178,25 @@ func TestS3PackageRunbookContainsManualDocAndNotes(t *testing.T) {
 	assertContains(t, runbook, "DEMO_VK_PEER_ID")
 }
 
+func TestS4PackageRunbookContainsRegionalStockAndManualDoc(t *testing.T) {
+	pkg, err := PackageForSlice("s4")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s4) error = %v, want nil", err)
+	}
+
+	runbook := pkg.Runbook()
+
+	assertContains(t, runbook, "S4: остатки регионального штаба")
+	assertContains(t, runbook, "Run command: make demo-s4")
+	assertContains(t, runbook, "tests/smoke/s4-regional-distribution-and-alerts.md")
+	assertContains(t, runbook, "Initial regional stock:")
+	assertContains(t, runbook, "Rice: 9")
+	assertContains(t, runbook, "DEMO_VK_PEER_ID")
+}
+
 func TestDemoAccountsUseOptionalPeerIDFromEnvironment(t *testing.T) {
 	t.Setenv("AAS_DEMO_CENTRAL_VK_PEER_ID", "481853242")
+	t.Setenv("AAS_DEMO_REGIONAL_VK_PEER_ID", "481853243")
 
 	accounts := demoAccounts()
 
@@ -169,15 +206,22 @@ func TestDemoAccountsUseOptionalPeerIDFromEnvironment(t *testing.T) {
 	if accounts[0].VKPeerID == nil || *accounts[0].VKPeerID != 481853242 {
 		t.Fatalf("demoAccounts() central VKPeerID = %v, want 481853242", accounts[0].VKPeerID)
 	}
+	if accounts[1].VKPeerID == nil || *accounts[1].VKPeerID != 481853243 {
+		t.Fatalf("demoAccounts() regional VKPeerID = %v, want 481853243", accounts[1].VKPeerID)
+	}
 }
 
 func TestDemoAccountsIgnoreInvalidPeerIDFromEnvironment(t *testing.T) {
 	t.Setenv("AAS_DEMO_CENTRAL_VK_PEER_ID", "not-a-number")
+	t.Setenv("AAS_DEMO_REGIONAL_VK_PEER_ID", "still-not-a-number")
 
 	accounts := demoAccounts()
 
 	if accounts[0].VKPeerID != nil {
 		t.Fatalf("demoAccounts() central VKPeerID = %v, want nil for invalid env", accounts[0].VKPeerID)
+	}
+	if accounts[1].VKPeerID != nil {
+		t.Fatalf("demoAccounts() regional VKPeerID = %v, want nil for invalid env", accounts[1].VKPeerID)
 	}
 }
 

@@ -15,6 +15,7 @@ const (
 	SliceS1 Slice = "s1"
 	SliceS2 Slice = "s2"
 	SliceS3 Slice = "s3"
+	SliceS4 Slice = "s4"
 )
 
 type Account struct {
@@ -35,13 +36,14 @@ type StockSeed struct {
 }
 
 type Package struct {
-	Slice         Slice
-	Summary       string
-	ManualDocPath string
-	Accounts      []Account
-	Categories    []Category
-	StockSeeds    []StockSeed
-	Notes         []string
+	Slice              Slice
+	Summary            string
+	ManualDocPath      string
+	Accounts           []Account
+	Categories         []Category
+	StockSeeds         []StockSeed
+	RegionalStockSeeds []StockSeed
+	Notes              []string
 }
 
 func (p Package) Runbook() string {
@@ -66,6 +68,12 @@ func (p Package) Runbook() string {
 	if len(p.StockSeeds) > 0 {
 		lines = append(lines, "Initial central stock:")
 		for _, stock := range p.StockSeeds {
+			lines = append(lines, fmt.Sprintf("- %s: %d", stock.CategoryName, stock.Quantity))
+		}
+	}
+	if len(p.RegionalStockSeeds) > 0 {
+		lines = append(lines, "Initial regional stock:")
+		for _, stock := range p.RegionalStockSeeds {
 			lines = append(lines, fmt.Sprintf("- %s: %d", stock.CategoryName, stock.Quantity))
 		}
 	}
@@ -137,23 +145,57 @@ func PackageForSlice(raw string) (Package, error) {
 				"Если локально задан `DEMO_VK_PEER_ID`, он автоматически записывается в `central_admin_demo` при demo reset.",
 			},
 		}, nil
+	case SliceS4:
+		return Package{
+			Slice:         SliceS4,
+			Summary:       "S4: остатки регионального штаба, выдача помощи, пороговые остатки и low-stock alert через VK.",
+			ManualDocPath: "tests/smoke/s4-regional-distribution-and-alerts.md",
+			Accounts:      demoAccounts(),
+			Categories: []Category{
+				{Name: "Rice", UnitOfMeasure: "kg"},
+				{Name: "Water", UnitOfMeasure: "bottle"},
+			},
+			StockSeeds: []StockSeed{
+				{CategoryName: "Rice", Quantity: 40},
+				{CategoryName: "Water", Quantity: 20},
+			},
+			RegionalStockSeeds: []StockSeed{
+				{CategoryName: "Rice", Quantity: 9},
+				{CategoryName: "Water", Quantity: 5},
+			},
+			Notes: []string{
+				"Региональный штаб уже имеет остатки для проверки страницы `/regional/stock`, выдачи помощи и пороговых остатков.",
+				"Пороговые остатки не заданы заранее: настройте их через `/regional/thresholds`.",
+				"Если локально задан `DEMO_VK_PEER_ID`, он автоматически записывается в demo admin accounts, а low-stock alert использует binding `regional_admin_demo`.",
+			},
+		}, nil
 	default:
 		return Package{}, fmt.Errorf("unsupported demo slice %q", raw)
 	}
 }
 
 func demoAccounts() []Account {
-	var centralVKPeerID *int64
-	if raw := os.Getenv("AAS_DEMO_CENTRAL_VK_PEER_ID"); raw != "" {
-		if parsed, err := strconv.ParseInt(raw, 10, 64); err == nil && parsed > 0 {
-			centralVKPeerID = &parsed
-		}
-	}
+	centralVKPeerID := optionalVKPeerIDFromEnv("AAS_DEMO_CENTRAL_VK_PEER_ID")
+	regionalVKPeerID := optionalVKPeerIDFromEnv("AAS_DEMO_REGIONAL_VK_PEER_ID")
 
 	return []Account{
 		{Login: "central_admin_demo", Password: "central-demo-pass", Role: "central_admin", VKPeerID: centralVKPeerID},
-		{Login: "regional_admin_demo", Password: "regional-demo-pass", Role: "regional_admin"},
+		{Login: "regional_admin_demo", Password: "regional-demo-pass", Role: "regional_admin", VKPeerID: regionalVKPeerID},
 	}
+}
+
+func optionalVKPeerIDFromEnv(name string) *int64 {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return nil
+	}
+
+	parsed, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || parsed <= 0 {
+		return nil
+	}
+
+	return &parsed
 }
 
 func HardResetDSNAllowed(dsn string) bool {

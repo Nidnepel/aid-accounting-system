@@ -6,7 +6,10 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 
+	"github.com/Nidnepel/aid-accounting-system/internal/distribution"
+	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
+	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 )
 
 type ShipmentService interface {
@@ -15,12 +18,28 @@ type ShipmentService interface {
 	ReceiveShipment(ctx context.Context, command logistics.ReceiveShipmentCommand) (logistics.ReceiveShipmentResult, error)
 }
 
+type StockService interface {
+	RegionalStock(ctx context.Context, headquartersID int64) ([]inventory.RegionalStockRow, error)
+}
+
+type DistributionService interface {
+	CreateDistribution(ctx context.Context, command distribution.CreateDistributionCommand) (distribution.CreateDistributionResult, error)
+}
+
+type ThresholdService interface {
+	ThresholdSettings(ctx context.Context, headquartersID int64) ([]reference.ThresholdSetting, error)
+	ReplaceThresholds(ctx context.Context, headquartersID int64, rows []reference.SaveThresholdInput) error
+}
+
 type Renderer interface {
 	Render(w http.ResponseWriter, statusCode int, name string, data any) error
 }
 
 type Dependencies struct {
-	Renderer        Renderer
-	SessionManager  *scs.SessionManager
-	ShipmentService ShipmentService
+	Renderer            Renderer
+	SessionManager      *scs.SessionManager
+	ShipmentService     ShipmentService
+	StockService        StockService
+	DistributionService DistributionService
+	ThresholdService    ThresholdService
 }

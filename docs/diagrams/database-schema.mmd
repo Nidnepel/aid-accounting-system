@@ -1,0 +1,144 @@
+erDiagram
+    headquarters ||--o{ user_account : "has"
+    headquarters ||--o{ low_stock_threshold : "configures"
+    headquarters ||--o{ intake : "records"
+    headquarters ||--o{ shipment : "originates"
+    headquarters ||--o{ shipment_reception : "receives"
+    headquarters ||--o{ distribution : "records"
+    headquarters ||--o{ movement_entry : "affects"
+
+    category ||--o{ intake_line : "classifies"
+    category ||--o{ shipment_line : "classifies"
+    category ||--o{ distribution_line : "classifies"
+    category ||--o{ low_stock_threshold : "tracks"
+    category ||--o{ movement_entry : "aggregates"
+
+    user_account ||--o{ intake : "creates"
+    user_account ||--o{ shipment : "creates"
+    user_account ||--o{ shipment_reception : "records"
+    user_account ||--o{ distribution : "records"
+    user_account ||--o{ movement_entry : "records"
+
+    intake ||--|{ intake_line : "contains"
+    shipment ||--|{ shipment_line : "contains"
+    shipment ||--o{ shipment_photo : "includes"
+    shipment ||--o| shipment_reception : "finalizes"
+    shipment_reception ||--|{ shipment_reception_line : "contains"
+    distribution ||--|{ distribution_line : "contains"
+
+    shipment_line ||--o| shipment_reception_line : "is received by"
+    intake_line ||--o| movement_entry : "sources"
+    shipment_line ||--o| movement_entry : "sources"
+    shipment_reception_line ||--o| movement_entry : "sources"
+    distribution_line ||--o| movement_entry : "sources"
+
+    headquarters {
+        bigint id PK
+        text name
+        text code UK
+        text kind
+    }
+
+    user_account {
+        bigint id PK
+        text login UK
+        text password_hash
+        text role
+        bigint headquarters_id FK
+        bigint vk_peer_id
+        boolean is_active
+    }
+
+    category {
+        bigint id PK
+        text name UK
+        text unit_of_measure
+    }
+
+    low_stock_threshold {
+        bigint id PK
+        bigint headquarters_id FK
+        bigint category_id FK
+        bigint quantity
+    }
+
+    intake {
+        bigint id PK
+        bigint headquarters_id FK
+        bigint actor_user_id FK
+        timestamptz created_at
+    }
+
+    intake_line {
+        bigint id PK
+        bigint intake_id FK
+        bigint category_id FK
+        bigint quantity
+    }
+
+    shipment {
+        bigint id PK
+        bigint origin_headquarters_id FK
+        bigint destination_headquarters_id FK
+        bigint actor_user_id FK
+        text status
+        timestamptz created_at
+    }
+
+    shipment_line {
+        bigint id PK
+        bigint shipment_id FK
+        bigint category_id FK
+        bigint quantity
+    }
+
+    shipment_photo {
+        bigint id PK
+        bigint shipment_id FK
+        text storage_path
+        text original_filename
+        text content_type
+        timestamptz created_at
+    }
+
+    shipment_reception {
+        bigint id PK
+        bigint shipment_id FK
+        bigint headquarters_id FK
+        bigint actor_user_id FK
+        timestamptz created_at
+    }
+
+    shipment_reception_line {
+        bigint id PK
+        bigint shipment_reception_id FK
+        bigint shipment_line_id FK
+        bigint actual_quantity
+    }
+
+    distribution {
+        bigint id PK
+        bigint headquarters_id FK
+        bigint actor_user_id FK
+        timestamptz created_at
+    }
+
+    distribution_line {
+        bigint id PK
+        bigint distribution_id FK
+        bigint category_id FK
+        bigint quantity
+    }
+
+    movement_entry {
+        bigint id PK
+        bigint headquarters_id FK
+        bigint category_id FK
+        bigint actor_user_id FK
+        bigint quantity_delta
+        bigint intake_line_id FK
+        bigint shipment_line_id FK
+        bigint shipment_reception_line_id FK
+        bigint distribution_line_id FK
+        timestamptz created_at
+    }

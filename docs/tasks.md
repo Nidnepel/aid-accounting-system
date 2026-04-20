@@ -235,10 +235,11 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
   project documents.
 - `T029E` is complete and records the `mockery` workflow plus `make test-cover`
   / `make mocks` command entrypoints for the hardening phase.
-- `T030-T035` now carry implementation-ready `S4` handoff detail for
-  distribution, regional stock visibility, threshold management, and low-stock
-  alert routing on top of the post-`H1` code baseline.
-- The next implementation execution point is `T030`.
+- `T030-T035` are complete and close `S4` with regional stock visibility,
+  distribution, threshold management, low-stock UI visibility, VK alert
+  routing, and the recorded demo/manual evidence package on top of the
+  post-`H1` code baseline.
+- The next implementation execution point is `T036`.
 
 ## Phase 1: Setup
 
@@ -942,7 +943,7 @@ Task list:
 
 #### T030
 
-- [ ] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go`
+- [x] T030 [US2] Write or extend failing tests for distribution stock decrease and non-negative enforcement in `internal/distribution/*_test.go` and `internal/inventory/*_test.go`
 Type: verification
 Detail level: implementation-ready
 Depends on: T029F
@@ -959,7 +960,7 @@ Done condition: failing tests define valid and invalid distribution outcomes cle
 
 #### T031
 
-- [ ] T031 [US2] Add distribution persistence support in `db/migrations/` and `internal/distribution/`
+- [x] T031 [US2] Add distribution persistence support in `db/migrations/` and `internal/distribution/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T030
@@ -976,7 +977,7 @@ Done condition: approved distribution objects can be implemented without re-deci
 
 #### T032
 
-- [ ] T032 [US2] Implement `/regional/stock` and `/regional/distributions/new` with stock visibility, confirmation, Russian UX, and no recipient-identity capture in `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, and `internal/inventory/`
+- [x] T032 [US2] Implement `/regional/stock` and `/regional/distributions/new` with stock visibility, confirmation, Russian UX, and no recipient-identity capture in `internal/web/regional/`, `web/templates/regional/`, `internal/distribution/`, and `internal/inventory/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T031
@@ -995,7 +996,7 @@ Done condition: regional stock visibility and distribution flow are present end 
 
 #### T033
 
-- [ ] T033 [US3] Add threshold persistence support and implement threshold evaluation/UI in `db/migrations/`, `internal/reference/`, `internal/inventory/`, and `internal/web/regional/`
+- [x] T033 [US3] Add threshold persistence support and implement threshold evaluation/UI in `db/migrations/`, `internal/reference/`, `internal/inventory/`, and `internal/web/regional/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T031
@@ -1012,7 +1013,7 @@ Done condition: threshold management and evaluation follow the approved model cl
 
 #### T034
 
-- [ ] T034 [US3] Implement low-stock indication and VK alert trigger for the affected regional headquarters through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, and `internal/platform/`
+- [x] T034 [US3] Implement low-stock indication and VK alert trigger for the affected regional headquarters through persisted `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/distribution/`, `internal/inventory/`, `internal/web/regional/`, and `internal/platform/`
 Type: integration
 Detail level: implementation-ready
 Depends on: T032, T033
@@ -1029,7 +1030,7 @@ Done condition: low-stock behavior matches approved recipient and visibility rul
 
 #### T035
 
-- [ ] T035 [US3] Verify Slice S4, add `make demo-s4`, and update distribution/alert smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T035 [US3] Verify Slice S4, add `make demo-s4`, and update distribution/alert smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T034

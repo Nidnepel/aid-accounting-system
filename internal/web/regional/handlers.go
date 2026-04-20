@@ -13,9 +13,12 @@ import (
 )
 
 type Handlers struct {
-	renderer  Renderer
-	sessions  *scs.SessionManager
-	shipments ShipmentService
+	renderer      Renderer
+	sessions      *scs.SessionManager
+	shipments     ShipmentService
+	stock         StockService
+	distributions DistributionService
+	thresholds    ThresholdService
 }
 
 func NewHandlers(deps Dependencies) (*Handlers, error) {
@@ -26,16 +29,30 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 		return nil, errors.New("session manager is required")
 	case deps.ShipmentService == nil:
 		return nil, errors.New("regional shipment service is required")
+	case deps.StockService == nil:
+		return nil, errors.New("regional stock service is required")
+	case deps.DistributionService == nil:
+		return nil, errors.New("regional distribution service is required")
+	case deps.ThresholdService == nil:
+		return nil, errors.New("regional threshold service is required")
 	default:
 		return &Handlers{
-			renderer:  deps.Renderer,
-			sessions:  deps.SessionManager,
-			shipments: deps.ShipmentService,
+			renderer:      deps.Renderer,
+			sessions:      deps.SessionManager,
+			shipments:     deps.ShipmentService,
+			stock:         deps.StockService,
+			distributions: deps.DistributionService,
+			thresholds:    deps.ThresholdService,
 		}, nil
 	}
 }
 
 func (h *Handlers) Register(mux *http.ServeMux, wrap func(http.Handler) http.Handler) {
+	mux.Handle("GET /regional/stock", wrap(http.HandlerFunc(h.stockPage)))
+	mux.Handle("GET /regional/distributions/new", wrap(http.HandlerFunc(h.distributionForm)))
+	mux.Handle("POST /regional/distributions/new", wrap(http.HandlerFunc(h.distributionSubmit)))
+	mux.Handle("GET /regional/thresholds", wrap(http.HandlerFunc(h.thresholdsPage)))
+	mux.Handle("POST /regional/thresholds", wrap(http.HandlerFunc(h.thresholdsSubmit)))
 	mux.Handle("GET /regional/shipments", wrap(http.HandlerFunc(h.shipmentListPage)))
 	mux.Handle("GET /regional/shipments/{shipmentID}/receive", wrap(http.HandlerFunc(h.shipmentReceivePage)))
 	mux.Handle("POST /regional/shipments/{shipmentID}/receive", wrap(http.HandlerFunc(h.shipmentReceiveSubmit)))

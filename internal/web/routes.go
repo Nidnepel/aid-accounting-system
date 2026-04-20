@@ -25,16 +25,19 @@ type Authenticator interface {
 
 // HandlerDependencies carries the injected web-layer collaborators for S0.
 type HandlerDependencies struct {
-	Logger            *slog.Logger
-	Authenticator     Authenticator
-	SessionManager    *scs.SessionManager
-	CentralStock      centralnav.StockService
-	IntakeService     centralnav.IntakeService
-	CategoryCatalog   reference.CategoryRepository
-	RegionalHQs       reference.HeadquartersRepository
-	ShipmentService   centralnav.ShipmentService
-	ShipmentPhotos    centralnav.ShipmentPhotoService
-	RegionalShipments regionalnav.ShipmentService
+	Logger               *slog.Logger
+	Authenticator        Authenticator
+	SessionManager       *scs.SessionManager
+	CentralStock         centralnav.StockService
+	IntakeService        centralnav.IntakeService
+	CategoryCatalog      reference.CategoryRepository
+	RegionalHQs          reference.HeadquartersRepository
+	ShipmentService      centralnav.ShipmentService
+	ShipmentPhotos       centralnav.ShipmentPhotoService
+	RegionalShipments    regionalnav.ShipmentService
+	RegionalStock        regionalnav.StockService
+	RegionalDistribution regionalnav.DistributionService
+	RegionalThresholds   regionalnav.ThresholdService
 }
 
 // NewHandler builds the application HTTP handler for S0 login and route boundaries.
@@ -69,6 +72,15 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	if deps.RegionalShipments == nil {
 		return nil, errors.New("regional shipment service is required")
 	}
+	if deps.RegionalStock == nil {
+		return nil, errors.New("regional stock service is required")
+	}
+	if deps.RegionalDistribution == nil {
+		return nil, errors.New("regional distribution service is required")
+	}
+	if deps.RegionalThresholds == nil {
+		return nil, errors.New("regional threshold service is required")
+	}
 
 	renderer, err := NewRenderer()
 	if err != nil {
@@ -96,9 +108,12 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 		return nil, err
 	}
 	regionalHandlers, err := regionalnav.NewHandlers(regionalnav.Dependencies{
-		Renderer:        renderer,
-		SessionManager:  deps.SessionManager,
-		ShipmentService: deps.RegionalShipments,
+		Renderer:            renderer,
+		SessionManager:      deps.SessionManager,
+		ShipmentService:     deps.RegionalShipments,
+		StockService:        deps.RegionalStock,
+		DistributionService: deps.RegionalDistribution,
+		ThresholdService:    deps.RegionalThresholds,
 	})
 	if err != nil {
 		return nil, err
