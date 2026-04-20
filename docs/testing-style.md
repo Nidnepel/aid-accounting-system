@@ -99,7 +99,7 @@ The implementation chat should:
 
 ## Applying The Style To S4 And Later Flows
 
-For future operational slices such as `S4`:
+For future operational slices such as `S4` and `S5`:
 
 - prefer table-driven service tests for distribution rules and threshold
   evaluation logic
@@ -110,6 +110,9 @@ For future operational slices such as `S4`:
   collaborators
 - do not generate mocks for every repository or helper by default; only do it
   when expectation-based interaction checks make the test clearer
+- for `S5`, use table-driven tests for transient request validation and
+  send-result mapping, and reserve `mockery` for central-recipient lookup plus
+  VK transport interactions where failure semantics must be explicit
 
 ## Makefile Expectations
 

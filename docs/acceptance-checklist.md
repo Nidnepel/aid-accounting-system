@@ -224,11 +224,16 @@ Evidence:
 
 ### S5 - Replenishment request and VK failure handling
 
+- [ ] Regional admin can open `/regional/replenishment` from the regional workspace
 - [ ] Replenishment request is sent through VK
+- [ ] Replenishment form supports one or more category-and-quantity lines and explains that the action creates a VK message only
 - [ ] Replenishment request is not persisted as an inventory record
+- [ ] Replenishment request does not change or reserve stock
 - [ ] Replenishment request is not treated as sent if no target central-admin `vk_peer_id` binding exists
 - [ ] VK failure is visible to the user
+- [ ] Success and non-success states are unmistakably different in Russian
 - [ ] Failed request is retryable and not treated as success
+- [ ] Retry does not imply a persisted draft or previously stored request document
 - [ ] Self-review completion is recorded
 - [ ] Docs sync is recorded
 - [ ] Manual verification path is recorded

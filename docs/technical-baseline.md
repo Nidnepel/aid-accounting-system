@@ -735,12 +735,18 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 
 - Technical context:
   - request is transient and sent synchronously through VK
-  - central recipients are resolved from persisted `vk_peer_id` bindings
-  - failure must be visible and retryable
+  - the route family is `GET/POST /regional/replenishment`
+  - one request may contain one or more category-and-quantity lines selected
+    from the approved category catalog
+  - central recipients are resolved from active `central_admin` accounts of
+    the central headquarters through persisted `vk_peer_id` bindings
+  - failure must be visible and retryable, and the request remains non-success
+    if no reachable target exists or delivery cannot be completed
 - Depends on:
   - regional role scope
   - category selection
   - VK adapter
+  - post-`H1` thin-handler and consumer-owned-interface style
 - Already fixed:
   - request is not persisted as a domain entity
   - failure is blocking for successful completion
@@ -748,6 +754,8 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 - Must not be reconsidered locally:
   - outbox or queue as default MVP behavior
   - pending replenishment table/entity
+  - stock mutation or reservation as part of request submission
+  - hidden retry worker or delivery journal
 
 ### Slice S6 - Reference Data Management Screens
 

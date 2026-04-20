@@ -147,9 +147,9 @@ The next execution point is `T036`.
 
 ### Slice S5
 
-- [ ] T036 [US3] Implement replenishment request send path to configured central-admin `user_account.vk_peer_id` recipients in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `web/templates/regional/`
-- [ ] T037 [US3] Implement explicit failure and retry UX without persistence in `internal/web/regional/` and `internal/messaging/`
-- [ ] T038 [US3] Verify Slice S5 and update replenishment docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T036 [US3] Implement the test-first replenishment send path for one or more category/quantity lines through active `central_admin` recipients of the central headquarters with configured `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, `web/templates/regional/`, and `internal/platform/`
+- [ ] T037 [US3] Implement explicit transient-send UX, visible failure states, and retry behavior for `/regional/replenishment` without persistence in `internal/web/regional/`, `web/templates/regional/`, and any required orchestration files
+- [ ] T038 [US3] Verify Slice S5, add `make demo-s5`, and update smoke/manual replenishment docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 **Checkpoint**: User Story 3 completes shortage awareness and coordination
 

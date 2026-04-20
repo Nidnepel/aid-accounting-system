@@ -239,6 +239,9 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
   distribution, threshold management, low-stock UI visibility, VK alert
   routing, and the recorded demo/manual evidence package on top of the
   post-`H1` code baseline.
+- `T036-T038` now carry implementation-ready `S5` handoff detail for transient
+  replenishment messaging, visible failure/retry behavior, and the required
+  demo/manual evidence package.
 - The next implementation execution point is `T036`.
 
 ## Phase 1: Setup
@@ -1048,51 +1051,65 @@ Done condition: Slice S4 has explicit verification evidence, demo/manual handoff
 ### Slice ID: S5
 Slice name: Replenishment request and VK failure handling
 Goal: Close the coordination loop without creating a persisted replenishment entity
-Scenario covered: Regional admin sends a replenishment request; success goes to VK, failure is visible and retryable without persistence
-Relevant architecture context: regional route family, transient payload, synchronous outbound VK call, persisted `vk_peer_id` recipient bindings, and explicit failure handling
-Constraints: no outbox, no queue, no persisted replenishment table, no silent success
+Scenario covered: Regional admin composes one or more replenishment lines on `/regional/replenishment`, sends a transient VK request to the approved central-admin recipients, and gets either an unmistakable success state or a visible non-successful retryable outcome without any stored document
+Relevant architecture context: post-`H1` thin handlers, focused orchestration near `internal/messaging/`, `internal/access/` for recipient lookup, `internal/reference/` for category and central-scope lookup needs, the approved regional route family, synchronous VK transport, and the persisted `vk_peer_id` binding model
+Constraints: no outbox, no queue, no persisted replenishment table, no stock mutation or reservation, no hidden retry worker, no silent success, no overengineering beyond the approved post-`H1` style
 Batch: Batch 3
 Independent validation target: replenishment request is either sent through VK or clearly shown as not sent with retry available
+Escalation conditions: stop and return to planning/spec flow if `S5` implementation would require a persisted request/outbox entity, a background retry worker, stock reservation, a new route family, or any reopening of `S4` stock/threshold semantics
 Task list:
 
 #### T036
 
-- [ ] T036 [US3] Implement replenishment request send path using central-admin `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/web/regional/`, and `web/templates/regional/`
+- [ ] T036 [US3] Implement the test-first replenishment request send path using central-admin `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, and `web/templates/regional/`
 Type: integration
-Detail level: planning-ready
-Depends on: T034
-Inputs / required context: requirements replenishment rules, technical baseline sections 2, 4, 5, and 7, and the persisted `vk_peer_id` binding model
-Expected touched areas: `internal/access/`, `internal/messaging/`, `internal/web/regional/`, `web/templates/regional/`
-Expected outcome: regional admin can compose and synchronously send a replenishment request as a VK message to configured central-admin recipients with the flow making the transient nature understandable
-Verification: path does not create a persisted inventory entity and treats missing target bindings the same way as visible delivery failure
-Updates artifacts: none required beyond task completion trace
-Done condition: replenishment request flow exists within the approved transient model
+Detail level: implementation-ready
+Depends on: T035
+Inputs / required context: `FR-021`, `FR-022`, `FR-024`, `FR-036`, `FR-038`, `UIR-003`, `UIR-009`, `UIR-010`, `UIR-030`, technical baseline sections 2, 4, 5, and 7, and the persisted `vk_peer_id` binding model
+Expected touched areas: `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, `web/templates/regional/`, `internal/platform/`, and related unit/integration/web tests
+Expected outcome:
+  - regional admin can compose one or more category-and-quantity lines using the approved category catalog
+  - replenishment submission sends only a transient VK request and does not mutate stock or create a persisted inventory entity
+  - central recipients are resolved only from active `central_admin` accounts of the central headquarters with configured `vk_peer_id` bindings
+  - if no reachable target exists or delivery cannot be completed successfully, the result remains visibly non-successful and retryable
+Verification: failing tests are written first for recipient resolution, transient no-persistence semantics, and visible non-success outcomes before implementation is marked complete
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) only if implementation reveals a mismatch with the approved evidence model
+Done condition: the transient send path exists with approved routing and non-success semantics, without inventing persistence or stock side effects
 
 #### T037
 
 - [ ] T037 [US3] Implement explicit failure and retry UX without persistence in `internal/web/regional/` and `internal/messaging/`
 Type: frontend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T036
-Inputs / required context: clarified VK failure rule, technical baseline sections 4, 6, and 7
-Expected touched areas: `internal/web/regional/`, `internal/messaging/`
-Expected outcome: the user can see that the request was not sent, understand that no inventory document was created, and retry safely
-Verification: failure path never implies accepted success and keeps success/failure states clearly distinguishable
+Inputs / required context: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md), `UIR-009`, `UIR-010`, `UIR-030`, the approved route `/regional/replenishment`, and the post-`H1` thin-handler rules
+Expected touched areas: `internal/web/regional/`, `web/templates/regional/`, `internal/messaging/`, `internal/platform/`, and related regional web tests
+Expected outcome:
+  - `/regional/replenishment` has a clear path from the regional workspace
+  - the form makes it explicit before send that the action creates a VK message only and does not create a stored document or change stock
+  - success, missing-binding failure, and VK transport failure are understandable Russian states
+  - retry is visible after failure and does not imply a persisted draft or previously stored request
+  - empty, validation, and system-error states remain understandable in Russian
+Verification: failure path never implies accepted success, retry behavior remains understandable, and the UX does not add an overengineered confirmation/persistence model that is outside approved scope
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
-Done condition: replenishment UI matches the approved success/failure semantics
+Done condition: replenishment UX matches the approved transient send, failure, and retry semantics end to end
 
 #### T038
 
-- [ ] T038 [US3] Verify Slice S5 and update replenishment docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T038 [US3] Verify Slice S5, add `make demo-s5`, and update replenishment smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 Type: docs
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T037
-Inputs / required context: S5 independent validation target
-Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: replenishment behavior is validated and documented for future implementation chats, including user-facing state evidence
-Verification: smoke scenario covers success path, visible retryable failure path, and Russian user-facing guidance
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
-Done condition: Slice S5 has durable verification evidence and acceptance trace
+Inputs / required context: S5 independent validation target, the S5 testing/UX baselines, and the post-`H1` no-regression expectations
+Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and any demo seed/runbook docs needed for `make demo-s5`
+Expected outcome:
+  - `make demo-s5` exists
+  - a Russian manual note for `S5` exists under `tests/smoke/`
+  - docs record successful send, missing-binding failure, VK-transport failure, retry behavior, and the no-persistence/no-stock-change rule
+  - the next chat can start from a stable S5 evidence package instead of reconstructing request semantics from scratch
+Verification: smoke/manual evidence covers successful send, missing reachable target, VK failure, visible retry, and proof that no replenishment inventory entity or stock mutation was created
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
+Done condition: Slice S5 has explicit verification evidence, demo/manual handoff, and doc sync strong enough that `S6` or polish work does not need to reopen `S5`
 
 ### Slice ID: S6
 Slice name: Reference-data management screens

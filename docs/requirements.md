@@ -48,8 +48,9 @@ regional headquarters:
 6. System notifies the responsible headquarters admin through VK on low stock
    using configured `vk_peer_id` bindings.
 7. Regional admin sends a replenishment request through the interface; the
-   request is delivered to configured central-admin VK recipients without
-   becoming a stored inventory entity.
+   request is delivered to active `central_admin` recipients of the central
+   headquarters through configured `vk_peer_id` bindings without becoming a
+   stored inventory entity.
 
 ## Business Rules
 
@@ -74,7 +75,9 @@ regional headquarters:
 - Discrepancy and low-stock notifications resolve recipients from in-scope
   admin accounts with configured `vk_peer_id`; missing bindings do not roll
   back already committed stock changes.
-- Replenishment requests are transient and are not stored as database entities.
+- Replenishment requests are transient operational messages composed from one
+  or more category-and-quantity lines, do not change stock directly, and are
+  not stored as database entities.
 - Donor and recipient data are excluded from MVP.
 - Expiration dates are fully excluded from MVP.
 - Shipment photos are optional and are only supported for shipments.
@@ -105,6 +108,9 @@ regional headquarters:
 - Regional shipment reception does not expose shipment-photo viewing in MVP.
 - Replenishment request failure in VK must be visible to the user and must not
   be treated as success.
+- The replenishment-request screen must explain before send that the action
+  creates only a VK message, does not reserve or change stock, and does not
+  create a stored inventory document.
 - A low-stock breach must remain visible in the relevant regional stock/work
   context even if no reachable `vk_peer_id` binding exists or VK delivery
   fails.

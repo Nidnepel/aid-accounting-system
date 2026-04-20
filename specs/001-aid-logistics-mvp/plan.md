@@ -273,19 +273,29 @@ separate SPA frontend.
 
 - **Goal**: close the coordination loop with replenishment requests
 - **User value**: region can request more aid directly through the system
-- **Scenario covered**: replenishment request is sent through VK or explicitly
-  shown as failed and retryable
-- **Backend work**: transient request composition, VK send behavior, explicit
-  non-success handling without persistence
-- **Frontend work**: replenishment request form, success/failure states, retry
-- **Integration work**: VK replenishment request delivery
-- **Verification approach**: integration checks for success/failure paths and
-  smoke check for retry behavior
-- **Documentation impact**: describe non-persisted request semantics and VK
-  failure behavior
-- **Risks / simplifications**: no outbox, no background retry worker
+- **Scenario covered**: regional admin composes one or more replenishment
+  lines, sends a transient VK request to configured central-admin recipients,
+  and sees an explicit success or visible non-success result with retry
+- **Backend work**: transient request composition, central-recipient
+  resolution, VK send behavior, and explicit non-success handling without
+  persistence or stock mutation
+- **Frontend work**: `/regional/replenishment`, Russian explanatory copy about
+  transient send semantics, unmistakable success/failure states, and retry
+- **Integration work**: VK replenishment request delivery through persisted
+  `vk_peer_id` bindings for active `central_admin` recipients of the central
+  headquarters
+- **Architecture-style expectations**: handlers stay thin, orchestration lives
+  in a focused service near the messaging boundary, and `S5` must not invent a
+  persistence or queue layer
+- **Verification approach**: test-first send semantics, interaction-focused
+  checks for success/missing-binding/transport-failure behavior, and smoke
+  check for retry behavior
+- **Documentation impact**: describe non-persisted request semantics,
+  user-facing retry behavior, and manual demo evidence
+- **Risks / simplifications**: no outbox, no background retry worker, no
+  hidden deduplication of repeated retry attempts
 - **Done condition**: request is either delivered through VK or shown as not
-  sent with retry available
+  sent with retry available, without implying stored-document semantics
 - **Dependencies**: S0, logically after S4
 
 ### Slice S6

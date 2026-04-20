@@ -150,7 +150,7 @@ Invalid uses:
 
 ## Applying The Style To Upcoming Operational Slices
 
-For future stock-affecting slices such as `S4` and `S5`, the approved default
+For future operational slices such as `S4` and `S5`, the approved default
 is:
 
 - keep HTTP handlers thin and let them coordinate request parsing, service
@@ -174,6 +174,17 @@ For `S4` specifically, this means:
 - implementation should reuse the current route family and composition-root
   assembly rather than introducing a new package taxonomy or extra framework
   layer
+
+For `S5` specifically, this means:
+
+- replenishment-request composition and send/result orchestration should live
+  in a focused service near the messaging boundary, not in
+  `internal/web/regional/`
+- category lookup, central-recipient lookup, and VK delivery should be reached
+  through narrow consumer-owned interfaces near the workflow that uses them
+- because the flow is transient, implementation should not introduce a new
+  persistence-oriented replenishment aggregate, queue, or outbox if a focused
+  service plus existing adapters is sufficient
 
 ## Current Hardening Direction
 

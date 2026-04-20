@@ -318,10 +318,33 @@ Project standard:
 ### S5
 
 - Required evidence:
-  - integration checks for replenishment success, missing-target-binding failure, and VK-delivery failure
-  - smoke scenario for retryable failure
+  - `T036` marked and executed as test-first for transient send semantics,
+    recipient resolution, and visible non-success outcomes
+  - service/integration checks for replenishment success,
+    missing-target-binding failure, and VK-delivery failure
+  - interaction-focused tests around central-recipient lookup and VK transport
+    behavior
+  - smoke/manual scenario for `replenishment success -> failure -> retry`
+  - `make demo-s5`
+  - `tests/smoke/s5-replenishment-request.md`
 - Main risk:
   - request shown as accepted when VK send failed
+- Testing-style notes:
+  - table-driven tests remain the default for transient request validation and
+    send-result mapping
+  - `mockery` is expected when central-recipient lookup and VK transport
+    interactions need explicit expectation checks
+  - focused handler tests may keep simple stubs when they remain clearer than
+    generated mocks
+- Required command set:
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make test-cover`
+  - startup with `GET /healthz` if handler wiring changes as part of `S5`
 
 ### S6
 

@@ -102,8 +102,9 @@ without creating a stored request record.
    responsible for that headquarters that have configured `vk_peer_id`
    bindings.
 2. **Given** a regional admin needs more aid, **When** the admin submits a
-   replenishment request from the interface, **Then** configured central-admin
-   recipients receive the request as a VK message and no replenishment-request
+   replenishment request from the interface, **Then** active `central_admin`
+   recipients of the central headquarters that have configured `vk_peer_id`
+   bindings receive the request as a VK message and no replenishment-request
    record is stored as an inventory document.
 
 ---
@@ -202,9 +203,9 @@ reference data.
   recipients from configured `vk_peer_id` bindings.
 - **FR-021**: The system MUST allow a regional admin to create a replenishment
   request from the interface by selecting categories and quantities.
-- **FR-022**: The system MUST deliver each replenishment request to the central
-  admin recipients resolved from configured `vk_peer_id` bindings as a VK
-  message.
+- **FR-022**: The system MUST deliver each replenishment request to the active
+  `central_admin` recipients assigned to the central headquarters and resolved
+  from configured `vk_peer_id` bindings as a VK message.
 - **FR-023**: If VK is unavailable during replenishment-request submission, the
   system MUST show a sending error, MUST NOT treat the request as sent, and
   MUST allow the user to retry.
@@ -239,6 +240,8 @@ reference data.
 - **FR-037**: The system MUST reject any distribution attempt whose requested
   quantities would reduce the derived stock of the acting regional
   headquarters below zero.
+- **FR-038**: One replenishment-request submission MUST support one or more
+  category-and-quantity lines within the same transient send attempt.
 
 ### Interface-Facing Requirements
 
@@ -327,6 +330,11 @@ reference data.
   regional stock context even when no reachable `vk_peer_id` binding exists or
   VK delivery fails, and the UI MUST NOT imply that alert delivery is the same
   thing as stock truth.
+- **UIR-030**: The replenishment-request flow MUST explain before send that it
+  creates only a transient VK message, does not change stock, and does not
+  create a stored inventory document; if delivery is not completed
+  successfully, the UI MUST keep the outcome visibly non-successful and allow
+  retry.
 
 ### Key Entities *(include if feature involves data)*
 

@@ -238,6 +238,15 @@ What this means in practice:
 - `required update` Failure states must explicitly distinguish VK transport
   failure from missing configured recipient bindings and must not imply that
   the request was accepted.
+- `required update` The form should support one or more category-and-quantity
+  lines in a readable table/composer layout.
+- `required update` The screen should explain before send that stock does not
+  change and no stored document is created.
+- `required update` A separate confirmation page is not required for `S5`; the
+  transient send semantics should be clear directly on the form to avoid
+  overengineering.
+- `required update` If the category catalog is empty, the page should show a
+  clear Russian empty state instead of a broken submission flow.
 
 ## 8. Workflow Integration
 
