@@ -88,10 +88,11 @@ separate SPA frontend.
 
 - category management screen
 - headquarters management screen
+- admin-account management screen
 
 ### Cut First If Needed
 
-- reference-data management screens
+- reference-data and account-management screens
 - richer list polish and convenience filters
 - any photo previewing beyond explicit open-on-demand
 
@@ -107,6 +108,7 @@ separate SPA frontend.
 - `S4`: Regional distribution and low-stock alerts
 - `S5`: Replenishment request and VK failure handling
 - `S6`: Reference-data management screens
+- `S7`: Admin-account management screens
 
 ## Detailed Slice Plan
 
@@ -125,7 +127,8 @@ separate SPA frontend.
 - **Verification approach**: test-first for role and headquarters boundaries;
   smoke check for login and role routing
 - **Documentation impact**: update startup/login instructions and role behavior
-- **Risks / simplifications**: no password reset, no account management UI
+- **Risks / simplifications**: no self-service password reset, no account
+  management UI in the initial access slice
 - **Done condition**: both roles can access only their allowed working area
 - **Dependencies**: none
 
@@ -305,22 +308,54 @@ separate SPA frontend.
 - **User value**: central admin can manage reference data through UI
 - **Scenario covered**: central admin creates or updates categories and
   headquarters used by later flows
-- **Backend work**: category and headquarters reference-data management
-- **Frontend work**: basic category and headquarters management screens
+- **Backend work**: category and headquarters reference-data management with
+  immutable category units after creation and a preserved single-central
+  invariant
+- **Frontend work**: category list/create/edit screens plus headquarters
+  list/create/edit screens inside the central-admin workspace
 - **Integration work**: none
 - **Verification approach**: focused CRUD verification plus smoke check that
   core flows can use created reference data
 - **Documentation impact**: update startup assumptions and admin reference-data
   instructions
-- **Risks / simplifications**: this is the first cut candidate if time is
-  tight
-- **Done condition**: reference data can be managed through UI
+- **Risks / simplifications**: no delete flow, no category-unit mutation, no
+  headquarters-kind mutation, and no second central-headquarters creation flow
+- **Done condition**: category and headquarters reference data can be managed
+  through UI without reopening threshold ownership or account-management scope
 - **Dependencies**: S0
+
+### Slice S7
+
+- **Goal**: remove dependence on direct database edits for ongoing admin-account
+  onboarding and maintenance after the first bootstrap account exists
+- **User value**: central admin can create, update, and soft-disable admin
+  accounts without leaving the approved web interface
+- **Scenario covered**: central admin creates new central/regional admins,
+  updates password and `vk_peer_id`, disables an old account, and the auth +
+  routing rules continue to respect role, headquarters, and `is_active`
+- **Backend work**: account-management service/repository support, auth checks
+  for inactive accounts, and last-active-central-admin protection
+- **Frontend work**: account list plus separate create/edit flows in the
+  central-admin workspace with Russian validation and state messaging
+- **Integration work**: no new external integration; reuse the existing
+  `vk_peer_id` and auth model
+- **Verification approach**: test-first account rule coverage plus smoke checks
+  for create -> login -> disable -> login denied
+- **Documentation impact**: update bootstrap/account-management guidance,
+  acceptance evidence, and the operator handoff for the remaining project
+- **Risks / simplifications**: initial `central_admin` bootstrap remains
+  manual-in-DB, no self-service password recovery, no hard delete, and existing
+  role/headquarters assignment remain immutable
+- **Done condition**: ongoing admin-account management no longer requires direct
+  database edits after the first bootstrap account exists
+- **Dependencies**: S0, practically after S6 because regional-admin creation
+  relies on the final headquarters reference-data UX
 
 ## Dependencies and Implementation Order
 
-- `S0 -> S1 -> S1* -> S1R -> S2 -> S3 -> S4 -> S5`
-- `S6` depends on S0 but stays late and cuttable
+- `S0 -> S1 -> S1* -> S1R -> S2 -> S3 -> S4 -> S5 -> S6 -> S7`
+- `S6` and `S7` remain late administrative slices after the core logistics
+  chain is proven
 - Within each slice:
   - backend rules first
   - frontend flow bound to approved behavior

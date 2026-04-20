@@ -22,12 +22,13 @@ regional headquarters:
 - regional distribution
 - low-stock alerting
 - replenishment request messaging through VK
+- admin-account management through central-admin UI after initial bootstrap
 
 ## Actors
 
-- **Central admin**: manages central intake, central stock, shipments, category
-  and headquarters reference data, and receives discrepancy/replenishment
-  notifications.
+- **Central admin**: manages central intake, central stock, shipments,
+  category/headquarters reference data, admin accounts, and receives
+  discrepancy/replenishment notifications.
 - **Regional admin**: is bound to exactly one regional headquarters and manages
   shipment reception, discrepancy capture, regional distribution, replenishment
   requests, and threshold configuration for the administered headquarters.
@@ -51,6 +52,10 @@ regional headquarters:
    request is delivered to active `central_admin` recipients of the central
    headquarters through configured `vk_peer_id` bindings without becoming a
    stored inventory entity.
+8. Central admin creates and updates categories and headquarters through the
+   interface instead of relying only on manual preloading.
+9. Central admin creates and maintains admin accounts through the interface
+   after the first bootstrap account already exists.
 
 ## Business Rules
 
@@ -78,6 +83,19 @@ regional headquarters:
 - Replenishment requests are transient operational messages composed from one
   or more category-and-quantity lines, do not change stock directly, and are
   not stored as database entities.
+- The first `central_admin` account may be provisioned manually in the database
+  before UI-based account management exists.
+- Admin account lifecycle in MVP uses soft-disable through `is_active`; the UI
+  does not hard-delete `user_account` records.
+- A new `regional_admin` must be created with exactly one regional
+  headquarters assignment; a new `central_admin` must bind to the central
+  headquarters.
+- Existing admin role and headquarters assignment stay immutable in the MVP UI;
+  replacing either requires a new account plus optional deactivation of the old
+  one.
+- Inactive admin accounts cannot authenticate and are excluded from outbound VK
+  routing.
+- The system must prevent disabling the last active `central_admin`.
 - Donor and recipient data are excluded from MVP.
 - Expiration dates are fully excluded from MVP.
 - Shipment photos are optional and are only supported for shipments.
@@ -96,6 +114,13 @@ regional headquarters:
   final commit.
 - Threshold screens must show which headquarters and categories the thresholds
   belong to and keep current threshold values readable in the UI.
+- Category-management and headquarters-management screens remain separate from
+  admin-account-management screens in the central route family.
+- Admin-account-management screens must clearly show login, role,
+  headquarters, optional `vk_peer_id`, and active/inactive state in Russian.
+- Existing account role and headquarters assignment must be visible as
+  immutable in the edit flow, while password replacement, `vk_peer_id`, and
+  activation state remain editable.
 - Authenticated workspaces must expose a visible logout action.
 - Authenticated operational screens must provide a clear path back to the
   corresponding headquarters workspace.
@@ -135,6 +160,11 @@ regional headquarters:
   threshold.
 - Replenishment request is not considered sent if VK is unavailable or if no
   target central-admin `vk_peer_id` binding is configured.
+- Central admin cannot disable the last active `central_admin` account.
+- Regional admin account cannot be created without selecting exactly one
+  regional headquarters.
+- Central admin account cannot be created or edited against a non-central
+  headquarters.
 
 ## Artifact Traceability
 

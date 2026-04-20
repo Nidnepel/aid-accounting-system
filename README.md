@@ -122,7 +122,7 @@ chat.
 
 ## Implementation Status
 
-Current implemented scope on the active implementation branch:
+Current implemented scope on the current merged baseline:
 
 - `S0`: login/logout, session-backed role boundaries, central/regional landing shells
 - `S1`: central intake registration, movement-ledger write path, derived central stock page, intake confirmation flow
@@ -155,6 +155,18 @@ Current S5 delivery state:
 - replenishment remains a transient VK send attempt, routed only through active central-admin `user_account.vk_peer_id` bindings of the central headquarters
 - replenishment failure stays visibly non-successful and retryable, while stock remains unchanged and no stored replenishment document is created
 - the next implementation execution point is `T039`
+
+Current approved remaining frontier:
+
+- `S6`: central-admin reference-data management for categories and headquarters only
+- `S7`: central-admin account-management UI for ongoing admin onboarding and maintenance after the first bootstrap account already exists
+- `T042-T043`: final cross-slice verification matrix, evidence register, and project-level handoff sync
+
+Important remaining-scope defaults:
+
+- the initial `central_admin` bootstrap account remains manual-in-DB
+- `S6` does not include threshold management or account management
+- `S7` does not introduce hard delete, self-service password recovery, mutable role reassignment, or mutable headquarters reassignment for existing accounts
 
 ## Local Demo Workflow
 

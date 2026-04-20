@@ -148,9 +148,9 @@ Invalid uses:
 - wrapping already simple code with extra indirection without a concrete gain
 - inventing abstractions for dependencies that are not meaningfully substituted
 
-## Applying The Style To Upcoming Operational Slices
+## Applying The Style To Remaining Slices
 
-For future operational slices such as `S4` and `S5`, the approved default
+For future and remaining slices such as `S4`, `S5`, `S6`, and `S7`, the approved default
 is:
 
 - keep HTTP handlers thin and let them coordinate request parsing, service
@@ -185,6 +185,28 @@ For `S5` specifically, this means:
 - because the flow is transient, implementation should not introduce a new
   persistence-oriented replenishment aggregate, queue, or outbox if a focused
   service plus existing adapters is sufficient
+
+For `S6` specifically, this means:
+
+- category/headquarters rules should stay in focused `internal/reference/`
+  services or repositories rather than drifting into handlers or templates
+- implementation should not introduce a generic CRUD framework, shared admin
+  backoffice engine, or cross-module repository abstraction just to support two
+  reference screens
+- immutable unit/kind behavior should be enforced in focused workflow logic and
+  reflected by handlers/templates, not silently ignored in the view layer
+
+For `S7` specifically, this means:
+
+- account-management orchestration should stay inside focused `internal/access/`
+  services, not inside `internal/web/central/` handlers
+- last-active-central-admin protection and inactive-auth rejection belong to
+  services and auth boundaries, not to template-only checks
+- consumer-owned interfaces should stay close to account-management workflows
+  if session/auth or recipient-resolution collaborators need to be abstracted
+- implementation must not introduce a generic identity-management subsystem,
+  role-mutation engine, or reusable admin CRUD framework that exceeds approved
+  MVP scope
 
 ## Current Hardening Direction
 

@@ -25,7 +25,7 @@ For project-specific terms, define:
 | `readiness gate` | A formal check that an artifact set or batch is ready for the next phase | planning and batch decisions | A vague feeling that the project is "probably ready" |
 | `quality gate` | A required verification checkpoint such as build, tests, lint, smoke checks, docs sync, or self-review | `AGENTS.md`, `docs/testing-strategy.md` | Optional nice-to-have checks |
 | `batch` | A near-term group of slices or tasks delivered as one execution wave | `docs/tasks.md`, `specs/001-aid-logistics-mvp/tasks.md` | The whole MVP at once |
-| `vertical slice` | A small end-to-end feature crossing only the minimum necessary layers | `S0-S6`, plan and tasks artifacts | A purely backend-only or frontend-only horizontal chunk |
+| `vertical slice` | A small end-to-end feature crossing only the minimum necessary layers | `S0-S7`, plan and tasks artifacts | A purely backend-only or frontend-only horizontal chunk |
 | `hardening` | Strengthening artifacts, rules, or handoff clarity without adding new product scope | planning and documentation phases | Normal feature implementation |
 | `seed / bootstrap data` | Initial records needed so the app can start or be meaningfully checked | startup and local manual verification | Arbitrary demo records with no role in startup flow |
 | `ledger` | The append-only movement journal that acts as stock truth | inventory model, architecture, technical baseline | Generic logs or any event history |
@@ -66,5 +66,8 @@ For project-specific terms, define:
 | `Low-stock alert` | A VK notification and UI signal sent to the admin responsible for the affected headquarters | alerts, VK integration | A dashboard-only warning with no routing rule |
 | `Replenishment request` | A transient user-initiated VK message composed from one or more category lines; it does not change stock and is not stored as an inventory entity | regional flow, VK integration | A persisted inventory document |
 | `VK recipient binding` | The optional persisted `vk_peer_id` stored on an admin account and used to resolve who receives outbound VK messages | access model, messaging, S3-S5 tasks | A nickname, screen name, or one global environment variable for all recipients |
+| `Bootstrap central admin` | The very first `central_admin` account created manually in the database before UI-based account management exists | `S0`, `S7`, technical baseline, planning artifacts | The normal ongoing way to create every later admin account |
+| `Soft-disable` | Setting `user_account.is_active = false` so an account remains in history but can no longer authenticate or receive routed VK notifications | access model, S7 account-management rules, technical baseline | Hard delete of an account row |
+| `Admin account management` | Central-admin-only UI for listing, creating, updating, and soft-disabling `central_admin` and `regional_admin` accounts within approved immutable role/headquarters rules | `S7`, tasks, acceptance artifacts | Self-service user profile management, role migration, or hard-delete operations |
 | `Movement history` | The traceable record of intake, shipment, reception, and distribution operations | inventory model, verification, thesis notes | A mutable current-balance table |
 | `Shipment photo` | Optional photo evidence attached to a shipment and opened only on explicit request | media handling, security checks | Public gallery content or generic file storage |

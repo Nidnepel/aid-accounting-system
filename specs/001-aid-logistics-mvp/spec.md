@@ -111,27 +111,62 @@ without creating a stored request record.
 
 ### User Story 4 - Maintain Reference Data For MVP Operations (Priority: P4)
 
-As a central admin, I need to maintain headquarters and category reference data,
-and as a headquarters admin, I need to configure my own thresholds, so that
-core logistics can continue without manual back-office workarounds.
+As a central admin, I need to maintain headquarters and category reference data
+through the interface so that core logistics can continue without manual
+preloading or back-office workarounds.
 
 **Why this priority**: This improves operational self-sufficiency, but the core
 MVP logistics chain can still function before these administrative screens are
 fully delivered.
 
 **Independent Test**: Can be fully tested by creating or updating categories and
-headquarters through the interface, assigning threshold values for one
-headquarters, and verifying that later logistics operations use the updated
-reference data.
+headquarters through the interface and verifying that later logistics
+operations use the updated reference data.
 
 **Acceptance Scenarios**:
 
 1. **Given** the central admin needs a new tracked aid type, **When** the admin
    creates a category with its unit of measure, **Then** that category becomes
    available for future intake, shipment, and distribution operations.
-2. **Given** an admin is responsible for a headquarters, **When** the admin
-   updates low-stock thresholds for categories in that headquarters, **Then**
-   those thresholds apply to alerts for that headquarters only.
+2. **Given** the central admin needs another regional operating unit, **When**
+   the admin creates or updates a regional headquarters record, **Then** later
+   shipment and stock workflows can use that headquarters without direct
+   database edits.
+
+---
+
+### User Story 5 - Manage Admin Accounts For MVP Operations (Priority: P5)
+
+As a central admin, I need to create and maintain admin accounts after the
+initial bootstrap so that operational onboarding, disablement, and VK routing
+do not require direct database edits.
+
+**Why this priority**: The first central admin may still be provisioned
+manually, but ongoing project operation is not self-sufficient if every new
+regional admin, additional central admin, password change, or `vk_peer_id`
+change still requires database access.
+
+**Independent Test**: Can be fully tested by creating new central and regional
+admin accounts through the interface, updating password and `vk_peer_id`,
+disabling one account, and verifying that authentication and routing rules
+continue to respect role, headquarters, and `is_active`.
+
+**Acceptance Scenarios**:
+
+1. **Given** the central admin needs a new regional operator, **When** the
+   admin creates a `regional_admin` account with login, password, and one
+   regional headquarters assignment, **Then** that account can authenticate
+   into the regional workspace for that headquarters only.
+2. **Given** the central admin needs an additional central operator, **When**
+   the admin creates a `central_admin` account with an optional `vk_peer_id`,
+   **Then** that account belongs to the central headquarters and can
+   participate in central-only flows and routed notifications.
+3. **Given** an existing admin account must be updated or disabled, **When**
+   the central admin changes the password or `vk_peer_id`, or toggles
+   `is_active`, **Then** the account keeps its existing role and headquarters,
+   inactive accounts can no longer authenticate or receive routed
+   notifications, and the UI rejects attempts to disable the last active
+   `central_admin`.
 
 ### Edge Cases
 
@@ -150,6 +185,13 @@ reference data.
 - Attaching multiple photos to a single shipment.
 - Operating the MVP without the late-stage reference-data UI and relying on
   preloaded data.
+- Attempting to create a regional admin without assigning exactly one regional
+  headquarters.
+- Attempting to create or edit a central admin so that it points outside the
+  central headquarters.
+- Attempting to disable the last active `central_admin`.
+- Attempting to change an existing account's role or headquarters assignment
+  through the MVP UI.
 
 ## Requirements *(mandatory)*
 
@@ -242,6 +284,27 @@ reference data.
   headquarters below zero.
 - **FR-038**: One replenishment-request submission MUST support one or more
   category-and-quantity lines within the same transient send attempt.
+- **FR-039**: The system MUST allow the central admin to create and maintain
+  admin accounts used in MVP operations after the initial central-admin
+  bootstrap.
+- **FR-040**: The first `central_admin` account MAY remain provisioned manually
+  outside the web UI, but subsequent operational account management MUST be
+  available through the central-admin interface.
+- **FR-041**: Admin-account management MUST allow creating new
+  `central_admin` and `regional_admin` accounts with login, initial password,
+  and optional `vk_peer_id`, while enforcing that `central_admin` binds to the
+  central headquarters and `regional_admin` binds to exactly one regional
+  headquarters.
+- **FR-042**: Admin-account management MUST allow editing login, replacing
+  password, updating optional `vk_peer_id`, and toggling `is_active` for an
+  existing account.
+- **FR-043**: Existing account role and headquarters assignment MUST remain
+  immutable in the MVP UI; if an admin needs a different role or headquarters,
+  the system uses a new account plus optional deactivation of the old one.
+- **FR-044**: Inactive admin accounts MUST NOT authenticate and MUST NOT be
+  selected as outbound VK recipients.
+- **FR-045**: The system MUST NOT hard-delete admin accounts through the MVP UI
+  and MUST reject any attempt to disable the last active `central_admin`.
 
 ### Interface-Facing Requirements
 
@@ -335,11 +398,24 @@ reference data.
   create a stored inventory document; if delivery is not completed
   successfully, the UI MUST keep the outcome visibly non-successful and allow
   retry.
+- **UIR-031**: The central-admin interface MUST provide separate management
+  screens for categories, headquarters, and admin accounts inside the approved
+  central route family.
+- **UIR-032**: The admin-account-management flow MUST show login, role,
+  headquarters, optional `vk_peer_id`, and account status in readable Russian
+  list and form states.
+- **UIR-033**: The edit-account flow MUST display role and headquarters
+  assignment as immutable for existing accounts and MUST make deactivation a
+  visible soft-disable action rather than a delete.
+- **UIR-034**: The account-management flow MUST let a central admin set an
+  initial password for a new account and replace the password of an existing
+  account without implying self-service recovery.
 
 ### Key Entities *(include if feature involves data)*
 
 - **User Account**: A local admin account with role, headquarters assignment,
-  and an optional `vk_peer_id` binding used for operational VK delivery.
+  soft-disable state via `is_active`, and an optional `vk_peer_id` binding used
+  for operational VK delivery.
 - **Headquarters**: A central or regional operating unit that owns its own stock
   balances, threshold settings, and operational context.
 - **Category**: A tracked aid type with a name and unit of measure that is used

@@ -71,7 +71,7 @@ Decision status legend used below:
 | Database | PostgreSQL as the only transactional data store | `confirmed` | Already approved architecturally and required for a shared movement ledger |
 | DB access | `database/sql` with `pgx/v5` stdlib driver and hand-written SQL | `confirmed` | Avoids ORM and code-generation drift while staying simple and explicit |
 | Migration approach | SQL-first migrations managed with `goose` | `confirmed` | Gives one migration workflow for all future chats instead of tool-by-tool divergence |
-| Auth model | Local user accounts stored in PostgreSQL with role and headquarters assignment | `confirmed` | Prevents future chats from introducing external auth or inconsistent user models |
+| Auth model | Local user accounts stored in PostgreSQL with role, headquarters assignment, activation state, and optional `vk_peer_id` routing binding | `confirmed` | Prevents future chats from introducing external auth, ambiguous account lifecycle rules, or inconsistent user models |
 | Session approach | Cookie-backed authenticated sessions using `scs/v2`; MVP session store may be in-memory because deployment is single-instance | `confirmed` | Fixes session direction now and avoids JWT vs server-session divergence |
 | Password handling | Passwords stored only as secure hashes; plain-text credentials are forbidden beyond one-time bootstrap/seeding | `confirmed` | Ensures consistent minimum security expectations across chats |
 | File upload | Standard multipart form upload handled inside the Go app | `confirmed` | Aligns with HTML-first forms and avoids separate media upload APIs |
@@ -148,7 +148,7 @@ Decision status legend used below:
 |---|---|---|
 | `cmd/demo-seed/` | Local demo reset and seed command for slice-level manual verification | `confirmed` |
 | `cmd/server/` | Application entrypoint and startup wiring | `confirmed` |
-| `internal/access/` | Local auth, role checks, session-aware access rules | `confirmed` |
+| `internal/access/` | Local auth, admin-account management rules, role checks, and session-aware access rules | `confirmed` |
 | `internal/demo/` | Local demo package metadata, seed helpers, and manual-check runbook output | `confirmed` |
 | `internal/reference/` | Headquarters, categories, thresholds | `confirmed` |
 | `internal/inventory/` | Movement ledger and derived stock balance logic | `confirmed` |
@@ -216,6 +216,7 @@ Decision status legend used below:
   - shipment creation and tracking
   - category management
   - headquarters management
+  - admin-account management
 - `confirmed` Regional admin routes cover:
   - regional stock for the assigned headquarters only
   - shipment reception
@@ -244,6 +245,10 @@ within these boundaries.
 - `GET/POST /central/shipments/new`
 - `GET/POST /central/reference/categories`
 - `GET/POST /central/reference/headquarters`
+- `GET /central/accounts`
+- `GET/POST /central/accounts/new/central`
+- `GET/POST /central/accounts/new/regional`
+- `GET/POST /central/accounts/{accountID}/edit`
 - `GET /regional/stock`
 - `GET /regional/shipments`
 - `GET/POST /regional/shipments/{shipmentID}/receive`
@@ -294,7 +299,7 @@ within these boundaries.
 
 | Object | Purpose | Status |
 |---|---|---|
-| `user_account` | Local credentials, role, headquarters assignment, and optional `vk_peer_id` recipient binding | `confirmed` |
+| `user_account` | Local credentials, role, headquarters assignment, `is_active` soft-disable state, and optional `vk_peer_id` recipient binding | `confirmed` |
 | `headquarters` | Central and regional headquarters reference data | `confirmed` |
 | `category` | Tracked aid category and unit of measure | `confirmed` |
 | `low_stock_threshold` | Threshold per category within a headquarters | `confirmed` |
@@ -318,6 +323,9 @@ within these boundaries.
 - `confirmed` One `user_account` may carry an optional `vk_peer_id` binding for
   outbound VK routing; runtime recipient resolution does not depend on
   nicknames or screen names.
+- `confirmed` Inactive `user_account` rows remain part of history and
+  recipient-binding persistence, but they must not authenticate and must not be
+  selected as outbound VK recipients.
 - `confirmed` Each finalized intake, shipment, reception, and distribution
   yields one or more `movement_entry` records.
 - `confirmed` `movement_entry` rows link to the exact source line that caused
@@ -372,7 +380,8 @@ within these boundaries.
 | `S3` | `shipment_reception`, reception detail lines, `movement_entry` | `confirmed` |
 | `S4` | `distribution`, `distribution_line`, `low_stock_threshold`, `movement_entry` | `confirmed` |
 | `S5` | existing stock/category data plus transient replenishment payload | `confirmed` |
-| `S6` | `headquarters`, `category`, `low_stock_threshold` | `confirmed` |
+| `S6` | `headquarters`, `category` | `confirmed` |
+| `S7` | `user_account`, `headquarters` | `confirmed` |
 
 ## 6. Project-Wide Conventions
 
@@ -761,7 +770,10 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 
 - Technical context:
   - categories and headquarters are existing reference entities
-  - this slice is late and cuttable
+  - this slice is a late administrative slice after core logistics
+  - category `unit_of_measure` remains immutable after creation
+  - headquarters kind remains immutable after creation
+  - the single-central-headquarters invariant remains fixed
 - Depends on:
   - central admin route family
   - `headquarters`
@@ -772,6 +784,33 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 - Must not be reconsidered locally:
   - moving this slice ahead of core logistics if deadline pressure exists
   - delegating category/headquarters maintenance to regional admins
+  - category delete or unit mutation as MVP behavior
+  - headquarters-kind mutation or second-central-headquarters creation flow
+
+### Slice S7 - Admin Account Management
+
+- Technical context:
+  - the first bootstrap `central_admin` remains manual-in-DB and outside UI scope
+  - ongoing account management happens only in the central-admin route family
+  - `is_active` is the approved soft-disable mechanism; hard delete is excluded
+  - `vk_peer_id` remains optional on create/edit
+  - existing role and headquarters assignment are immutable for an existing account
+- Depends on:
+  - delivered `user_account` auth baseline
+  - central-admin route family
+  - `headquarters`
+  - delivered `S6` headquarters reference-data UX
+- Already fixed:
+  - `central_admin` belongs to the central headquarters
+  - `regional_admin` belongs to exactly one regional headquarters
+  - outbound VK routing is resolved from persisted `user_account.vk_peer_id`
+    bindings
+- Must not be reconsidered locally:
+  - hard delete as the normal account lifecycle
+  - self-service password recovery
+  - role mutation for an existing account
+  - headquarters reassignment for an existing account
+  - disabling the last active `central_admin`
 
 ## 8. Open Questions and Deferred Decisions
 
@@ -782,7 +821,8 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 ### Deferred Decisions
 
 - exact VK endpoint details and retry telemetry
-- exact password reset/bootstrap operational process
+- self-service password recovery model beyond central-admin replacement of passwords
+- operational automation for first-account bootstrap beyond manual DB setup
 - exact photo size and file-type limits
 - exact pagination strategy if working data volume grows
 - future correction and compensating-entry workflow
