@@ -15,11 +15,11 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T041` are complete. Batch 1, the pre-`S2`
+**Current execution state**: `T001-T041D` are complete. Batch 1, the pre-`S2`
 reconciliation gate, Slice `S2`, Slice `S3`, Slice `S4`, Slice `S5`, and
-Slice `S6` are closed. `T029A-T029F` remain the completed `H1` hardening gate
+Slice `S6`, and Slice `S7` are closed. `T029A-T029F` remain the completed `H1` hardening gate
 that unlocked the post-`H1` delivery baseline for `S4` and later slices.
-The next execution point is `T041A`.
+The next execution point is `T041E`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -176,10 +176,10 @@ The next execution point is `T041A`.
 
 **Independent Test**: Central admin can create central/regional admin accounts, new accounts authenticate in the correct scope, inactive accounts cannot authenticate, and the last active `central_admin` cannot be disabled
 
-- [ ] T041A [US5] Write failing tests for account creation, immutable role/headquarters rules, inactive-auth rejection, and last-active-central-admin protection in `internal/access/*_test.go` and any required central web tests
-- [ ] T041B [US5] Implement account-management service/repository support and inactive-auth enforcement in `internal/access/` and any required wiring under `internal/platform/`
-- [ ] T041C [US5] Implement `/central/accounts`, `/central/accounts/new/central`, `/central/accounts/new/regional`, and `/central/accounts/{accountID}/edit` with Russian list/create/edit UX in `internal/web/central/`, `web/templates/central/`, and required access-facing orchestration files
-- [ ] T041D [US5] Verify Slice S7, add `make demo-s7`, and update account-management smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T041A [US5] Write failing tests for account creation, immutable role/headquarters rules, inactive-auth rejection, and last-active-central-admin protection in `internal/access/*_test.go` and any required central web tests
+- [x] T041B [US5] Implement account-management service/repository support and inactive-auth enforcement in `internal/access/` and any required wiring under `internal/platform/`
+- [x] T041C [US5] Implement `/central/accounts`, `/central/accounts/new/central`, `/central/accounts/new/regional`, and `/central/accounts/{accountID}/edit` with Russian list/create/edit UX in `internal/web/central/`, `web/templates/central/`, and required access-facing orchestration files
+- [x] T041D [US5] Verify Slice S7, add `make demo-s7`, and update account-management smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 **Checkpoint**: User Story 5 closes ongoing admin-account operations without adding hard delete, self-service recovery, or mutable role/headquarters reassignment
 

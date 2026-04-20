@@ -14,6 +14,7 @@ flowchart LR
         UC_PHOTO(["Open protected shipment photo"])
         UC_CATEGORY_REF(["Manage category reference data"])
         UC_HEADQUARTERS_REF(["Manage headquarters reference data"])
+        UC_ACCOUNT_MGMT(["Manage admin accounts"])
     end
 
     subgraph Regional["Regional Admin Use Cases"]
@@ -40,6 +41,7 @@ flowchart LR
     CA --> UC_PHOTO
     CA --> UC_CATEGORY_REF
     CA --> UC_HEADQUARTERS_REF
+    CA --> UC_ACCOUNT_MGMT
 
     RA --> UC_LOGIN
     RA --> UC_LOGOUT

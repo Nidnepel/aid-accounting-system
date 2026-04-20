@@ -151,16 +151,15 @@ Current verification evidence:
 - `go test ./tests/smoke`
 - `go test ./...`
 
-Current S6 delivery state:
+Current S7 delivery state:
 
-- `S6` is implemented on top of the hardened `H1` baseline without widening into account management, role-model changes, or threshold/headquarters ownership changes
-- category management keeps `unit_of_measure` visible but immutable after creation, and headquarters management keeps kind visible but immutable while allowing creation of regional headquarters only
-- created or updated reference data is now provably usable in downstream central intake and shipment flows through automated smoke coverage and the canonical `make demo-s6` manual path
-- the next implementation execution point is `T041A`
+- `S7` is implemented on top of the delivered `S6` reference-data baseline without widening into self-service recovery, mutable role/headquarters reassignment, or hard delete
+- central-admin-only `/central/accounts` now covers list, create, edit, password replace, manual `vk_peer_id` set/clear fallback, and soft-disable behavior
+- inactive accounts are rejected by auth, existing active-only `vk_peer_id` recipient routing remains compatible, and the UI blocks disabling the last active central administrator
+- the next implementation execution point is `T041E`
 
 Current approved remaining frontier:
 
-- `S7`: central-admin account-management UI for ongoing admin onboarding and maintenance after the first bootstrap account already exists
 - `S8`: one-time VK peer auto-binding for admin accounts after the `S7` account-management surface exists
 - `T042-T043`: final cross-slice verification matrix, evidence register, and project-level handoff sync
 
@@ -183,6 +182,7 @@ For the currently delivered slices, the supported entrypoints are:
 - `make demo-s4`
 - `make demo-s5`
 - `make demo-s6`
+- `make demo-s7`
 - `make demo-info DEMO_SLICE=s0`
 - `make demo-info DEMO_SLICE=s1`
 - `make demo-info DEMO_SLICE=s2`
@@ -190,6 +190,7 @@ For the currently delivered slices, the supported entrypoints are:
 - `make demo-info DEMO_SLICE=s4`
 - `make demo-info DEMO_SLICE=s5`
 - `make demo-info DEMO_SLICE=s6`
+- `make demo-info DEMO_SLICE=s7`
 - `make demo-smoke DEMO_SLICE=s0`
 - `make demo-smoke DEMO_SLICE=s1`
 - `make demo-smoke DEMO_SLICE=s2`
@@ -197,6 +198,7 @@ For the currently delivered slices, the supported entrypoints are:
 - `make demo-smoke DEMO_SLICE=s4`
 - `make demo-smoke DEMO_SLICE=s5`
 - `make demo-smoke DEMO_SLICE=s6`
+- `make demo-smoke DEMO_SLICE=s7`
 
 What `make demo-sX` does:
 
@@ -232,6 +234,7 @@ Slice-specific demo coverage:
 | `S4` | `make demo-s4` | regional stock page, threshold setup, distribution confirmation, visible low-stock state, non-blocking alert warning | [tests/smoke/s4-regional-distribution-and-alerts.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s4-regional-distribution-and-alerts.md) |
 | `S5` | `make demo-s5` | replenishment form, transient VK-only semantics, success/non-success states, retry, proof of no stock change | [tests/smoke/s5-replenishment-request.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s5-replenishment-request.md) |
 | `S6` | `make demo-s6` | category/headquarters reference-data management, immutable fields, and downstream usage in intake plus shipment creation | [tests/smoke/s6-reference-data-management.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s6-reference-data-management.md) |
+| `S7` | `make demo-s7` | central-admin account list, create/edit admin flows, password replace, manual `vk_peer_id` clear fallback, soft-disable and login denied | [tests/smoke/s7-admin-account-management.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s7-admin-account-management.md) |
 
 Current demo data by slice:
 
@@ -242,6 +245,7 @@ Current demo data by slice:
 - `S4`: everything from `S2`, plus seeded regional stock `Rice=9` and `Water=5` created through a received-shipment path, with threshold setup left for manual verification and optional `DEMO_VK_PEER_ID` binding on the regional demo admin for low-stock alert checks
 - `S5`: everything from `S4`, plus the replenishment form on `/regional/replenishment`; optional `DEMO_VK_PEER_ID` binds `central_admin_demo` for real delivery checks, and the regional stock stays unchanged by replenishment submission
 - `S6`: everything from `S0`, with categories intentionally left empty so the central admin creates them through `/central/reference/categories`, while the seeded central headquarters stays in place and a new regional headquarters is created through `/central/reference/headquarters` before downstream intake and shipment checks
+- `S7`: everything from `S0`, with the seeded central and regional demo accounts used as the baseline for `/central/accounts`; one regional headquarters already exists, so the central admin can immediately create additional central/regional admins through UI and then verify edit, soft-disable, and login-denied behavior
 
 Important current schema rules that still shape the demo:
 

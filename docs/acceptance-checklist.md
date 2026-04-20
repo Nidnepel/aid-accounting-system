@@ -252,17 +252,17 @@ Evidence:
 
 ### S7 - Admin-account management screens
 
-- [ ] Central admin can open the account list and see login, role, headquarters, optional `vk_peer_id`, and active state
-- [ ] Central admin can create an additional `central_admin` bound to the central headquarters
-- [ ] Central admin can create a `regional_admin` bound to exactly one regional headquarters
-- [ ] Central admin can update login, replace password, set/replace/clear `vk_peer_id`, and toggle `is_active`
-- [ ] Existing role and headquarters assignment remain immutable in the edit flow
-- [ ] Inactive accounts cannot authenticate
-- [ ] The UI prevents disabling the last active `central_admin`
-- [ ] Hard delete is not offered
-- [ ] Self-review completion is recorded
-- [ ] Docs sync is recorded
-- [ ] Manual verification path is recorded
+- [x] Central admin can open the account list and see login, role, headquarters, optional `vk_peer_id`, and active state
+- [x] Central admin can create an additional `central_admin` bound to the central headquarters
+- [x] Central admin can create a `regional_admin` bound to exactly one regional headquarters
+- [x] Central admin can update login, replace password, set/replace/clear `vk_peer_id`, and toggle `is_active`
+- [x] Existing role and headquarters assignment remain immutable in the edit flow
+- [x] Inactive accounts cannot authenticate
+- [x] The UI prevents disabling the last active `central_admin`
+- [x] Hard delete is not offered
+- [x] Self-review completion is recorded
+- [x] Docs sync is recorded
+- [x] Manual verification path is recorded
 
 ### S8 - VK peer auto-binding for admin accounts
 

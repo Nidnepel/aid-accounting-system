@@ -1,0 +1,68 @@
+{{ define "central_account_form" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    {{ if .Blocked }}
+      <p>{{ .BlockedMessage }}</p>
+      <p><a href="/central/reference/headquarters/new">Добавить региональный штаб</a></p>
+    {{ else }}
+      <form class="auth-form" method="post" action="{{ .FormAction }}">
+        <label>
+          <span>Логин</span>
+          <input type="text" name="login" value="{{ .Login }}">
+        </label>
+        <label>
+          <span>{{ .PasswordLabel }}</span>
+          <input type="password" name="password" value="{{ .Password }}">
+        </label>
+        <p>{{ .PasswordHint }}</p>
+        <label>
+          <span>Роль</span>
+          <input type="text" value="{{ .RoleLabel }}" readonly>
+        </label>
+        {{ if .RegionalHeadquartersVisible }}
+          <label>
+            <span>Региональный штаб</span>
+            <select name="headquarters_id">
+              <option value="">Выберите региональный штаб</option>
+              {{ range .RegionalHeadquarters }}
+                <option value="{{ .ID }}" {{ if .Selected }}selected{{ end }}>{{ .Name }}</option>
+              {{ end }}
+            </select>
+          </label>
+        {{ else }}
+          <label>
+            <span>Штаб</span>
+            <input type="text" value="{{ .HeadquartersLabel }}" readonly>
+          </label>
+        {{ end }}
+        <label>
+          <span>VK peer ID</span>
+          <input type="text" name="vk_peer_id" value="{{ .VKPeerID }}">
+        </label>
+        <p>Оставьте поле пустым, если привязка не нужна или ее нужно очистить вручную.</p>
+        {{ if .IsEdit }}
+          {{ if .CanDeactivate }}
+            <label>
+              <span>Аккаунт активен</span>
+              <input type="checkbox" name="is_active" value="1" {{ if .IsActive }}checked{{ end }}>
+            </label>
+          {{ else }}
+            <label>
+              <span>Аккаунт активен</span>
+              <input type="checkbox" value="1" checked disabled>
+            </label>
+          {{ end }}
+          <p>{{ .SoftDisableHint }}</p>
+        {{ end }}
+        <div class="form-actions">
+          <button type="submit">{{ .SubmitLabel }}</button>
+        </div>
+      </form>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

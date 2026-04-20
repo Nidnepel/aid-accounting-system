@@ -108,6 +108,7 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 		CategoryManager:     categoryManager,
 		RegionalHQs:         headquartersManager,
 		HeadquartersManager: headquartersManager,
+		AccountManager:      access.NewService(accessRepo),
 		ShipmentService: logistics.NewShipmentServiceWithTransactor(
 			logistics.NewSQLShipmentRepository(db),
 			logistics.NewSQLShipmentStockRepository(db),
