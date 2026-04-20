@@ -52,9 +52,9 @@ Current implementation alignment:
   distribution/low-stock alert, plus replenishment send semantics
 - `domain-model.mmd` continues to separate persisted stock-affecting truth from
   the transient replenishment message so the no-persistence rule stays visible
-- `use-cases.mmd` gives the actor/use-case overview for delivered `S0-S6`,
-  including the central-admin reference-data management surface, which is
-  useful for thesis and architecture-review material
-- `S6` did not require schema or domain-model expansion, so
+- `use-cases.mmd` gives the actor/use-case overview for delivered `S0-S7`,
+  including the central-admin reference-data and account-management surfaces,
+  which is useful for thesis and architecture-review material
+- `S6` and `S7` did not require schema or domain-model expansion, so
   `domain-model.mmd` and `database-schema.mmd` remain current without new
   entities or relations

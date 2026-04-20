@@ -34,6 +34,7 @@ type HandlerDependencies struct {
 	CategoryManager       centralnav.CategoryManager
 	RegionalHQs           reference.HeadquartersRepository
 	HeadquartersManager   centralnav.HeadquartersManager
+	AccountManager        centralnav.AccountManager
 	ShipmentService       centralnav.ShipmentService
 	ShipmentPhotos        centralnav.ShipmentPhotoService
 	RegionalShipments     regionalnav.ShipmentService
@@ -93,6 +94,9 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	if deps.HeadquartersManager == nil {
 		deps.HeadquartersManager = headquartersManagerFallback{catalog: deps.RegionalHQs}
 	}
+	if deps.AccountManager == nil {
+		deps.AccountManager = accountManagerFallback{}
+	}
 
 	renderer, err := NewRenderer()
 	if err != nil {
@@ -115,6 +119,7 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 		CategoryManager:     deps.CategoryManager,
 		RegionalHQs:         deps.RegionalHQs,
 		HeadquartersManager: deps.HeadquartersManager,
+		AccountManager:      deps.AccountManager,
 		ShipmentService:     deps.ShipmentService,
 		ShipmentPhotos:      deps.ShipmentPhotos,
 	})
@@ -192,6 +197,24 @@ func (headquartersManagerFallback) CreateHeadquarters(_ context.Context, _ refer
 
 func (headquartersManagerFallback) UpdateHeadquarters(_ context.Context, _ reference.UpdateHeadquartersInput) (reference.Headquarters, error) {
 	return reference.Headquarters{}, reference.ErrInvalidHeadquarters
+}
+
+type accountManagerFallback struct{}
+
+func (accountManagerFallback) ListAccounts(_ context.Context) ([]access.ManagedAccount, error) {
+	return nil, access.ErrInvalidAccount
+}
+
+func (accountManagerFallback) GetAccount(_ context.Context, _ int64) (access.ManagedAccount, error) {
+	return access.ManagedAccount{}, access.ErrAccountNotFound
+}
+
+func (accountManagerFallback) CreateAccount(_ context.Context, _ access.CreateAccountInput) (access.ManagedAccount, error) {
+	return access.ManagedAccount{}, access.ErrInvalidAccount
+}
+
+func (accountManagerFallback) UpdateAccount(_ context.Context, _ access.UpdateAccountInput) (access.ManagedAccount, error) {
+	return access.ManagedAccount{}, access.ErrInvalidAccount
 }
 
 func workspaceSection(renderer *Renderer, data WorkspacePageData) http.Handler {

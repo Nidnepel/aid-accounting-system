@@ -7,6 +7,7 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 
+	"github.com/Nidnepel/aid-accounting-system/internal/access"
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
 	"github.com/Nidnepel/aid-accounting-system/internal/logistics"
 	"github.com/Nidnepel/aid-accounting-system/internal/media"
@@ -44,6 +45,13 @@ type HeadquartersManager interface {
 	UpdateHeadquarters(ctx context.Context, input reference.UpdateHeadquartersInput) (reference.Headquarters, error)
 }
 
+type AccountManager interface {
+	ListAccounts(ctx context.Context) ([]access.ManagedAccount, error)
+	GetAccount(ctx context.Context, id int64) (access.ManagedAccount, error)
+	CreateAccount(ctx context.Context, input access.CreateAccountInput) (access.ManagedAccount, error)
+	UpdateAccount(ctx context.Context, input access.UpdateAccountInput) (access.ManagedAccount, error)
+}
+
 type ShipmentService interface {
 	CreateShipment(ctx context.Context, command logistics.CreateShipmentCommand) (logistics.CreateShipmentResult, error)
 	PendingShipments(ctx context.Context, originHeadquartersID int64) ([]logistics.PendingShipment, error)
@@ -69,6 +77,7 @@ type Dependencies struct {
 	CategoryManager     CategoryManager
 	RegionalHQs         RegionalHeadquartersCatalog
 	HeadquartersManager HeadquartersManager
+	AccountManager      AccountManager
 	ShipmentService     ShipmentService
 	ShipmentPhotos      ShipmentPhotoService
 }

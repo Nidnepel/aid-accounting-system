@@ -1,0 +1,44 @@
+{{ define "central_accounts" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    <div class="form-actions">
+      <a class="nav-card" href="/central/accounts/new/central">Добавить центрального администратора</a>
+      <a class="nav-card" href="/central/accounts/new/regional">Добавить регионального администратора</a>
+    </div>
+  </section>
+  <section class="panel">
+    {{ if .HasRows }}
+      <table class="stock-table">
+        <thead>
+          <tr>
+            <th>Логин</th>
+            <th>Роль</th>
+            <th>Штаб</th>
+            <th>VK peer ID</th>
+            <th>Статус</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .Rows }}
+            <tr>
+              <td>{{ .Login }}</td>
+              <td>{{ .RoleLabel }}</td>
+              <td>{{ .Headquarters }}</td>
+              <td>{{ .VKPeerID }}</td>
+              <td class="{{ .StatusClassName }}">{{ .StatusLabel }}</td>
+              <td><a href="/central/accounts/{{ .ID }}/edit">Изменить</a></td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    {{ else }}
+      <p>Пока нет доступных аккаунтов для отображения.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

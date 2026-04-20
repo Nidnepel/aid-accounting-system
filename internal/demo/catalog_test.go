@@ -265,6 +265,22 @@ func TestS6PackageRunbookContainsManualDocAndReferenceDataNotes(t *testing.T) {
 	assertContains(t, runbook, "ручного редактирования базы данных")
 }
 
+func TestS7PackageRunbookContainsManualDocAndAccountManagementNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s7")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s7) error = %v, want nil", err)
+	}
+
+	runbook := pkg.Runbook()
+
+	assertContains(t, runbook, "S7: управление аккаунтами администраторов")
+	assertContains(t, runbook, "Run command: make demo-s7")
+	assertContains(t, runbook, "tests/smoke/s7-admin-account-management.md")
+	assertContains(t, runbook, "/central/accounts")
+	assertContains(t, runbook, "regional_admin")
+	assertContains(t, runbook, "vk_peer_id")
+}
+
 func TestDemoAccountsUseOptionalPeerIDFromEnvironment(t *testing.T) {
 	t.Setenv("AAS_DEMO_CENTRAL_VK_PEER_ID", "481853242")
 	t.Setenv("AAS_DEMO_REGIONAL_VK_PEER_ID", "481853243")

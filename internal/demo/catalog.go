@@ -18,6 +18,7 @@ const (
 	SliceS4 Slice = "s4"
 	SliceS5 Slice = "s5"
 	SliceS6 Slice = "s6"
+	SliceS7 Slice = "s7"
 )
 
 type Account struct {
@@ -205,6 +206,18 @@ func PackageForSlice(raw string) (Package, error) {
 				"Категории помощи намеренно не предзагружены: создайте новую категорию через `/central/reference/categories`, затем используйте ее в `/central/intake`.",
 				"Базовый центральный штаб уже существует, а новый региональный штаб нужно создать через `/central/reference/headquarters` и затем проверить в `/central/shipments/new`.",
 				"После `make demo-s6` можно пройти весь сценарий без ручного редактирования базы данных.",
+			},
+		}, nil
+	case SliceS7:
+		return Package{
+			Slice:         SliceS7,
+			Summary:       "S7: управление аккаунтами администраторов через central-admin UI, включая create, password replace, manual vk_peer_id fallback и soft-disable.",
+			ManualDocPath: "tests/smoke/s7-admin-account-management.md",
+			Accounts:      demoAccounts(),
+			Notes: []string{
+				"Первый central_admin уже существует как demo bootstrap account; дальнейшее создание аккаунтов проверяется через `/central/accounts`.",
+				"Региональный штаб уже предзагружен, поэтому после `make demo-s7` можно сразу создавать `regional_admin` через UI без ручного редактирования базы данных.",
+				"Ручной `vk_peer_id` set/replace/clear остается доступным fallback path на account edit flow.",
 			},
 		}, nil
 	default:

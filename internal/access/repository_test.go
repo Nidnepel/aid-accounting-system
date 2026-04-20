@@ -65,6 +65,132 @@ func TestRepositoryListCentralAdminsAtCentralHeadquarters(t *testing.T) {
 	require.Nil(t, rows[1].VKPeerID)
 }
 
+type accountRepository interface {
+	ListAccounts(ctx context.Context) ([]UserAccount, error)
+	GetAccount(ctx context.Context, id int64) (UserAccount, error)
+	CreateAccount(ctx context.Context, login, passwordHash string, role Role, headquartersID int64, vkPeerID *int64) (UserAccount, error)
+	UpdateAccount(ctx context.Context, id int64, login string, passwordHash *string, vkPeerID *int64, isActive bool) (UserAccount, error)
+	CountActiveCentralAdmins(ctx context.Context) (int, error)
+	FindCentralHeadquartersID(ctx context.Context) (int64, error)
+	RegionalHeadquartersExists(ctx context.Context, headquartersID int64) (bool, error)
+	GetHeadquartersName(ctx context.Context, headquartersID int64) (string, error)
+}
+
+func TestRepositoryImplementsAccountManagementQueries(t *testing.T) {
+	t.Parallel()
+
+	db := mustPrepareAccessTestDB(t)
+	ctx := accessTestContext(t)
+	repo := mustAccountRepository(t, NewRepository(db))
+
+	centralHQID := insertAccessHeadquarters(t, ctx, db, "Central HQ", "central-hq", "central")
+	regionalHQID := insertAccessHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	peerID := int64(32543)
+
+	createdCentral, err := repo.CreateAccount(ctx, "central-second", "hash-central", RoleCentralAdmin, centralHQID, &peerID)
+	require.NoError(t, err)
+	require.Equal(t, RoleCentralAdmin, createdCentral.Role)
+	require.Equal(t, centralHQID, createdCentral.HeadquartersID)
+	require.True(t, createdCentral.IsActive)
+
+	createdRegional, err := repo.CreateAccount(ctx, "regional-second", "hash-regional", RoleRegionalAdmin, regionalHQID, nil)
+	require.NoError(t, err)
+	require.Equal(t, RoleRegionalAdmin, createdRegional.Role)
+	require.Equal(t, regionalHQID, createdRegional.HeadquartersID)
+	require.Nil(t, createdRegional.VKPeerID)
+
+	rows, err := repo.ListAccounts(ctx)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Equal(t, "central-second", rows[0].Login)
+	require.Equal(t, "regional-second", rows[1].Login)
+
+	loadedCentral, err := repo.GetAccount(ctx, createdCentral.ID)
+	require.NoError(t, err)
+	require.Equal(t, createdCentral.Login, loadedCentral.Login)
+	require.Equal(t, createdCentral.Role, loadedCentral.Role)
+	require.Equal(t, createdCentral.HeadquartersID, loadedCentral.HeadquartersID)
+
+	activeCentralAdmins, err := repo.CountActiveCentralAdmins(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, activeCentralAdmins)
+
+	foundCentralHQID, err := repo.FindCentralHeadquartersID(ctx)
+	require.NoError(t, err)
+	require.Equal(t, centralHQID, foundCentralHQID)
+
+	exists, err := repo.RegionalHeadquartersExists(ctx, regionalHQID)
+	require.NoError(t, err)
+	require.True(t, exists)
+
+	headquartersName, err := repo.GetHeadquartersName(ctx, regionalHQID)
+	require.NoError(t, err)
+	require.Equal(t, "Regional HQ", headquartersName)
+}
+
+func TestRepositoryUpdateAccountPreservesRoutingCompatibility(t *testing.T) {
+	t.Parallel()
+
+	db := mustPrepareAccessTestDB(t)
+	ctx := accessTestContext(t)
+	repo := mustAccountRepository(t, NewRepository(db))
+
+	centralHQID := insertAccessHeadquarters(t, ctx, db, "Central HQ", "central-hq", "central")
+	regionalHQID := insertAccessHeadquarters(t, ctx, db, "Regional HQ", "regional-hq", "regional")
+	peerID := int64(771122)
+
+	targetID := insertAccessUserAccount(t, ctx, db, accessUserSeed{
+		login:          "central-old",
+		role:           "central_admin",
+		headquartersID: centralHQID,
+		vkPeerID:       &peerID,
+		isActive:       true,
+	})
+	insertAccessUserAccount(t, ctx, db, accessUserSeed{
+		login:          "central-other",
+		role:           "central_admin",
+		headquartersID: centralHQID,
+		isActive:       true,
+	})
+	insertAccessUserAccount(t, ctx, db, accessUserSeed{
+		login:          "regional-old",
+		role:           "regional_admin",
+		headquartersID: regionalHQID,
+		isActive:       true,
+	})
+
+	newPasswordHash := "hash-new"
+	updated, err := repo.UpdateAccount(ctx, targetID, "central-new", &newPasswordHash, nil, false)
+	require.NoError(t, err)
+	require.Equal(t, "central-new", updated.Login)
+	require.Nil(t, updated.VKPeerID)
+	require.False(t, updated.IsActive)
+	require.Equal(t, RoleCentralAdmin, updated.Role)
+	require.Equal(t, centralHQID, updated.HeadquartersID)
+
+	activeCentralRecipients, err := NewRepository(db).ListCentralAdminsAtCentralHeadquarters(ctx)
+	require.NoError(t, err)
+	require.Len(t, activeCentralRecipients, 1)
+	require.Equal(t, "central-other", activeCentralRecipients[0].Login)
+
+	activeRegionalRecipients, err := NewRepository(db).ListRegionalAdminsByHeadquarters(ctx, regionalHQID)
+	require.NoError(t, err)
+	require.Len(t, activeRegionalRecipients, 1)
+	require.Equal(t, "regional-old", activeRegionalRecipients[0].Login)
+
+	activeCentralAdmins, err := repo.CountActiveCentralAdmins(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, activeCentralAdmins)
+}
+
+func mustAccountRepository(t *testing.T, repo *Repository) accountRepository {
+	t.Helper()
+
+	accountRepo, ok := any(repo).(accountRepository)
+	require.True(t, ok, "Repository must implement account-management repository methods")
+	return accountRepo
+}
+
 const defaultAccessTestDSN = "postgres://aid_accounting:aid_accounting@localhost:5432/aid_accounting?sslmode=disable"
 
 type accessUserSeed struct {

@@ -265,10 +265,9 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T036-T038` are now closed with transient replenishment messaging,
   visible failure/retry behavior, and the required `S5` demo/manual evidence
   package.
-- The remaining approved frontier is now `S7` admin-account management UI,
-  `S8` VK peer auto-binding, and the final
+- The remaining approved frontier is now `S8` VK peer auto-binding and the final
   project-closeout tasks.
-- The next implementation execution point is `T041A`.
+- The next implementation execution point is `T041E`.
 
 ## Phase 1: Setup
 
@@ -1209,7 +1208,7 @@ Task list:
 
 #### T041A
 
-- [ ] T041A [US5] Write failing tests for account creation, immutable role/headquarters rules, inactive-auth rejection, and last-active-central-admin protection in `internal/access/*_test.go` and any required central web tests
+- [x] T041A [US5] Write failing tests for account creation, immutable role/headquarters rules, inactive-auth rejection, and last-active-central-admin protection in `internal/access/*_test.go` and any required central web tests
 Type: backend
 Detail level: implementation-ready
 Depends on: T041
@@ -1222,7 +1221,7 @@ Done condition: the S7 implementation starts from failing tests that lock the ap
 
 #### T041B
 
-- [ ] T041B [US5] Implement account-management service/repository support and inactive-auth enforcement in `internal/access/` and any required wiring under `internal/platform/`
+- [x] T041B [US5] Implement account-management service/repository support and inactive-auth enforcement in `internal/access/` and any required wiring under `internal/platform/`
 Type: backend
 Detail level: implementation-ready
 Depends on: T041A
@@ -1239,7 +1238,7 @@ Done condition: access-layer services support the approved account-management ru
 
 #### T041C
 
-- [ ] T041C [US5] Implement `/central/accounts`, `/central/accounts/new/central`, `/central/accounts/new/regional`, and `/central/accounts/{accountID}/edit` in `internal/web/central/`, `web/templates/central/`, and any required access-facing orchestration files
+- [x] T041C [US5] Implement `/central/accounts`, `/central/accounts/new/central`, `/central/accounts/new/regional`, and `/central/accounts/{accountID}/edit` in `internal/web/central/`, `web/templates/central/`, and any required access-facing orchestration files
 Type: frontend
 Detail level: implementation-ready
 Depends on: T041B
@@ -1257,7 +1256,7 @@ Done condition: account-management UX exists end to end within the approved cent
 
 #### T041D
 
-- [ ] T041D [US5] Verify Slice S7, add `make demo-s7`, and update account-management smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T041D [US5] Verify Slice S7, add `make demo-s7`, and update account-management smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T041C

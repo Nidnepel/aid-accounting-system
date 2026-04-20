@@ -16,16 +16,25 @@ type UserStore interface {
 
 // Service authenticates local users and returns the session identity.
 type Service struct {
-	users UserStore
+	users    UserStore
+	accounts AccountStore
 }
 
 func NewService(users UserStore) *Service {
-	return &Service{users: users}
+	service := &Service{users: users}
+	if accounts, ok := users.(AccountStore); ok {
+		service.accounts = accounts
+	}
+
+	return service
 }
 
 func (s *Service) Authenticate(ctx context.Context, login, password string) (SessionUser, error) {
 	account, err := s.users.FindByLogin(ctx, login)
 	if err != nil {
+		return SessionUser{}, ErrInvalidCredentials
+	}
+	if !account.IsActive {
 		return SessionUser{}, ErrInvalidCredentials
 	}
 

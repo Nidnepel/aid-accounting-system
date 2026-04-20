@@ -23,6 +23,7 @@ func LandingPageData() LandingPage {
 			{Label: "Поставки", Href: "/central/shipments"},
 			{Label: "Справочник категорий", Href: "/central/reference/categories"},
 			{Label: "Справочник штабов", Href: "/central/reference/headquarters"},
+			{Label: "Управление аккаунтами", Href: "/central/accounts"},
 		},
 	}
 }

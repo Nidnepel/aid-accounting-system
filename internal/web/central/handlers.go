@@ -22,6 +22,7 @@ type Handlers struct {
 	categoryManager     CategoryManager
 	regionalHQs         RegionalHeadquartersCatalog
 	headquartersManager HeadquartersManager
+	accountManager      AccountManager
 	shipments           ShipmentService
 	shipmentPhotos      ShipmentPhotoService
 }
@@ -44,6 +45,8 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 		return nil, errors.New("regional headquarters catalog is required")
 	case deps.HeadquartersManager == nil:
 		return nil, errors.New("headquarters manager is required")
+	case deps.AccountManager == nil:
+		return nil, errors.New("account manager is required")
 	case deps.ShipmentService == nil:
 		return nil, errors.New("shipment service is required")
 	case deps.ShipmentPhotos == nil:
@@ -58,6 +61,7 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 			categoryManager:     deps.CategoryManager,
 			regionalHQs:         deps.RegionalHQs,
 			headquartersManager: deps.HeadquartersManager,
+			accountManager:      deps.AccountManager,
 			shipments:           deps.ShipmentService,
 			shipmentPhotos:      deps.ShipmentPhotos,
 		}, nil
@@ -78,6 +82,13 @@ func (h *Handlers) Register(mux *http.ServeMux, wrap func(http.Handler) http.Han
 	mux.Handle("POST /central/reference/headquarters/new", wrap(http.HandlerFunc(h.headquartersCreateSubmit)))
 	mux.Handle("GET /central/reference/headquarters/{headquartersID}/edit", wrap(http.HandlerFunc(h.headquartersEditPage)))
 	mux.Handle("POST /central/reference/headquarters/{headquartersID}/edit", wrap(http.HandlerFunc(h.headquartersEditSubmit)))
+	mux.Handle("GET /central/accounts", wrap(http.HandlerFunc(h.accountListPage)))
+	mux.Handle("GET /central/accounts/new/central", wrap(http.HandlerFunc(h.centralAccountCreatePage)))
+	mux.Handle("POST /central/accounts/new/central", wrap(http.HandlerFunc(h.centralAccountCreateSubmit)))
+	mux.Handle("GET /central/accounts/new/regional", wrap(http.HandlerFunc(h.regionalAccountCreatePage)))
+	mux.Handle("POST /central/accounts/new/regional", wrap(http.HandlerFunc(h.regionalAccountCreateSubmit)))
+	mux.Handle("GET /central/accounts/{accountID}/edit", wrap(http.HandlerFunc(h.accountEditPage)))
+	mux.Handle("POST /central/accounts/{accountID}/edit", wrap(http.HandlerFunc(h.accountEditSubmit)))
 	mux.Handle("GET /central/shipments", wrap(http.HandlerFunc(h.shipmentListPage)))
 	mux.Handle("GET /central/shipments/new", wrap(http.HandlerFunc(h.shipmentForm)))
 	mux.Handle("POST /central/shipments/new", wrap(http.HandlerFunc(h.shipmentSubmit)))
