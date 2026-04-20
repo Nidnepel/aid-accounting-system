@@ -410,7 +410,9 @@ Project standard:
   - explicit evidence that manual `vk_peer_id` clear remains the fallback path
   - smoke/manual scenario for `create account -> login works -> deactivate ->
     login denied`
-  - automated smoke coverage in `tests/smoke/s7_admin_account_management_test.go`
+  - automated smoke coverage in `tests/smoke/`, including a live
+    PostgreSQL-backed regression that proves `create -> relogin -> list still
+    shows both accounts` against real seeded `S7` data
   - `make demo-s7`
   - `tests/smoke/s7-admin-account-management.md`
 - Main risk:

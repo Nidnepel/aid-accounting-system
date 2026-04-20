@@ -256,7 +256,7 @@ func (s *s7SmokeAccountStore) accountIDByLogin(login string) int64 {
 	return 0
 }
 
-func TestS7AdminAccountManagementSmoke(t *testing.T) {
+func TestS7AdminAccountManagementSmokeFast(t *testing.T) {
 	store := newS7SmokeAccountStore(t)
 	headquarters := s7SmokeHeadquartersManager{
 		rows: []reference.Headquarters{
