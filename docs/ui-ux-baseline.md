@@ -285,6 +285,27 @@ What this means in practice:
   broken selector.
 - `required update` The account-management UI must not imply self-service
   password recovery or hard-delete behavior.
+- `required update` The edit flow should make it obvious that manual
+  `vk_peer_id` clear remains available as the fallback path for later
+  auto-binding.
+
+### S8 - VK Peer Auto-Binding
+
+- `required update` VK auto-binding should be launched only from the approved
+  account-management create success state or the account edit flow; it should
+  not create a new standalone admin area.
+- `required update` The UI should show readable Russian VK binding states,
+  including no binding, pending until a visible expiry time, bound, expired
+  command, and unavailable because `vk_peer_id` is already configured.
+- `required update` Generated bind-command text should be ready to forward and
+  must be accompanied by Russian instruction copy stating that the command must
+  be sent to the bot only in a private dialog within 72 hours.
+- `required update` The UI should make it explicit that auto-binding does not
+  overwrite an already configured `vk_peer_id`.
+- `required update` A visible action to regenerate a bind command is required
+  when the account is still unbound.
+- `required update` Manual `vk_peer_id` set/replace/clear must remain visible
+  as the fallback path even when auto-binding is available.
 
 ## 8. Workflow Integration
 

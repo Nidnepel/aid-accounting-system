@@ -2,6 +2,7 @@ classDiagram
     class SliceStatusLegend {
         implemented_now Headquarters,UserAccount,Category,Intake,IntakeLine,Shipment,ShipmentLine,ShipmentPhoto,ShipmentReception,ShipmentReceptionLine,Distribution,DistributionLine,LowStockThreshold,MovementEntry
         implemented_transient ReplenishmentRequestMessage, no persisted table
+        planned_next VKPeerBindingToken
     }
 
     class UserAccount {
@@ -125,6 +126,19 @@ classDiagram
         no stock mutation
     }
 
+    class VKPeerBindingToken {
+        int64 id
+        int64 target_user_account_id
+        int64 created_by_user_id
+        string token_hash
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz? used_at
+        int64? used_peer_id
+        timestamptz? invalidated_at
+        one_time
+    }
+
     class CentralStockView {
         int64 headquarters_id
         int64 category_id
@@ -133,6 +147,8 @@ classDiagram
     }
 
     UserAccount "*" --> "1" Headquarters : belongs to
+    VKPeerBindingToken "*" --> "1" UserAccount : targets
+    VKPeerBindingToken "*" --> "1" UserAccount : created by
     Intake "*" --> "1" Headquarters : recorded at
     Intake "*" --> "1" UserAccount : created by
     Intake "1" --> "*" IntakeLine : contains

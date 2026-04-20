@@ -77,7 +77,7 @@ Decision status legend used below:
 | File upload | Standard multipart form upload handled inside the Go app | `confirmed` | Aligns with HTML-first forms and avoids separate media upload APIs |
 | Photo storage | Protected local filesystem rooted under a non-public app data directory | `confirmed` | Already approved in ADR-003 and required for safe on-demand access |
 | Photo serving | Binary file access only through authorized application handlers; never via a public static directory | `confirmed` | Prevents access-model drift and accidental exposure |
-| VK integration boundary | One outbound adapter inside the monolith, implemented with `github.com/SevereCloud/vksdk/v2`; recipient routing comes from persisted `vk_peer_id` bindings | `confirmed` | Keeps VK outside the domain truth boundary while matching the proven bot technology already used in a related project |
+| VK integration boundary | One outbound adapter inside the monolith for logistics messaging plus one narrow inbound callback for `S8` account VK binding; recipient routing still comes from persisted `vk_peer_id` bindings | `confirmed` | Keeps VK outside the domain truth boundary while allowing the approved minimal auto-binding flow without inventing a broader registration subsystem |
 | Replenishment delivery | Synchronous send on user action; request is not persisted and must fail visibly if VK send fails | `confirmed` | Prevents slice chats from inventing queues, outbox flows, or persisted request entities |
 | Testing tools | Go `testing`, `httptest`, table-driven tests, and slice-level smoke checks | `confirmed` | Standardizes verification without adding test-framework drift |
 | Local development tools | `go`, `make`, `docker compose`, `.env`-driven config | `confirmed` | Matches available local tooling and keeps bootstrap instructions uniform |
@@ -249,6 +249,7 @@ within these boundaries.
 - `GET/POST /central/accounts/new/central`
 - `GET/POST /central/accounts/new/regional`
 - `GET/POST /central/accounts/{accountID}/edit`
+- `POST /integrations/vk/callback`
 - `GET /regional/stock`
 - `GET /regional/shipments`
 - `GET/POST /regional/shipments/{shipmentID}/receive`
@@ -382,6 +383,7 @@ within these boundaries.
 | `S5` | existing stock/category data plus transient replenishment payload | `confirmed` |
 | `S6` | `headquarters`, `category` | `confirmed` |
 | `S7` | `user_account`, `headquarters` | `confirmed` |
+| `S8` | `user_account`, `vk_peer_binding_token` | `confirmed` |
 
 ## 6. Project-Wide Conventions
 
@@ -431,6 +433,7 @@ within these boundaries.
   - storage root path
   - application timezone
   - VK enablement flag and API token
+  - VK callback verification secret and confirmation token when `S8` is delivered
 - `confirmed` Recipient routing for VK messages is resolved from persisted
   `user_account.vk_peer_id` bindings, not from a global environment variable.
 
@@ -443,6 +446,9 @@ within these boundaries.
   headquarters context.
 - `confirmed` VK delivery failures and unauthorized photo-access attempts must
   be logged.
+- `confirmed` VK auto-bind attempts that are expired, replayed, invalidated,
+  non-private, or conflicting must be logged without exposing the plaintext
+  token.
 
 ### 6.6 Validation and Error Handling
 
@@ -793,7 +799,7 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - the first bootstrap `central_admin` remains manual-in-DB and outside UI scope
   - ongoing account management happens only in the central-admin route family
   - `is_active` is the approved soft-disable mechanism; hard delete is excluded
-  - `vk_peer_id` remains optional on create/edit
+  - `vk_peer_id` remains optional on create/edit and may be cleared manually as fallback
   - existing role and headquarters assignment are immutable for an existing account
 - Depends on:
   - delivered `user_account` auth baseline
@@ -812,6 +818,32 @@ Implementation chats must stop and return to spec/plan approval if they need to:
   - headquarters reassignment for an existing account
   - disabling the last active `central_admin`
 
+### Slice S8 - VK Peer Auto-Binding
+
+- Technical context:
+  - auto-binding is a follow-up on the delivered `S7` account-management surface
+  - one-time bind commands are generated only by central admins for accounts
+    whose `vk_peer_id` is currently empty
+  - the runtime stores only a token hash, expiry, use timestamp, and
+    invalidation timestamp for pending bind commands
+  - inbound VK handling is limited to one thin callback path outside the
+    central/regional UI route families
+- Depends on:
+  - delivered `S7` account-management UX
+  - delivered `user_account` auth baseline
+  - VK adapter/config baseline
+- Already fixed:
+  - the account lifecycle remains admin-driven rather than self-service
+  - `user_account.vk_peer_id` stays the only source of truth for outbound
+    recipient routing
+  - manual `vk_peer_id` set/replace/clear remains the fallback path
+- Must not be reconsidered locally:
+  - invite-link registration flow
+  - public self-service account registration
+  - self-service password reset
+  - silent overwrite of configured `vk_peer_id`
+  - background worker or generalized callback-command framework for MVP
+
 ## 8. Open Questions and Deferred Decisions
 
 ### Open Questions
@@ -821,6 +853,7 @@ Implementation chats must stop and return to spec/plan approval if they need to:
 ### Deferred Decisions
 
 - exact VK endpoint details and retry telemetry
+- exact production callback hosting and deployment exposure details for the VK bind endpoint
 - self-service password recovery model beyond central-admin replacement of passwords
 - operational automation for first-account bootstrap beyond manual DB setup
 - exact photo size and file-type limits

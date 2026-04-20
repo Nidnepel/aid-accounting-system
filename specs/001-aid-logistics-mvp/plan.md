@@ -109,6 +109,7 @@ separate SPA frontend.
 - `S5`: Replenishment request and VK failure handling
 - `S6`: Reference-data management screens
 - `S7`: Admin-account management screens
+- `S8`: VK peer auto-binding for admin accounts
 
 ## Detailed Slice Plan
 
@@ -331,8 +332,9 @@ separate SPA frontend.
 - **User value**: central admin can create, update, and soft-disable admin
   accounts without leaving the approved web interface
 - **Scenario covered**: central admin creates new central/regional admins,
-  updates password and `vk_peer_id`, disables an old account, and the auth +
-  routing rules continue to respect role, headquarters, and `is_active`
+  updates password and sets/replaces/clears `vk_peer_id`, disables an old
+  account, and the auth + routing rules continue to respect role,
+  headquarters, and `is_active`
 - **Backend work**: account-management service/repository support, auth checks
   for inactive accounts, and last-active-central-admin protection
 - **Frontend work**: account list plus separate create/edit flows in the
@@ -351,11 +353,42 @@ separate SPA frontend.
 - **Dependencies**: S0, practically after S6 because regional-admin creation
   relies on the final headquarters reference-data UX
 
+### Slice S8
+
+- **Goal**: remove manual `peer_id` lookup from ongoing admin onboarding while
+  preserving the approved admin-driven account lifecycle
+- **User value**: central admin can safely bind the correct VK dialog to an
+  account without asking the user for a numeric `peer_id`
+- **Scenario covered**: central admin generates a one-time bind command for an
+  account with empty `vk_peer_id`, the target user later sends it to the bot in
+  a private dialog, and the system binds that dialog without overwriting an
+  already configured value
+- **Backend work**: one-time bind-token persistence, focused access-layer
+  token lifecycle and consume rules, and invalidation on regeneration/manual
+  `vk_peer_id` change/deactivation
+- **Frontend work**: account-management pending/bound/expired states plus
+  generate/regenerate command presentation with Russian instruction text and
+  manual fallback clarity
+- **Integration work**: one narrow inbound VK callback for account binding only;
+  no invite-link registration, no public self-service registration, and no
+  background worker
+- **Verification approach**: test-first token lifecycle and callback coverage
+  plus smoke/manual checks for `generate -> callback -> bound` and
+  expiry/conflict behavior
+- **Documentation impact**: update VK integration baseline, account-management
+  UX/testing evidence, diagrams, and operator handoff for the new slice
+- **Risks / simplifications**: private-dialog-only binding, one-time hashed
+  token with 72-hour TTL, no overwrite of configured `vk_peer_id`, and no
+  generalized identity or registration subsystem
+- **Done condition**: operational admin onboarding no longer requires manual
+  numeric `peer_id` lookup for the common case
+- **Dependencies**: S7
+
 ## Dependencies and Implementation Order
 
-- `S0 -> S1 -> S1* -> S1R -> S2 -> S3 -> S4 -> S5 -> S6 -> S7`
-- `S6` and `S7` remain late administrative slices after the core logistics
-  chain is proven
+- `S0 -> S1 -> S1* -> S1R -> S2 -> S3 -> S4 -> S5 -> S6 -> S7 -> S8`
+- `S6`, `S7`, and `S8` remain late administrative slices after the core
+  logistics chain is proven
 - Within each slice:
   - backend rules first
   - frontend flow bound to approved behavior

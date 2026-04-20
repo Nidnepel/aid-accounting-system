@@ -185,9 +185,24 @@ The next execution point is `T039`.
 
 ---
 
-## Phase 8: Polish & Cross-Cutting Concerns
+## Phase 8: User Story 6 - Auto-Bind `vk_peer_id` Through VK Bot (Priority: P6)
 
-- [ ] T042 Finalize the cross-slice verification matrix and evidence register for delivered `S0-S7` in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
+**Goal**: Remove manual numeric `peer_id` lookup from ongoing admin onboarding without introducing invite-link registration or public self-service account claiming
+
+**Independent Test**: Central admin can generate/regenerate a bind command for an account with empty `vk_peer_id`, a successful private VK callback binds the account, and expired/replayed/conflicting callbacks stay non-successful without overwriting configured `vk_peer_id`
+
+- [ ] T041E [US6] Write failing tests for bind-token lifecycle, private-dialog-only callback rules, no-overwrite behavior, and invalidation on regenerate/manual change/deactivate in `internal/access/*_test.go`, `internal/web/*_test.go`, and any required platform callback tests
+- [ ] T041F [US6] Implement persisted bind-token support, focused access-layer auto-bind orchestration, and the inbound VK callback wiring in `db/migrations/`, `internal/access/`, `internal/platform/`, and required web-level callback glue
+- [ ] T041G [US6] Implement account-management VK auto-bind status plus generate/regenerate UX in `internal/web/central/`, `web/templates/central/`, and required access-facing orchestration files
+- [ ] T041H [US6] Verify Slice S8, add `make demo-s8`, and update auto-bind smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+
+**Checkpoint**: User Story 6 closes the remaining manual VK-binding gap without widening into invite-link registration, public self-service registration, or a generalized identity subsystem
+
+---
+
+## Phase 9: Polish & Cross-Cutting Concerns
+
+- [ ] T042 Finalize the cross-slice verification matrix and evidence register for delivered `S0-S8` in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
 - [ ] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, `docs/tasks.md`, and `specs/001-aid-logistics-mvp/tasks.md` after the latest delivered slice
 
 ---
@@ -203,12 +218,14 @@ The next execution point is `T039`.
 - User Story 3 starts after regional stock flow exists
 - User Story 4 remains a late administrative slice after core logistics
 - User Story 5 starts only after User Story 4 hardens headquarters reference-data management
+- User Story 6 starts only after User Story 5 delivers the account-management surface
 
 ### Slice Dependencies
 
 - `S0 -> S1 -> S2 -> S3 -> S4 -> S5`
 - `S6` depends on the central-admin shell and existing `headquarters`/`category` reference entities
 - `S7` depends on `S6` plus the existing local-account/auth baseline because regional-admin creation uses the delivered headquarters reference-data UX
+- `S8` depends on `S7` because VK auto-binding is a follow-up on the delivered account-management surface
 
 ### Batch Dependencies
 
@@ -218,21 +235,22 @@ The next execution point is `T039`.
 - Batch 3 hardening gate: `T029A-T029F`
 - Batch 3 implementation: `T030-T038`
 - Batch 4: `T039-T041D`
+- Batch 5: `T041E-T041H`
 - Final cross-cutting: `T042-T043`
 
 ### Finalization Rule
 
 - `T042` runs after the latest delivered slice documentation task
-- in the current approved roadmap, that means `T041D`
+- in the current approved roadmap, that means `T041H`
 
 ### TDD Ordering Rules
 
 - TDD-critical tasks must write failing tests before implementation:
-  - `T008`, `T014`, `T020`, `T025`, `T030`, `T041A`
+  - `T008`, `T014`, `T020`, `T025`, `T030`, `T041A`, `T041E`
 - Verification tasks are explicit and cannot be skipped:
-  - `T012`, `T018`, `T024`, `T029`, `T035`, `T038`, `T041`, `T041D`, `T042`
+  - `T012`, `T018`, `T024`, `T029`, `T035`, `T038`, `T041`, `T041D`, `T041H`, `T042`
 - Docs update is part of done condition for each delivered slice:
-  - `T013`, `T019`, `T024`, `T029`, `T035`, `T038`, `T041`, `T041D`, `T043`
+  - `T013`, `T019`, `T024`, `T029`, `T035`, `T038`, `T041`, `T041D`, `T041H`, `T043`
 - Slice completion also requires:
   - updated demo command / seed path if the slice changes interactive behavior
   - updated manual verification note under `tests/smoke/`
@@ -261,6 +279,7 @@ The next execution point is `T039`.
 2. Batch 2 proves shipment corridor and discrepancy semantics
 3. Batch 3 proves shortage detection and replenishment behavior
 4. Batch 4 proves remaining administrative self-service for reference data and admin accounts
+5. Batch 5 proves safe VK auto-binding without widening account lifecycle scope
 
 ### Handoff Rule
 

@@ -160,6 +160,7 @@ Current approved remaining frontier:
 
 - `S6`: central-admin reference-data management for categories and headquarters only
 - `S7`: central-admin account-management UI for ongoing admin onboarding and maintenance after the first bootstrap account already exists
+- `S8`: one-time VK peer auto-binding for admin accounts after the `S7` account-management surface exists
 - `T042-T043`: final cross-slice verification matrix, evidence register, and project-level handoff sync
 
 Important remaining-scope defaults:
@@ -167,6 +168,8 @@ Important remaining-scope defaults:
 - the initial `central_admin` bootstrap account remains manual-in-DB
 - `S6` does not include threshold management or account management
 - `S7` does not introduce hard delete, self-service password recovery, mutable role reassignment, or mutable headquarters reassignment for existing accounts
+- `S7` manual `vk_peer_id` set/replace/clear remains the fallback path for later auto-binding
+- `S8` adds one narrow inbound VK callback for account binding only; it does not add invite-link registration, public self-service registration, or silent overwrite of configured `vk_peer_id`
 
 ## Local Demo Workflow
 
