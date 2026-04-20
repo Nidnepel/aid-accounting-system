@@ -24,6 +24,7 @@ also works together with
   - discrepancy behavior
   - threshold breach logic
   - replenishment failure semantics
+  - account lifecycle rules that affect authentication or recipient routing
 - Integration checks are mandatory for:
   - protected shipment-photo access
   - VK discrepancy notification
@@ -358,9 +359,80 @@ Project standard:
 ### S6
 
 - Required evidence:
-  - smoke scenario for creating categories/headquarters and using them later
+  - service or repository tests for category create/edit rules, including
+    immutable `unit_of_measure`
+  - service or repository tests for headquarters create/edit rules, including
+    immutable kind and single-central-headquarters preservation
+  - web tests for Russian list/create/edit states under the central-admin route
+    family
+  - smoke/manual scenario for `create category -> create regional HQ -> use
+    both in later admin-visible flow`
+  - `make demo-s6`
+  - `tests/smoke/s6-reference-data-management.md`
 - Main risk:
-  - reference-data UI widening permissions incorrectly
+  - reference-data UI widening permissions incorrectly or weakening immutable
+    reference constraints
+- Testing-style notes:
+  - table-driven tests remain the default for reference-data validation and
+    update rules
+  - simple local stubs/fakes are preferred in focused handler tests when they
+    stay clearer than generated mocks
+  - `mockery` is not required by default for small CRUD-like flows unless
+    expectation-heavy outbound interactions appear during implementation
+- Required command set:
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make test-cover`
+
+### S7
+
+- Required evidence:
+  - `T041A` marked and executed as test-first for account creation, immutable
+    role/headquarters rules, inactive-auth rejection, and
+    last-active-central-admin protection
+  - service-level tests for account create/edit/deactivate logic inside
+    `internal/access/`
+  - auth-focused checks proving inactive accounts cannot log in
+  - smoke/manual scenario for `create account -> login works -> deactivate ->
+    login denied`
+  - `make demo-s7`
+  - `tests/smoke/s7-admin-account-management.md`
+- Main risk:
+  - creating an account-management UI that weakens auth or outbound recipient
+    routing semantics
+- Testing-style notes:
+  - table-driven tests remain the default for create/edit/deactivate behavior
+  - `mockery` is expected only where interaction-heavy access orchestration
+    needs explicit expectations, such as narrow auth/session boundaries or
+    recipient-resolution collaborators
+  - focused handler tests may keep simple stubs when they remain clearer than
+    generated mocks
+- Required command set:
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make test-cover`
+  - startup with `GET /healthz` if auth wiring, migrations, or bootstrap setup
+    changes during implementation
+
+## Final Cross-Slice Closeout
+
+- Required evidence:
+  - consolidated verification matrix for delivered `S0-S7`
+  - explicit demo-command and smoke-note references for every delivered
+    user-facing slice
+  - updated unresolved-risks/deferred-items register
+  - synchronized project-level handoff docs after the latest delivered slice
+- Main risk:
+  - final repo handoff drifting away from the actually delivered slices or
+    their evidence package
 
 ## Batch 1 Verification Focus
 

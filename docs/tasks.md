@@ -32,11 +32,12 @@ This file works together with:
 - `S4`: Regional distribution and low-stock alerts
 - `S5`: Replenishment request and VK failure handling
 - `S6`: Reference-data management screens
+- `S7`: Admin-account management screens
 
 ### Slice Order and Dependencies
 
-- Primary order: `S0 -> S1 -> S2 -> S3 -> S4 -> S5`
-- Late and cuttable slice: `S6`, after `S0`
+- Primary order: `S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> S7`
+- Remaining administrative slices after core logistics: `S6`, `S7`
 - Foundational work must complete before any slice implementation
 - `S1` must complete before `S2`
 - `S2` must complete before `S3`
@@ -67,6 +68,8 @@ This file works together with:
 - distribution stock decrease and non-negative enforcement
 - low-stock threshold breach logic
 - replenishment failure must not be treated as success
+- admin-account creation/edit/deactivation invariants
+- inactive-account authentication rejection and last-active-central-admin guard
 
 ### Documentation Obligations
 
@@ -159,13 +162,17 @@ This file works together with:
 
 ### Batch 4
 
-- Includes: `S6`
+- Includes: `S6`, `S7`
 - Why chosen:
-  - it is agreed as late and cuttable
+  - it closes the remaining administrative self-service gap only after the core
+    logistics chain is already proven
 - Enables:
   - full operational self-service for reference data
+  - full operational self-service for ongoing admin-account onboarding and
+    maintenance after the first bootstrap account exists
 - Risk reduced:
-  - schedule slippage caused by non-core admin screens
+  - continued dependence on manual preload and direct database edits for normal
+    day-to-day administration
 
 ## Minimum Artifact Package For Any Implementation Chat
 
@@ -242,6 +249,8 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T036-T038` are now closed with transient replenishment messaging,
   visible failure/retry behavior, and the required `S5` demo/manual evidence
   package.
+- The remaining approved frontier is now `S6` reference-data UI, `S7`
+  admin-account management UI, and the final project-closeout tasks.
 - The next implementation execution point is `T039`.
 
 ## Phase 1: Setup
@@ -1115,50 +1124,135 @@ Done condition: Slice S5 has explicit verification evidence, demo/manual handoff
 Slice name: Reference-data management screens
 Goal: Remove manual preloading dependency for categories and headquarters
 Scenario covered: Central admin creates or updates categories and headquarters in the UI for use in later flows
-Relevant architecture context: central route family, reference-data module, category/unit model, late and cuttable slice
-Constraints: central admin only, threshold ownership rules stay unchanged, this slice must not displace core logistics if deadline pressure exists
+Relevant architecture context: central route family, reference-data module, immutable category-unit rule, single-central-headquarters invariant, and the post-`H1` thin-handler/focused-service baseline
+Constraints: central admin only, threshold ownership rules stay unchanged, category unit is immutable after creation, headquarters kind is immutable after creation, this slice does not include admin-account management
 Batch: Batch 4
-Independent validation target: central admin can manage categories and headquarters through the UI and downstream flows use those records
+Independent validation target: central admin can manage categories and headquarters through the UI and downstream flows use those records without manual preload
 Task list:
 
 #### T039
 
 - [ ] T039 [US4] Implement category management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
 Type: frontend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T018
-Inputs / required context: requirements FR-025, technical baseline sections 4, 5, and 7, `docs/ui-ux-baseline.md`
-Expected touched areas: `internal/reference/`, `internal/web/central/`, `web/templates/central/reference/`
-Expected outcome: central admin can create and maintain categories with units of measure through a clear reference-data flow
-Verification: created categories become usable in downstream flows and the UI exposes understandable empty, validation, and success states
-Updates artifacts: none required beyond task completion trace
-Done condition: category management flow exists within the approved central-admin boundary
+Inputs / required context: requirements `FR-005`, `FR-025`, `FR-030`, `UIR-016`, `UIR-031`, the category immutability constraint from the hardened schema, technical baseline sections 4, 5, and 7, and [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+Expected touched areas: `internal/reference/`, `internal/web/central/`, `web/templates/central/reference/`, and related central web tests
+Expected outcome:
+  - `GET /central/reference/categories` lists existing categories in a readable Russian table
+  - `GET/POST /central/reference/categories/new` creates a category with name and unit of measure
+  - `GET/POST /central/reference/categories/{categoryID}/edit` updates category name only while unit of measure stays visible but immutable
+  - duplicate-name, missing-field, empty, success, and system-error states remain understandable in Russian
+Verification: created categories become usable in at least one downstream intake or shipment flow, category unit immutability is preserved, and the UI does not imply delete or hidden unit-mutation support
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) and [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md) only if implementation reveals a wording mismatch with the approved S6 behavior
+Done condition: category management exists end to end within the approved central-admin boundary without weakening the immutable-unit rule
 
 #### T040
 
 - [ ] T040 [US4] Implement headquarters management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
 Type: frontend
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T039
-Inputs / required context: requirements FR-026, technical baseline sections 4, 5, and 7, `docs/ui-ux-baseline.md`
-Expected touched areas: `internal/reference/`, `internal/web/central/`, `web/templates/central/reference/`
-Expected outcome: central admin can create and maintain headquarters reference data through a clear reference-data flow
-Verification: flow does not widen regional-admin permissions or alter threshold ownership rules, and the UI exposes understandable empty, validation, and success states
-Updates artifacts: none required beyond task completion trace
-Done condition: headquarters management flow exists within the approved central-admin boundary
+Inputs / required context: requirements `FR-026`, `FR-030`, `UIR-016`, `UIR-031`, technical baseline sections 4, 5, and 7, the single-central-headquarters invariant, and [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+Expected touched areas: `internal/reference/`, `internal/web/central/`, `web/templates/central/reference/`, and related central web tests
+Expected outcome:
+  - `GET /central/reference/headquarters` lists current headquarters with kind and code in a readable Russian table
+  - `GET/POST /central/reference/headquarters/new` creates regional headquarters only
+  - `GET/POST /central/reference/headquarters/{headquartersID}/edit` updates headquarters name/code while keeping kind visible and immutable
+  - the UI does not offer a second central-headquarters creation path or headquarters-kind mutation
+Verification: flow does not widen regional-admin permissions or alter threshold ownership rules, created regional headquarters become selectable in later shipment/account flows, and the UI exposes understandable empty, validation, and success states in Russian
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) and [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md) only if implementation reveals a wording mismatch with the approved S6 behavior
+Done condition: headquarters management exists within the approved central-admin boundary without introducing a second central headquarters or headquarters-kind mutation
 
 #### T041
 
 - [ ] T041 [US4] Verify Slice S6 and update reference-data docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 Type: docs
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T040
-Inputs / required context: S6 independent validation target
-Expected touched areas: `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: reference-data UI behavior is validated and documented if the slice is included, including user-facing state expectations
-Verification: smoke scenario proves created records are usable in at least one downstream operational flow and records the visible operator path
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
-Done condition: Slice S6 has explicit verification evidence if delivered
+Inputs / required context: S6 independent validation target, the approved S6 UX/testing baselines, and the post-`H1` no-regression expectations
+Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and any demo seed/runbook docs needed for `make demo-s6`
+Expected outcome:
+  - `make demo-s6` exists
+  - `tests/smoke/s6-reference-data-management.md` records the canonical Russian manual path
+  - docs record category create/edit behavior, headquarters create/edit behavior, immutable fields, and downstream-usage evidence
+Verification: smoke/manual evidence proves that a newly created category is usable in at least one downstream stock-affecting flow and that a newly created regional headquarters becomes usable in at least one downstream central-admin flow
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
+Done condition: Slice S6 has explicit verification evidence, demo/manual handoff, and doc sync strong enough that later slices do not need to reconstruct S6 semantics
+
+### Slice ID: S7
+Slice name: Admin-account management screens
+Goal: Remove direct database editing for ongoing admin-account onboarding and maintenance after the first bootstrap account exists
+Scenario covered: Central admin lists accounts, creates central and regional admins, updates login/password/`vk_peer_id`, and soft-disables old accounts without breaking auth or routing invariants
+Relevant architecture context: access module, local-account auth, persisted `user_account` with `is_active` and `vk_peer_id`, the single-central-headquarters model, and the post-`H1` thin-handler/focused-service baseline
+Constraints: central-admin-only, initial `central_admin` bootstrap remains manual-in-DB, no hard delete, no role or headquarters reassignment for existing accounts, no self-service password reset, and the last active `central_admin` cannot be disabled
+Batch: Batch 4
+Independent validation target: central admin can manage accounts through UI, new admins authenticate in the correct scope, inactive admins cannot authenticate, and existing VK-routing semantics remain compatible
+Task list:
+
+#### T041A
+
+- [ ] T041A [US5] Write failing tests for account creation, immutable role/headquarters rules, inactive-auth rejection, and last-active-central-admin protection in `internal/access/*_test.go` and any required central web tests
+Type: backend
+Detail level: implementation-ready
+Depends on: T041
+Inputs / required context: requirements `FR-039` through `FR-045`, `UIR-031` through `UIR-034`, technical baseline sections 4, 5, and 7, and [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
+Expected touched areas: `internal/access/`, `internal/web/`, and related package tests
+Expected outcome: failing tests define create/edit/deactivate behavior before implementation, including auth rejection for inactive accounts and the rule that the last active `central_admin` cannot be disabled
+Verification: the failing tests cover both central-admin and regional-admin account creation, immutable role/headquarters assignment, password replacement expectations, and inactive-account login denial
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) only if implementation reveals a wording mismatch with the approved evidence model
+Done condition: the S7 implementation starts from failing tests that lock the approved account-management invariants
+
+#### T041B
+
+- [ ] T041B [US5] Implement account-management service/repository support and inactive-auth enforcement in `internal/access/` and any required wiring under `internal/platform/`
+Type: backend
+Detail level: implementation-ready
+Depends on: T041A
+Inputs / required context: the existing `user_account` schema with `is_active` and `vk_peer_id`, requirements `FR-039` through `FR-045`, the approved no-hard-delete rule, and the post-`H1` architecture-style baseline
+Expected touched areas: `internal/access/`, `internal/platform/`, and any required access-focused tests
+Expected outcome:
+  - central-admin account-management orchestration exists behind focused access services
+  - inactive accounts are rejected during authentication
+  - create/update behavior preserves immutable role/headquarters assignment for existing accounts
+  - disabling the last active `central_admin` is rejected before commit
+Verification: auth rejects inactive accounts, create/update logic preserves role/headquarters invariants, and existing `vk_peer_id`-based recipient-resolution behavior stays compatible with the current messaging flows
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) only if implementation reveals a mismatch with the approved verification wording
+Done condition: access-layer services support the approved account-management rules without introducing hard delete or self-service password-reset behavior
+
+#### T041C
+
+- [ ] T041C [US5] Implement `/central/accounts`, `/central/accounts/new/central`, `/central/accounts/new/regional`, and `/central/accounts/{accountID}/edit` in `internal/web/central/`, `web/templates/central/`, and any required access-facing orchestration files
+Type: frontend
+Detail level: implementation-ready
+Depends on: T041B
+Inputs / required context: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md), `UIR-031` through `UIR-034`, the approved central-admin-only scope, and the post-`H1` thin-handler rules
+Expected touched areas: `internal/web/central/`, `web/templates/central/`, `internal/access/`, and related central web tests
+Expected outcome:
+  - `/central/accounts` lists login, role, headquarters, optional `vk_peer_id`, and active state in a readable Russian table
+  - central-admin creation uses a dedicated flow with the central headquarters fixed by policy
+  - regional-admin creation uses a dedicated flow that requires exactly one regional headquarters selection
+  - the edit flow allows login change, password replacement, `vk_peer_id` update, and `is_active` toggle while showing role and headquarters assignment as immutable
+  - the UI exposes clear Russian success, validation, empty, and system-error states and does not imply hard delete or self-service password recovery
+Verification: create/edit/deactivate UX remains understandable in Russian, the UI blocks disabling the last active `central_admin`, and immutable fields are clearly shown rather than silently ignored
+Updates artifacts: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md) only if implementation reveals a mismatch with the approved S7 UX rules
+Done condition: account-management UX exists end to end within the approved central-admin boundary and makes the bootstrap-vs-ongoing-management distinction operationally clear
+
+#### T041D
+
+- [ ] T041D [US5] Verify Slice S7, add `make demo-s7`, and update account-management smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+Type: docs
+Detail level: implementation-ready
+Depends on: T041C
+Inputs / required context: S7 independent validation target, the approved S7 testing/UX baselines, and the post-`H1` no-regression expectations
+Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and any demo seed/runbook docs needed for `make demo-s7`
+Expected outcome:
+  - `make demo-s7` exists
+  - `tests/smoke/s7-admin-account-management.md` records the canonical Russian manual path
+  - docs record create-central, create-regional, password replace, `vk_peer_id` update, deactivate/login-denied behavior, and last-active-central-admin protection
+Verification: smoke/manual evidence covers `create -> login works -> deactivate -> login denied`, shows that immutable fields stay immutable in the edit UI, and records that account rows are soft-disabled rather than hard-deleted
+Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
+Done condition: Slice S7 has explicit verification evidence, demo/manual handoff, and doc sync strong enough that final closeout does not need to reopen account-management semantics
 
 ## Final Cross-Cutting Tasks
 
@@ -1166,12 +1260,12 @@ Done condition: Slice S6 has explicit verification evidence if delivered
 
 - [ ] T042 Finalize the cross-slice verification matrix and evidence register in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
 Type: docs
-Detail level: planning-ready
-Depends on: T035, T038, and T041 only if Slice S6 is delivered
-Inputs / required context: delivered-slice evidence
+Detail level: implementation-ready
+Depends on: T041D
+Inputs / required context: delivered-slice evidence for `S0-S7`, all slice smoke notes, and the final project acceptance frontier
 Expected touched areas: `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
-Expected outcome: verification and acceptance evidence are consolidated after the delivered slices
-Verification: every delivered slice has explicit evidence and unresolved risks are named
+Expected outcome: verification and acceptance evidence are consolidated after the delivered slices, including demo commands, smoke-note paths, and unresolved deferred items
+Verification: every delivered slice has explicit evidence, every canonical demo path is named, and unresolved risks or deferred items are recorded instead of being silently dropped
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
 Done condition: project-level verification artifacts are synchronized with actual delivered scope
 
@@ -1179,11 +1273,11 @@ Done condition: project-level verification artifacts are synchronized with actua
 
 - [ ] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, and `docs/tasks.md` after the latest delivered slice
 Type: docs
-Detail level: planning-ready
+Detail level: implementation-ready
 Depends on: T042
-Inputs / required context: delivered-slice scope and evidence
-Expected touched areas: `README.md`, `docs/plan.md`, `docs/tasks.md`
-Expected outcome: future chats can see the latest approved delivery frontier without reconstructing it from commits or chat history
-Verification: project-level docs point to the current delivered state and remaining tasks
+Inputs / required context: delivered-slice scope and evidence after `T042`, final project frontier, and all canonical smoke/demo paths
+Expected touched areas: `README.md`, `docs/plan.md`, `docs/tasks.md`, and [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md) if the implementation frontier wording must stay mirrored
+Expected outcome: future chats can see the final delivered frontier, remaining deferreds, and canonical operator/demo references without reconstructing them from commits or chat history
+Verification: project-level docs point to the current delivered state, no stale "next execution point" remains after project closeout, and cross-file references are mutually consistent
 Updates artifacts: `README.md`, [docs/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/plan.md), [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md)
-Done condition: repo-level handoff docs reflect the current frontier of completed slices, regardless of whether Slice S6 was included
+Done condition: repo-level handoff docs reflect the current frontier of completed slices after the approved `S6` and `S7` administrative slices are either delivered or explicitly deferred by an updated plan

@@ -15,9 +15,10 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T035` are complete. Batch 1, the pre-`S2`
-reconciliation gate, Slice `S2`, Slice `S3`, and Slice `S4` are closed.
-`T029A-T029F` remain the completed `H1` hardening gate that unlocked `S4`.
+**Current execution state**: `T001-T038` are complete. Batch 1, the pre-`S2`
+reconciliation gate, Slice `S2`, Slice `S3`, Slice `S4`, and Slice `S5` are
+closed. `T029A-T029F` remain the completed `H1` hardening gate that unlocked
+the post-`H1` delivery baseline for `S4` and later slices.
 The next execution point is `T039`.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -157,22 +158,37 @@ The next execution point is `T039`.
 
 ## Phase 6: User Story 4 - Maintain Reference Data (Priority: P4)
 
-**Goal**: Deliver optional central-admin UI for categories and headquarters
+**Goal**: Deliver central-admin UI for categories and headquarters without reopening threshold or account-management scope
 
 **Independent Test**: Central admin can manage categories and headquarters and downstream flows can use those records
 
-- [ ] T039 [US4] Implement category management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
-- [ ] T040 [US4] Implement headquarters management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
-- [ ] T041 [US4] Verify Slice S6 and update reference-data docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [ ] T039 [US4] Implement category management flow with category-name editing only, immutable unit visibility, Russian list/create/edit states, and downstream usability in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
+- [ ] T040 [US4] Implement headquarters management flow with regional-headquarters creation only, immutable headquarters kind, Russian list/create/edit states, and downstream usability in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
+- [ ] T041 [US4] Verify Slice S6, add `make demo-s6`, and update reference-data smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
-**Checkpoint**: User Story 4 is delivered only if schedule allows
+**Checkpoint**: User Story 4 closes reference-data self-service without widening into account management
 
 ---
 
-## Phase 7: Polish & Cross-Cutting Concerns
+## Phase 7: User Story 5 - Manage Admin Accounts (Priority: P5)
 
-- [ ] T042 Finalize the cross-slice verification matrix and evidence register in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
-- [ ] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, and `docs/tasks.md` after the latest delivered slice
+**Goal**: Deliver central-admin UI for ongoing admin-account onboarding and maintenance after the initial bootstrap account already exists
+
+**Independent Test**: Central admin can create central/regional admin accounts, new accounts authenticate in the correct scope, inactive accounts cannot authenticate, and the last active `central_admin` cannot be disabled
+
+- [ ] T041A [US5] Write failing tests for account creation, immutable role/headquarters rules, inactive-auth rejection, and last-active-central-admin protection in `internal/access/*_test.go` and any required central web tests
+- [ ] T041B [US5] Implement account-management service/repository support and inactive-auth enforcement in `internal/access/` and any required wiring under `internal/platform/`
+- [ ] T041C [US5] Implement `/central/accounts`, `/central/accounts/new/central`, `/central/accounts/new/regional`, and `/central/accounts/{accountID}/edit` with Russian list/create/edit UX in `internal/web/central/`, `web/templates/central/`, and required access-facing orchestration files
+- [ ] T041D [US5] Verify Slice S7, add `make demo-s7`, and update account-management smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+
+**Checkpoint**: User Story 5 closes ongoing admin-account operations without adding hard delete, self-service recovery, or mutable role/headquarters reassignment
+
+---
+
+## Phase 8: Polish & Cross-Cutting Concerns
+
+- [ ] T042 Finalize the cross-slice verification matrix and evidence register for delivered `S0-S7` in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
+- [ ] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, `docs/tasks.md`, and `specs/001-aid-logistics-mvp/tasks.md` after the latest delivered slice
 
 ---
 
@@ -185,12 +201,14 @@ The next execution point is `T039`.
 - User Story 1 starts after Foundational
 - User Story 2 starts after User Story 1 shipment flow is in place
 - User Story 3 starts after regional stock flow exists
-- User Story 4 is late and cuttable
+- User Story 4 remains a late administrative slice after core logistics
+- User Story 5 starts only after User Story 4 hardens headquarters reference-data management
 
 ### Slice Dependencies
 
 - `S0 -> S1 -> S2 -> S3 -> S4 -> S5`
-- `S6` depends on the central-admin shell and may be deferred
+- `S6` depends on the central-admin shell and existing `headquarters`/`category` reference entities
+- `S7` depends on `S6` plus the existing local-account/auth baseline because regional-admin creation uses the delivered headquarters reference-data UX
 
 ### Batch Dependencies
 
@@ -199,22 +217,22 @@ The next execution point is `T039`.
 - Batch 2: `T020-T029`
 - Batch 3 hardening gate: `T029A-T029F`
 - Batch 3 implementation: `T030-T038`
-- Batch 4: `T039-T041`
+- Batch 4: `T039-T041D`
 - Final cross-cutting: `T042-T043`
 
 ### Finalization Rule
 
 - `T042` runs after the latest delivered slice documentation task
-- `T041` is part of that chain only if Slice `S6` is actually delivered
+- in the current approved roadmap, that means `T041D`
 
 ### TDD Ordering Rules
 
 - TDD-critical tasks must write failing tests before implementation:
-  - `T008`, `T014`, `T020`, `T025`, `T030`
+  - `T008`, `T014`, `T020`, `T025`, `T030`, `T041A`
 - Verification tasks are explicit and cannot be skipped:
-  - `T012`, `T018`, `T024`, `T029`, `T035`, `T038`, `T041`, `T042`
+  - `T012`, `T018`, `T024`, `T029`, `T035`, `T038`, `T041`, `T041D`, `T042`
 - Docs update is part of done condition for each delivered slice:
-  - `T013`, `T019`, `T024`, `T029`, `T035`, `T038`, `T041`, `T043`
+  - `T013`, `T019`, `T024`, `T029`, `T035`, `T038`, `T041`, `T041D`, `T043`
 - Slice completion also requires:
   - updated demo command / seed path if the slice changes interactive behavior
   - updated manual verification note under `tests/smoke/`
@@ -242,7 +260,7 @@ The next execution point is `T039`.
 1. Batch 1 proves access shell and first stock flow
 2. Batch 2 proves shipment corridor and discrepancy semantics
 3. Batch 3 proves shortage detection and replenishment behavior
-4. Batch 4 is optional and cuttable
+4. Batch 4 proves remaining administrative self-service for reference data and admin accounts
 
 ### Handoff Rule
 

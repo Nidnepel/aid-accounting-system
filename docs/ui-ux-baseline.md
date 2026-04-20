@@ -248,6 +248,44 @@ What this means in practice:
 - `required update` If the category catalog is empty, the page should show a
   clear Russian empty state instead of a broken submission flow.
 
+### S6 - Reference Data Management
+
+- `required update` Category and headquarters management should live on
+  separate central-admin screens and should not be mixed with account
+  management.
+- `required update` Category list/create/edit screens should present category
+  rows in a readable Russian table and keep `unit_of_measure` visible on edit
+  while clearly showing that it is immutable.
+- `required update` Headquarters list/create/edit screens should present name,
+  code, and kind in a readable Russian table and keep kind visible on edit
+  while clearly showing that it is immutable.
+- `required update` If there are no categories or headquarters yet, the screen
+  should show a clear Russian empty state with the next available create action.
+- `required update` The UI should not imply delete support, threshold editing,
+  or account-management behavior on reference-data pages.
+
+### S7 - Admin Account Management
+
+- `required update` The account list should show login, role, headquarters,
+  optional `vk_peer_id`, and active state in a readable Russian table.
+- `required update` Central-admin and regional-admin creation should use
+  separate, understandable entry points rather than one overloaded role switch.
+- `required update` The create flow should explain the headquarters rule:
+  central admins belong to the central headquarters, regional admins require
+  exactly one regional headquarters.
+- `required update` The edit flow should keep role and headquarters visibly
+  read-only while still allowing login change, password replacement,
+  `vk_peer_id` update, and `is_active` toggle.
+- `required update` Soft-disable semantics should be explicit in Russian so the
+  user understands that the account is not deleted.
+- `required update` The UI must not allow or imply disabling the last active
+  `central_admin`.
+- `required update` If no regional headquarters exist yet, the regional-admin
+  create flow should show a clear Russian empty/blocked state instead of a
+  broken selector.
+- `required update` The account-management UI must not imply self-service
+  password recovery or hard-delete behavior.
+
 ## 8. Workflow Integration
 
 - `confirmed` Any user-facing implementation chat must read this document

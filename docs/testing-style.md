@@ -113,6 +113,13 @@ For future operational slices such as `S4` and `S5`:
 - for `S5`, use table-driven tests for transient request validation and
   send-result mapping, and reserve `mockery` for central-recipient lookup plus
   VK transport interactions where failure semantics must be explicit
+- for `S6`, keep reference-data validation and update tests table-driven and
+  use simple local stubs in focused handler tests unless expectation-heavy
+  interactions appear
+- for `S7`, use table-driven tests for account creation, password replacement,
+  soft-disable behavior, and last-active-central-admin protection, and reserve
+  `mockery` for narrow auth/session or recipient-resolution interactions when
+  expectation-based checks make those rules clearer
 
 ## Makefile Expectations
 

@@ -242,7 +242,30 @@ Evidence:
 
 - [ ] Central admin can manage categories through UI
 - [ ] Central admin can manage headquarters through UI
+- [ ] Category create/edit flow shows `unit_of_measure` clearly and does not permit unit mutation after creation
+- [ ] Headquarters create/edit flow shows kind clearly and does not permit kind mutation after creation
+- [ ] UI does not offer account-management behavior on reference-data screens
 - [ ] Downstream operational flows can use created reference data
 - [ ] Self-review completion is recorded
 - [ ] Docs sync is recorded
 - [ ] Manual verification path is recorded
+
+### S7 - Admin-account management screens
+
+- [ ] Central admin can open the account list and see login, role, headquarters, optional `vk_peer_id`, and active state
+- [ ] Central admin can create an additional `central_admin` bound to the central headquarters
+- [ ] Central admin can create a `regional_admin` bound to exactly one regional headquarters
+- [ ] Central admin can update login, replace password, update `vk_peer_id`, and toggle `is_active`
+- [ ] Existing role and headquarters assignment remain immutable in the edit flow
+- [ ] Inactive accounts cannot authenticate
+- [ ] The UI prevents disabling the last active `central_admin`
+- [ ] Hard delete is not offered
+- [ ] Self-review completion is recorded
+- [ ] Docs sync is recorded
+- [ ] Manual verification path is recorded
+
+### Final Cross-Cutting Closeout
+
+- [ ] `T042` consolidates verification evidence for delivered `S0-S7`
+- [ ] `T043` synchronizes README, task-state artifacts, and project handoff references with the actual delivered frontier
+- [ ] Deferred items remain explicit instead of silently disappearing from the final handoff
