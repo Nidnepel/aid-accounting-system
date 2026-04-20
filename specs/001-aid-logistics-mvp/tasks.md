@@ -15,11 +15,11 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T038` are complete. Batch 1, the pre-`S2`
-reconciliation gate, Slice `S2`, Slice `S3`, Slice `S4`, and Slice `S5` are
-closed. `T029A-T029F` remain the completed `H1` hardening gate that unlocked
-the post-`H1` delivery baseline for `S4` and later slices.
-The next execution point is `T039`.
+**Current execution state**: `T001-T041` are complete. Batch 1, the pre-`S2`
+reconciliation gate, Slice `S2`, Slice `S3`, Slice `S4`, Slice `S5`, and
+Slice `S6` are closed. `T029A-T029F` remain the completed `H1` hardening gate
+that unlocked the post-`H1` delivery baseline for `S4` and later slices.
+The next execution point is `T041A`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -162,9 +162,9 @@ The next execution point is `T039`.
 
 **Independent Test**: Central admin can manage categories and headquarters and downstream flows can use those records
 
-- [ ] T039 [US4] Implement category management flow with category-name editing only, immutable unit visibility, Russian list/create/edit states, and downstream usability in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
-- [ ] T040 [US4] Implement headquarters management flow with regional-headquarters creation only, immutable headquarters kind, Russian list/create/edit states, and downstream usability in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
-- [ ] T041 [US4] Verify Slice S6, add `make demo-s6`, and update reference-data smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T039 [US4] Implement category management flow with category-name editing only, immutable unit visibility, Russian list/create/edit states, and downstream usability in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
+- [x] T040 [US4] Implement headquarters management flow with regional-headquarters creation only, immutable headquarters kind, Russian list/create/edit states, and downstream usability in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
+- [x] T041 [US4] Verify Slice S6, add `make demo-s6`, and update reference-data smoke/manual docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 **Checkpoint**: User Story 4 closes reference-data self-service without widening into account management
 
@@ -284,7 +284,7 @@ The next execution point is `T039`.
 ### Handoff Rule
 
 Implementation chats should usually start from the next incomplete task in the
-current gate. Right now that means `T039`.
+current gate. Right now that means `T041A`.
 
 They must always read:
 

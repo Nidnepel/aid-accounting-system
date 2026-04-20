@@ -131,6 +131,7 @@ Current implemented scope on the current merged baseline:
 - `S3`: regional shipment reception with one final confirmation step, regional stock increase by actual received quantity, discrepancy result states, persisted `shipment_reception` records, and post-commit VK discrepancy notification routing through `user_account.vk_peer_id`
 - `S4`: regional stock page, distribution flow with explicit confirmation, threshold management scoped to the administered headquarters, visible low-stock state, and post-commit low-stock VK alert routing that does not roll back committed stock changes on delivery failure
 - `S5`: `/regional/replenishment` with readable multi-line category/quantity composition, explicit transient VK-only semantics, no stock mutation or persisted replenishment entity, and visible success/non-success + retry states through central-admin `vk_peer_id` routing
+- `S6`: `/central/reference/categories` and `/central/reference/headquarters` with Russian list/create/edit UX, immutable `unit_of_measure` / headquarters kind visibility, and downstream usability in intake and shipment flows without manual preload
 
 Current verification evidence:
 
@@ -141,7 +142,8 @@ Current verification evidence:
 - `go test ./tests/smoke -run TestS3ShipmentReceptionSmoke -v`
 - `go test ./tests/smoke -run TestS4RegionalDistributionAndAlertsSmoke -v`
 - `go test ./tests/smoke -run TestS5ReplenishmentRequestSmoke -v`
-- `make demo-smoke DEMO_SLICE=s5`
+- `go test ./tests/smoke -run TestS6ReferenceDataManagementSmoke -v`
+- `make demo-smoke DEMO_SLICE=s6`
 - `make lint`
 - `go vet ./...`
 - `go build ./cmd/server`
@@ -149,16 +151,15 @@ Current verification evidence:
 - `go test ./tests/smoke`
 - `go test ./...`
 
-Current S5 delivery state:
+Current S6 delivery state:
 
-- `S5` is implemented on top of the hardened `H1` baseline without widening route families or introducing replenishment persistence
-- replenishment remains a transient VK send attempt, routed only through active central-admin `user_account.vk_peer_id` bindings of the central headquarters
-- replenishment failure stays visibly non-successful and retryable, while stock remains unchanged and no stored replenishment document is created
-- the next implementation execution point is `T039`
+- `S6` is implemented on top of the hardened `H1` baseline without widening into account management, role-model changes, or threshold/headquarters ownership changes
+- category management keeps `unit_of_measure` visible but immutable after creation, and headquarters management keeps kind visible but immutable while allowing creation of regional headquarters only
+- created or updated reference data is now provably usable in downstream central intake and shipment flows through automated smoke coverage and the canonical `make demo-s6` manual path
+- the next implementation execution point is `T041A`
 
 Current approved remaining frontier:
 
-- `S6`: central-admin reference-data management for categories and headquarters only
 - `S7`: central-admin account-management UI for ongoing admin onboarding and maintenance after the first bootstrap account already exists
 - `S8`: one-time VK peer auto-binding for admin accounts after the `S7` account-management surface exists
 - `T042-T043`: final cross-slice verification matrix, evidence register, and project-level handoff sync
@@ -166,7 +167,6 @@ Current approved remaining frontier:
 Important remaining-scope defaults:
 
 - the initial `central_admin` bootstrap account remains manual-in-DB
-- `S6` does not include threshold management or account management
 - `S7` does not introduce hard delete, self-service password recovery, mutable role reassignment, or mutable headquarters reassignment for existing accounts
 - `S7` manual `vk_peer_id` set/replace/clear remains the fallback path for later auto-binding
 - `S8` adds one narrow inbound VK callback for account binding only; it does not add invite-link registration, public self-service registration, or silent overwrite of configured `vk_peer_id`
@@ -182,18 +182,21 @@ For the currently delivered slices, the supported entrypoints are:
 - `make demo-s3`
 - `make demo-s4`
 - `make demo-s5`
+- `make demo-s6`
 - `make demo-info DEMO_SLICE=s0`
 - `make demo-info DEMO_SLICE=s1`
 - `make demo-info DEMO_SLICE=s2`
 - `make demo-info DEMO_SLICE=s3`
 - `make demo-info DEMO_SLICE=s4`
 - `make demo-info DEMO_SLICE=s5`
+- `make demo-info DEMO_SLICE=s6`
 - `make demo-smoke DEMO_SLICE=s0`
 - `make demo-smoke DEMO_SLICE=s1`
 - `make demo-smoke DEMO_SLICE=s2`
 - `make demo-smoke DEMO_SLICE=s3`
 - `make demo-smoke DEMO_SLICE=s4`
 - `make demo-smoke DEMO_SLICE=s5`
+- `make demo-smoke DEMO_SLICE=s6`
 
 What `make demo-sX` does:
 
@@ -228,6 +231,7 @@ Slice-specific demo coverage:
 | `S3` | `make demo-s3` | regional pending shipments, final reception confirmation, exact/discrepancy result states | [tests/smoke/s3-shipment-reception.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s3-shipment-reception.md) |
 | `S4` | `make demo-s4` | regional stock page, threshold setup, distribution confirmation, visible low-stock state, non-blocking alert warning | [tests/smoke/s4-regional-distribution-and-alerts.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s4-regional-distribution-and-alerts.md) |
 | `S5` | `make demo-s5` | replenishment form, transient VK-only semantics, success/non-success states, retry, proof of no stock change | [tests/smoke/s5-replenishment-request.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s5-replenishment-request.md) |
+| `S6` | `make demo-s6` | category/headquarters reference-data management, immutable fields, and downstream usage in intake plus shipment creation | [tests/smoke/s6-reference-data-management.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s6-reference-data-management.md) |
 
 Current demo data by slice:
 
@@ -237,6 +241,7 @@ Current demo data by slice:
 - `S3`: everything from `S2`, plus two pending inbound shipments for the regional demo admin and a persisted test `vk_peer_id` on the central demo admin for discrepancy-recipient routing
 - `S4`: everything from `S2`, plus seeded regional stock `Rice=9` and `Water=5` created through a received-shipment path, with threshold setup left for manual verification and optional `DEMO_VK_PEER_ID` binding on the regional demo admin for low-stock alert checks
 - `S5`: everything from `S4`, plus the replenishment form on `/regional/replenishment`; optional `DEMO_VK_PEER_ID` binds `central_admin_demo` for real delivery checks, and the regional stock stays unchanged by replenishment submission
+- `S6`: everything from `S0`, with categories intentionally left empty so the central admin creates them through `/central/reference/categories`, while the seeded central headquarters stays in place and a new regional headquarters is created through `/central/reference/headquarters` before downstream intake and shipment checks
 
 Important current schema rules that still shape the demo:
 

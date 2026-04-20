@@ -1,0 +1,30 @@
+{{ define "central_reference_category_form" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    <form class="auth-form" method="post" action="{{ .FormAction }}">
+      <label>
+        <span>Название категории</span>
+        <input type="text" name="name" value="{{ .Name }}">
+      </label>
+      {{ if .UnitInputVisible }}
+        <label>
+          <span>Единица измерения</span>
+          <input type="text" name="unit_of_measure" value="{{ .UnitOfMeasure }}">
+        </label>
+      {{ else }}
+        <label>
+          <span>Единица измерения</span>
+          <input type="text" value="{{ .UnitOfMeasure }}" readonly>
+        </label>
+      {{ end }}
+      <div class="form-actions">
+        <button type="submit">{{ .SubmitLabel }}</button>
+      </div>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

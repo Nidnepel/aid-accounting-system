@@ -129,6 +129,26 @@ func TestPackageForSliceReturnsS5PackageWithRegionalStockAndNotes(t *testing.T) 
 	}
 }
 
+func TestPackageForSliceReturnsS6PackageWithManualDocAndNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s6")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s6) error = %v, want nil", err)
+	}
+
+	if pkg.Slice != SliceS6 {
+		t.Fatalf("PackageForSlice(s6) slice = %q, want %q", pkg.Slice, SliceS6)
+	}
+	if pkg.ManualDocPath != "tests/smoke/s6-reference-data-management.md" {
+		t.Fatalf("PackageForSlice(s6) manual_doc_path = %q, want %q", pkg.ManualDocPath, "tests/smoke/s6-reference-data-management.md")
+	}
+	if len(pkg.Categories) != 0 {
+		t.Fatalf("PackageForSlice(s6) categories = %d, want 0 because S6 creates them through UI", len(pkg.Categories))
+	}
+	if len(pkg.Notes) < 3 {
+		t.Fatalf("PackageForSlice(s6) notes = %d, want at least 3", len(pkg.Notes))
+	}
+}
+
 func TestHardResetDSNAllowedAcceptsOnlyLocalDemoHosts(t *testing.T) {
 	cases := []struct {
 		name string
@@ -228,6 +248,21 @@ func TestS5PackageRunbookContainsManualDocAndTransientNotes(t *testing.T) {
 	assertContains(t, runbook, "Initial regional stock:")
 	assertContains(t, runbook, "Rice: 9")
 	assertContains(t, runbook, "не появляется сохраненный документ")
+}
+
+func TestS6PackageRunbookContainsManualDocAndReferenceDataNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s6")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s6) error = %v, want nil", err)
+	}
+
+	runbook := pkg.Runbook()
+
+	assertContains(t, runbook, "S6: управление справочниками")
+	assertContains(t, runbook, "Run command: make demo-s6")
+	assertContains(t, runbook, "tests/smoke/s6-reference-data-management.md")
+	assertContains(t, runbook, "Категории помощи намеренно не предзагружены")
+	assertContains(t, runbook, "ручного редактирования базы данных")
 }
 
 func TestDemoAccountsUseOptionalPeerIDFromEnvironment(t *testing.T) {

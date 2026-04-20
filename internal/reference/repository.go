@@ -3,8 +3,10 @@ package reference
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	platformsqltx "github.com/Nidnepel/aid-accounting-system/internal/platform/sqltx"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type SQLCategoryRepository struct {
@@ -67,6 +69,67 @@ ORDER BY name ASC
 	return categories, nil
 }
 
+func (r *SQLCategoryRepository) GetCategory(ctx context.Context, id int64) (Category, error) {
+	const query = `
+SELECT id, name, unit_of_measure
+FROM category
+WHERE id = $1
+`
+
+	var category Category
+	if err := r.db.QueryRowContext(ctx, query, id).Scan(&category.ID, &category.Name, &category.UnitOfMeasure); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Category{}, ErrCategoryNotFound
+		}
+
+		return Category{}, err
+	}
+
+	return category, nil
+}
+
+func (r *SQLCategoryRepository) CreateCategory(ctx context.Context, name, unitOfMeasure string) (Category, error) {
+	const query = `
+INSERT INTO category (name, unit_of_measure)
+VALUES ($1, $2)
+RETURNING id, name, unit_of_measure
+`
+
+	var category Category
+	if err := r.db.QueryRowContext(ctx, query, name, unitOfMeasure).Scan(&category.ID, &category.Name, &category.UnitOfMeasure); err != nil {
+		if isUniqueViolation(err) {
+			return Category{}, ErrCategoryNameExists
+		}
+
+		return Category{}, err
+	}
+
+	return category, nil
+}
+
+func (r *SQLCategoryRepository) UpdateCategoryName(ctx context.Context, id int64, name string) (Category, error) {
+	const query = `
+UPDATE category
+SET name = $2
+WHERE id = $1
+RETURNING id, name, unit_of_measure
+`
+
+	var category Category
+	if err := r.db.QueryRowContext(ctx, query, id, name).Scan(&category.ID, &category.Name, &category.UnitOfMeasure); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Category{}, ErrCategoryNotFound
+		}
+		if isUniqueViolation(err) {
+			return Category{}, ErrCategoryNameExists
+		}
+
+		return Category{}, err
+	}
+
+	return category, nil
+}
+
 func (r *SQLHeadquartersRepository) ListRegionalHeadquarters(ctx context.Context) ([]Headquarters, error) {
 	const query = `
 SELECT id, name, code, kind
@@ -98,6 +161,104 @@ ORDER BY name ASC
 	}
 
 	return headquarters, nil
+}
+
+func (r *SQLHeadquartersRepository) ListHeadquarters(ctx context.Context) ([]Headquarters, error) {
+	const query = `
+SELECT id, name, code, kind
+FROM headquarters
+ORDER BY CASE kind WHEN 'central' THEN 0 ELSE 1 END, name ASC
+`
+
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	headquarters := make([]Headquarters, 0)
+	for rows.Next() {
+		var row Headquarters
+		if err := rows.Scan(&row.ID, &row.Name, &row.Code, &row.Kind); err != nil {
+			return nil, err
+		}
+
+		headquarters = append(headquarters, row)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return headquarters, nil
+}
+
+func (r *SQLHeadquartersRepository) GetHeadquarters(ctx context.Context, id int64) (Headquarters, error) {
+	const query = `
+SELECT id, name, code, kind
+FROM headquarters
+WHERE id = $1
+`
+
+	var headquarters Headquarters
+	if err := r.db.QueryRowContext(ctx, query, id).Scan(&headquarters.ID, &headquarters.Name, &headquarters.Code, &headquarters.Kind); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Headquarters{}, ErrHeadquartersNotFound
+		}
+
+		return Headquarters{}, err
+	}
+
+	return headquarters, nil
+}
+
+func (r *SQLHeadquartersRepository) CreateRegionalHeadquarters(ctx context.Context, name, code string) (Headquarters, error) {
+	const query = `
+INSERT INTO headquarters (name, code, kind)
+VALUES ($1, $2, 'regional')
+RETURNING id, name, code, kind
+`
+
+	var headquarters Headquarters
+	if err := r.db.QueryRowContext(ctx, query, name, code).Scan(&headquarters.ID, &headquarters.Name, &headquarters.Code, &headquarters.Kind); err != nil {
+		if isUniqueViolation(err) {
+			return Headquarters{}, ErrHeadquartersCodeExists
+		}
+
+		return Headquarters{}, err
+	}
+
+	return headquarters, nil
+}
+
+func (r *SQLHeadquartersRepository) UpdateHeadquarters(ctx context.Context, id int64, name, code string) (Headquarters, error) {
+	const query = `
+UPDATE headquarters
+SET name = $2, code = $3
+WHERE id = $1
+RETURNING id, name, code, kind
+`
+
+	var headquarters Headquarters
+	if err := r.db.QueryRowContext(ctx, query, id, name, code).Scan(&headquarters.ID, &headquarters.Name, &headquarters.Code, &headquarters.Kind); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Headquarters{}, ErrHeadquartersNotFound
+		}
+		if isUniqueViolation(err) {
+			return Headquarters{}, ErrHeadquartersCodeExists
+		}
+
+		return Headquarters{}, err
+	}
+
+	return headquarters, nil
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (r *SQLThresholdRepository) ThresholdSettings(ctx context.Context, headquartersID int64) ([]ThresholdSetting, error) {

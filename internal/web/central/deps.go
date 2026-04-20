@@ -25,8 +25,23 @@ type CategoryCatalog interface {
 	ListCategories(ctx context.Context) ([]reference.Category, error)
 }
 
+type CategoryManager interface {
+	ListCategories(ctx context.Context) ([]reference.Category, error)
+	GetCategory(ctx context.Context, id int64) (reference.Category, error)
+	CreateCategory(ctx context.Context, input reference.CreateCategoryInput) (reference.Category, error)
+	UpdateCategory(ctx context.Context, input reference.UpdateCategoryInput) (reference.Category, error)
+}
+
 type RegionalHeadquartersCatalog interface {
 	ListRegionalHeadquarters(ctx context.Context) ([]reference.Headquarters, error)
+}
+
+type HeadquartersManager interface {
+	ListHeadquarters(ctx context.Context) ([]reference.Headquarters, error)
+	ListRegionalHeadquarters(ctx context.Context) ([]reference.Headquarters, error)
+	GetHeadquarters(ctx context.Context, id int64) (reference.Headquarters, error)
+	CreateHeadquarters(ctx context.Context, input reference.CreateHeadquartersInput) (reference.Headquarters, error)
+	UpdateHeadquarters(ctx context.Context, input reference.UpdateHeadquartersInput) (reference.Headquarters, error)
 }
 
 type ShipmentService interface {
@@ -46,12 +61,14 @@ type Renderer interface {
 }
 
 type Dependencies struct {
-	Renderer        Renderer
-	SessionManager  *scs.SessionManager
-	StockService    StockService
-	IntakeService   IntakeService
-	CategoryCatalog CategoryCatalog
-	RegionalHQs     RegionalHeadquartersCatalog
-	ShipmentService ShipmentService
-	ShipmentPhotos  ShipmentPhotoService
+	Renderer            Renderer
+	SessionManager      *scs.SessionManager
+	StockService        StockService
+	IntakeService       IntakeService
+	CategoryCatalog     CategoryCatalog
+	CategoryManager     CategoryManager
+	RegionalHQs         RegionalHeadquartersCatalog
+	HeadquartersManager HeadquartersManager
+	ShipmentService     ShipmentService
+	ShipmentPhotos      ShipmentPhotoService
 }

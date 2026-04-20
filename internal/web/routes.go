@@ -31,7 +31,9 @@ type HandlerDependencies struct {
 	CentralStock          centralnav.StockService
 	IntakeService         centralnav.IntakeService
 	CategoryCatalog       reference.CategoryRepository
+	CategoryManager       centralnav.CategoryManager
 	RegionalHQs           reference.HeadquartersRepository
+	HeadquartersManager   centralnav.HeadquartersManager
 	ShipmentService       centralnav.ShipmentService
 	ShipmentPhotos        centralnav.ShipmentPhotoService
 	RegionalShipments     regionalnav.ShipmentService
@@ -85,6 +87,12 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	if deps.RegionalReplenishment == nil {
 		return nil, errors.New("regional replenishment service is required")
 	}
+	if deps.CategoryManager == nil {
+		deps.CategoryManager = categoryManagerFallback{catalog: deps.CategoryCatalog}
+	}
+	if deps.HeadquartersManager == nil {
+		deps.HeadquartersManager = headquartersManagerFallback{catalog: deps.RegionalHQs}
+	}
 
 	renderer, err := NewRenderer()
 	if err != nil {
@@ -99,14 +107,16 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	RegisterOperationalRoutes(mux)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServerFS(staticFS)))
 	centralHandlers, err := centralnav.NewHandlers(centralnav.Dependencies{
-		Renderer:        renderer,
-		SessionManager:  deps.SessionManager,
-		StockService:    deps.CentralStock,
-		IntakeService:   deps.IntakeService,
-		CategoryCatalog: deps.CategoryCatalog,
-		RegionalHQs:     deps.RegionalHQs,
-		ShipmentService: deps.ShipmentService,
-		ShipmentPhotos:  deps.ShipmentPhotos,
+		Renderer:            renderer,
+		SessionManager:      deps.SessionManager,
+		StockService:        deps.CentralStock,
+		IntakeService:       deps.IntakeService,
+		CategoryCatalog:     deps.CategoryCatalog,
+		CategoryManager:     deps.CategoryManager,
+		RegionalHQs:         deps.RegionalHQs,
+		HeadquartersManager: deps.HeadquartersManager,
+		ShipmentService:     deps.ShipmentService,
+		ShipmentPhotos:      deps.ShipmentPhotos,
 	})
 	if err != nil {
 		return nil, err
@@ -138,6 +148,50 @@ func NewHandler(deps HandlerDependencies) (http.Handler, error) {
 	mux.Handle("GET /photos/{photoID}", protectedHandler(deps.SessionManager, photoHandler(deps.SessionManager, deps.ShipmentService, deps.ShipmentPhotos)))
 
 	return deps.SessionManager.LoadAndSave(mux), nil
+}
+
+type categoryManagerFallback struct {
+	catalog reference.CategoryRepository
+}
+
+func (f categoryManagerFallback) ListCategories(ctx context.Context) ([]reference.Category, error) {
+	return f.catalog.ListCategories(ctx)
+}
+
+func (categoryManagerFallback) GetCategory(_ context.Context, _ int64) (reference.Category, error) {
+	return reference.Category{}, reference.ErrCategoryNotFound
+}
+
+func (categoryManagerFallback) CreateCategory(_ context.Context, _ reference.CreateCategoryInput) (reference.Category, error) {
+	return reference.Category{}, reference.ErrInvalidCategory
+}
+
+func (categoryManagerFallback) UpdateCategory(_ context.Context, _ reference.UpdateCategoryInput) (reference.Category, error) {
+	return reference.Category{}, reference.ErrInvalidCategory
+}
+
+type headquartersManagerFallback struct {
+	catalog reference.HeadquartersRepository
+}
+
+func (f headquartersManagerFallback) ListHeadquarters(_ context.Context) ([]reference.Headquarters, error) {
+	return nil, nil
+}
+
+func (f headquartersManagerFallback) ListRegionalHeadquarters(ctx context.Context) ([]reference.Headquarters, error) {
+	return f.catalog.ListRegionalHeadquarters(ctx)
+}
+
+func (headquartersManagerFallback) GetHeadquarters(_ context.Context, _ int64) (reference.Headquarters, error) {
+	return reference.Headquarters{}, reference.ErrHeadquartersNotFound
+}
+
+func (headquartersManagerFallback) CreateHeadquarters(_ context.Context, _ reference.CreateHeadquartersInput) (reference.Headquarters, error) {
+	return reference.Headquarters{}, reference.ErrInvalidHeadquarters
+}
+
+func (headquartersManagerFallback) UpdateHeadquarters(_ context.Context, _ reference.UpdateHeadquartersInput) (reference.Headquarters, error) {
+	return reference.Headquarters{}, reference.ErrInvalidHeadquarters
 }
 
 func workspaceSection(renderer *Renderer, data WorkspacePageData) http.Handler {

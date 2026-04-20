@@ -17,6 +17,7 @@ const (
 	SliceS3 Slice = "s3"
 	SliceS4 Slice = "s4"
 	SliceS5 Slice = "s5"
+	SliceS6 Slice = "s6"
 )
 
 type Account struct {
@@ -192,6 +193,18 @@ func PackageForSlice(raw string) (Package, error) {
 				"Региональный штаб уже имеет остатки для проверки, что запрос пополнения не меняет остаток.",
 				"Для успешной реальной VK-проверки задайте `DEMO_VK_PEER_ID`: при `make demo-s5` он автоматически записывается в `central_admin_demo` как привязка получателя.",
 				"После отправки запроса в UI не появляется сохраненный документ: маршрут остается `/regional/replenishment`.",
+			},
+		}, nil
+	case SliceS6:
+		return Package{
+			Slice:         SliceS6,
+			Summary:       "S6: управление справочниками категорий и штабов через UI с доказательством downstream-использования в intake и shipment flow.",
+			ManualDocPath: "tests/smoke/s6-reference-data-management.md",
+			Accounts:      demoAccounts(),
+			Notes: []string{
+				"Категории помощи намеренно не предзагружены: создайте новую категорию через `/central/reference/categories`, затем используйте ее в `/central/intake`.",
+				"Базовый центральный штаб уже существует, а новый региональный штаб нужно создать через `/central/reference/headquarters` и затем проверить в `/central/shipments/new`.",
+				"После `make demo-s6` можно пройти весь сценарий без ручного редактирования базы данных.",
 			},
 		}, nil
 	default:

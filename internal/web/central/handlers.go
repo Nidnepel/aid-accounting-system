@@ -14,14 +14,16 @@ import (
 )
 
 type Handlers struct {
-	renderer        Renderer
-	sessions        *scs.SessionManager
-	stock           StockService
-	intakes         IntakeService
-	categoryCatalog CategoryCatalog
-	regionalHQs     RegionalHeadquartersCatalog
-	shipments       ShipmentService
-	shipmentPhotos  ShipmentPhotoService
+	renderer            Renderer
+	sessions            *scs.SessionManager
+	stock               StockService
+	intakes             IntakeService
+	categoryCatalog     CategoryCatalog
+	categoryManager     CategoryManager
+	regionalHQs         RegionalHeadquartersCatalog
+	headquartersManager HeadquartersManager
+	shipments           ShipmentService
+	shipmentPhotos      ShipmentPhotoService
 }
 
 func NewHandlers(deps Dependencies) (*Handlers, error) {
@@ -36,22 +38,28 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 		return nil, errors.New("intake service is required")
 	case deps.CategoryCatalog == nil:
 		return nil, errors.New("category catalog is required")
+	case deps.CategoryManager == nil:
+		return nil, errors.New("category manager is required")
 	case deps.RegionalHQs == nil:
 		return nil, errors.New("regional headquarters catalog is required")
+	case deps.HeadquartersManager == nil:
+		return nil, errors.New("headquarters manager is required")
 	case deps.ShipmentService == nil:
 		return nil, errors.New("shipment service is required")
 	case deps.ShipmentPhotos == nil:
 		return nil, errors.New("shipment photo service is required")
 	default:
 		return &Handlers{
-			renderer:        deps.Renderer,
-			sessions:        deps.SessionManager,
-			stock:           deps.StockService,
-			intakes:         deps.IntakeService,
-			categoryCatalog: deps.CategoryCatalog,
-			regionalHQs:     deps.RegionalHQs,
-			shipments:       deps.ShipmentService,
-			shipmentPhotos:  deps.ShipmentPhotos,
+			renderer:            deps.Renderer,
+			sessions:            deps.SessionManager,
+			stock:               deps.StockService,
+			intakes:             deps.IntakeService,
+			categoryCatalog:     deps.CategoryCatalog,
+			categoryManager:     deps.CategoryManager,
+			regionalHQs:         deps.RegionalHQs,
+			headquartersManager: deps.HeadquartersManager,
+			shipments:           deps.ShipmentService,
+			shipmentPhotos:      deps.ShipmentPhotos,
 		}, nil
 	}
 }
@@ -60,6 +68,16 @@ func (h *Handlers) Register(mux *http.ServeMux, wrap func(http.Handler) http.Han
 	mux.Handle("GET /central/stock", wrap(http.HandlerFunc(h.stockPage)))
 	mux.Handle("GET /central/intake", wrap(http.HandlerFunc(h.intakeForm)))
 	mux.Handle("POST /central/intake", wrap(http.HandlerFunc(h.intakeSubmit)))
+	mux.Handle("GET /central/reference/categories", wrap(http.HandlerFunc(h.categoryListPage)))
+	mux.Handle("GET /central/reference/categories/new", wrap(http.HandlerFunc(h.categoryCreatePage)))
+	mux.Handle("POST /central/reference/categories/new", wrap(http.HandlerFunc(h.categoryCreateSubmit)))
+	mux.Handle("GET /central/reference/categories/{categoryID}/edit", wrap(http.HandlerFunc(h.categoryEditPage)))
+	mux.Handle("POST /central/reference/categories/{categoryID}/edit", wrap(http.HandlerFunc(h.categoryEditSubmit)))
+	mux.Handle("GET /central/reference/headquarters", wrap(http.HandlerFunc(h.headquartersListPage)))
+	mux.Handle("GET /central/reference/headquarters/new", wrap(http.HandlerFunc(h.headquartersCreatePage)))
+	mux.Handle("POST /central/reference/headquarters/new", wrap(http.HandlerFunc(h.headquartersCreateSubmit)))
+	mux.Handle("GET /central/reference/headquarters/{headquartersID}/edit", wrap(http.HandlerFunc(h.headquartersEditPage)))
+	mux.Handle("POST /central/reference/headquarters/{headquartersID}/edit", wrap(http.HandlerFunc(h.headquartersEditSubmit)))
 	mux.Handle("GET /central/shipments", wrap(http.HandlerFunc(h.shipmentListPage)))
 	mux.Handle("GET /central/shipments/new", wrap(http.HandlerFunc(h.shipmentForm)))
 	mux.Handle("POST /central/shipments/new", wrap(http.HandlerFunc(h.shipmentSubmit)))

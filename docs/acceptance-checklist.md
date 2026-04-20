@@ -240,15 +240,15 @@ Evidence:
 
 ### S6 - Reference-data management screens
 
-- [ ] Central admin can manage categories through UI
-- [ ] Central admin can manage headquarters through UI
-- [ ] Category create/edit flow shows `unit_of_measure` clearly and does not permit unit mutation after creation
-- [ ] Headquarters create/edit flow shows kind clearly and does not permit kind mutation after creation
-- [ ] UI does not offer account-management behavior on reference-data screens
-- [ ] Downstream operational flows can use created reference data
-- [ ] Self-review completion is recorded
-- [ ] Docs sync is recorded
-- [ ] Manual verification path is recorded
+- [x] Central admin can manage categories through UI
+- [x] Central admin can manage headquarters through UI
+- [x] Category create/edit flow shows `unit_of_measure` clearly and does not permit unit mutation after creation
+- [x] Headquarters create/edit flow shows kind clearly and does not permit kind mutation after creation
+- [x] UI does not offer account-management behavior on reference-data screens
+- [x] Downstream operational flows can use created reference data
+- [x] Self-review completion is recorded
+- [x] Docs sync is recorded
+- [x] Manual verification path is recorded
 
 ### S7 - Admin-account management screens
 

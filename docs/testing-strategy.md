@@ -358,17 +358,26 @@ Project standard:
 
 ### S6
 
-- Required evidence:
-  - service or repository tests for category create/edit rules, including
-    immutable `unit_of_measure`
-  - service or repository tests for headquarters create/edit rules, including
-    immutable kind and single-central-headquarters preservation
-  - web tests for Russian list/create/edit states under the central-admin route
-    family
-  - smoke/manual scenario for `create category -> create regional HQ -> use
-    both in later admin-visible flow`
-  - `make demo-s6`
-  - `tests/smoke/s6-reference-data-management.md`
+- Delivered evidence:
+  - `internal/reference/category_service_test.go` covers trimmed required-field
+    validation, duplicate-name rejection, create success, rename success, and
+    immutable `unit_of_measure` preservation through name-only updates
+  - `internal/reference/headquarters_service_test.go` covers trimmed
+    required-field validation, duplicate-code rejection, regional-only create
+    behavior, update success, and immutable headquarters kind preservation
+  - `internal/web/reference_categories_test.go` covers Russian
+    list/create/edit states, empty state, duplicate/validation/system errors,
+    and proof that a newly created category becomes selectable in
+    `/central/intake`
+  - `internal/web/reference_headquarters_test.go` covers Russian
+    list/create/edit states, empty/success/error flows, immutable kind
+    visibility, and proof that a newly created regional headquarters becomes
+    selectable in `/central/shipments/new`
+  - `tests/smoke/s6_reference_data_management_test.go` covers
+    `create category -> use in intake -> create regional HQ -> use in shipment`
+    without manual preload or direct database edits
+  - `tests/smoke/s6-reference-data-management.md` records the canonical
+    `make demo-s6` manual path in Russian
 - Main risk:
   - reference-data UI widening permissions incorrectly or weakening immutable
     reference constraints
@@ -387,6 +396,7 @@ Project standard:
   - `make test`
   - `make test-smoke`
   - `make test-cover`
+  - startup with `GET /healthz` after wiring changes
 
 ### S7
 

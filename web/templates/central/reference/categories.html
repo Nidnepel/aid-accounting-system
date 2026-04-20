@@ -1,0 +1,35 @@
+{{ define "central_reference_categories" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    <p><a class="nav-card" href="/central/reference/categories/new">Добавить категорию</a></p>
+  </section>
+  <section class="panel">
+    {{ if .HasRows }}
+      <table class="stock-table">
+        <thead>
+          <tr>
+            <th>Категория</th>
+            <th>Единица измерения</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .Rows }}
+            <tr>
+              <td>{{ .Name }}</td>
+              <td>{{ .UnitOfMeasure }}</td>
+              <td><a href="/central/reference/categories/{{ .ID }}/edit">Изменить</a></td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    {{ else }}
+      <p>Пока не настроена ни одна категория помощи.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

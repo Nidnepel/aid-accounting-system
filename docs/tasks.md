@@ -38,7 +38,7 @@ This file works together with:
 ### Slice Order and Dependencies
 
 - Primary order: `S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> S7 -> S8`
-- Remaining administrative slices after core logistics: `S6`, `S7`, `S8`
+- Remaining administrative slices after core logistics: `S7`, `S8`
 - Foundational work must complete before any slice implementation
 - `S1` must complete before `S2`
 - `S2` must complete before `S3`
@@ -265,10 +265,10 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T036-T038` are now closed with transient replenishment messaging,
   visible failure/retry behavior, and the required `S5` demo/manual evidence
   package.
-- The remaining approved frontier is now `S6` reference-data UI, `S7`
-  admin-account management UI, `S8` VK peer auto-binding, and the final
+- The remaining approved frontier is now `S7` admin-account management UI,
+  `S8` VK peer auto-binding, and the final
   project-closeout tasks.
-- The next implementation execution point is `T039`.
+- The next implementation execution point is `T041A`.
 
 ## Phase 1: Setup
 
@@ -1149,7 +1149,7 @@ Task list:
 
 #### T039
 
-- [ ] T039 [US4] Implement category management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
+- [x] T039 [US4] Implement category management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T018
@@ -1166,7 +1166,7 @@ Done condition: category management exists end to end within the approved centra
 
 #### T040
 
-- [ ] T040 [US4] Implement headquarters management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
+- [x] T040 [US4] Implement headquarters management flow in `internal/reference/`, `internal/web/central/`, and `web/templates/central/reference/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T039
@@ -1183,7 +1183,7 @@ Done condition: headquarters management exists within the approved central-admin
 
 #### T041
 
-- [ ] T041 [US4] Verify Slice S6 and update reference-data docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
+- [x] T041 [US4] Verify Slice S6 and update reference-data docs in `tests/smoke/`, `docs/testing-strategy.md`, and `docs/acceptance-checklist.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T040

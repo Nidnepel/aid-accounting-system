@@ -74,6 +74,8 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 	ledgerRepo := inventory.NewSQLLedgerRepository(db)
 	movementRepo := logistics.NewSQLMovementRepository(db)
 	thresholdService := reference.NewSQLThresholdRepository(db)
+	categoryManager := reference.NewCategoryService(reference.NewSQLCategoryRepository(db))
+	headquartersManager := reference.NewHeadquartersService(reference.NewSQLHeadquartersRepository(db))
 
 	shipmentPhotoService := media.NewService(
 		media.NewSQLRepository(db),
@@ -102,8 +104,10 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 			time.Now,
 			sqlTransactor,
 		),
-		CategoryCatalog: reference.NewSQLCategoryRepository(db),
-		RegionalHQs:     reference.NewSQLHeadquartersRepository(db),
+		CategoryCatalog:     categoryManager,
+		CategoryManager:     categoryManager,
+		RegionalHQs:         headquartersManager,
+		HeadquartersManager: headquartersManager,
 		ShipmentService: logistics.NewShipmentServiceWithTransactor(
 			logistics.NewSQLShipmentRepository(db),
 			logistics.NewSQLShipmentStockRepository(db),
