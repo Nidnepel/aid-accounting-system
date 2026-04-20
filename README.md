@@ -143,31 +143,33 @@ Current verification evidence:
 - `go test ./tests/smoke -run TestS4RegionalDistributionAndAlertsSmoke -v`
 - `go test ./tests/smoke -run TestS5ReplenishmentRequestSmoke -v`
 - `go test ./tests/smoke -run TestS6ReferenceDataManagementSmoke -v`
+- `go test ./tests/smoke -run TestS7AdminAccountManagementSmoke -v`
 - `make demo-smoke DEMO_SLICE=s6`
+- `make demo-smoke DEMO_SLICE=s7`
+- `make fmt-check`
 - `make lint`
 - `go vet ./...`
 - `go build ./cmd/server`
 - startup + `GET /healthz`
+- `make test-smoke`
+- `make test-cover`
 - `go test ./tests/smoke`
 - `go test ./...`
 
-Current S7 delivery state:
+Current delivered state on the merged MVP baseline:
 
 - `S7` is implemented on top of the delivered `S6` reference-data baseline without widening into self-service recovery, mutable role/headquarters reassignment, or hard delete
 - central-admin-only `/central/accounts` now covers list, create, edit, password replace, manual `vk_peer_id` set/replace/clear as the current approved MVP path, and soft-disable behavior
 - inactive accounts are rejected by auth, existing active-only `vk_peer_id` recipient routing remains compatible, and the UI blocks disabling the last active central administrator
-- the next implementation execution point is `T042`
+- final cross-slice closeout synchronizes the verification matrix, acceptance evidence, and project-level handoff for delivered `S0-S7`
+- no further approved implementation task remains inside the current MVP scope after `T043`
 
-Current approved remaining frontier:
-
-- `T042-T043`: final cross-slice verification matrix, evidence register, and project-level handoff sync
-
-Important remaining-scope defaults:
+Important deferred-scope defaults after MVP closeout:
 
 - the initial `central_admin` bootstrap account remains manual-in-DB
 - `S7` does not introduce hard delete, self-service password recovery, mutable role reassignment, or mutable headquarters reassignment for existing accounts
 - `S7` manual `vk_peer_id` set/replace/clear remains the current approved MVP path for VK recipient binding
-- automatic `vk_peer_id` detection or bot-driven auto-binding is deferred beyond the current final MVP pass and does not belong to `T042-T043`
+- automatic `vk_peer_id` detection or bot-driven auto-binding is deferred beyond the current MVP closeout and does not belong to the delivered `S0-S7` frontier
 
 ## Local Demo Workflow
 

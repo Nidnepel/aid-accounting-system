@@ -15,14 +15,14 @@ slice-specific manual verification note under `tests/smoke/`.
 [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
 instead of inventing local navigation, state, or copy conventions.
 
-**Current execution state**: `T001-T041D` are complete. Batch 1, the pre-`S2`
+**Current execution state**: `T001-T043` are complete. Batch 1, the pre-`S2`
 reconciliation gate, Slice `S2`, Slice `S3`, Slice `S4`, Slice `S5`, and
 Slice `S6`, and Slice `S7` are closed. `T029A-T029F` remain the completed `H1` hardening gate
 that unlocked the post-`H1` delivery baseline for `S4` and later slices.
 Automatic `vk_peer_id` detection or bot-driven auto-binding is deferred beyond
-the current MVP finalization pass and does not belong to the remaining
-execution range.
-The next execution point is `T042`.
+the current MVP closeout and does not belong to the delivered execution range.
+There is no further approved implementation execution point inside the current
+MVP scope.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -190,8 +190,8 @@ The next execution point is `T042`.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T042 Finalize the cross-slice verification matrix and evidence register for delivered `S0-S7` in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
-- [ ] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, `docs/tasks.md`, and `specs/001-aid-logistics-mvp/tasks.md` after the latest delivered slice
+- [x] T042 Finalize the cross-slice verification matrix and evidence register for delivered `S0-S7` in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
+- [x] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, `docs/tasks.md`, and `specs/001-aid-logistics-mvp/tasks.md` after the latest delivered slice
 
 ---
 
@@ -269,7 +269,9 @@ The next execution point is `T042`.
 ### Handoff Rule
 
 Implementation chats should usually start from the next incomplete task in the
-current gate. Right now that means `T042`.
+current gate. With the approved MVP execution range closed at `T043`, future
+work must start from a new approved slice or deferred-scope planning artifact
+instead of reopening a stale next gate inside this file.
 
 They must always read:
 

@@ -436,6 +436,22 @@ Project standard:
   - `make test-cover`
   - startup with `GET /healthz` if auth wiring, migrations, or bootstrap setup
     changes during implementation
+- Implemented evidence:
+  - `internal/access/service_test.go` covers central-admin and regional-admin
+    account creation rules, inactive-auth rejection, immutable
+    role/headquarters assignment, manual `vk_peer_id` clear behavior, and
+    last-active-central-admin protection
+  - `internal/web/account_management_test.go` covers the Russian
+    `/central/accounts` list/create/edit flows, immutable-field visibility,
+    validation states, and the blocked disable-last-central-admin path
+  - `tests/smoke/s7_admin_account_management_test.go` covers the fast HTML
+    smoke path for create/edit/deactivate behavior on seeded `S7` data
+  - `tests/smoke/s7_admin_account_management_live_test.go` covers the
+    PostgreSQL-backed regression for `create -> relogin -> list still shows
+    both accounts`
+  - `tests/smoke/s7-admin-account-management.md` records the canonical
+    `make demo-s7` manual path in Russian
+  - fresh verification command set: `go test ./internal/access ./internal/web ./internal/demo ./tests/smoke`, `go test ./tests/smoke -run TestS7AdminAccountManagementSmoke -v`, `make demo-smoke DEMO_SLICE=s7`, `make lint`, `make vet`, `make build`, and `go test ./...`
 
 ## Final Cross-Slice Closeout
 
@@ -448,6 +464,55 @@ Project standard:
 - Main risk:
   - final repo handoff drifting away from the actually delivered slices or
     their evidence package
+
+### Consolidated Verification Matrix
+
+| Slice | Core automated evidence | Canonical demo + smoke/manual path |
+|---|---|---|
+| `S0` | `internal/access/service_test.go`, `internal/web/auth_test.go`, `internal/web/landing_test.go`, `tests/smoke/s0_role_routing_test.go` | `make demo-s0`; `tests/smoke/s0-role-routing.md` |
+| `S1` | `internal/logistics/intake_service_test.go`, `internal/inventory/stock_service_test.go`, `internal/web/intake_test.go`, `tests/smoke/s1_central_intake_test.go` | `make demo-s1`; `tests/smoke/s1-central-intake.md` |
+| `S1*` | `internal/platform/schema_invariants_test.go` plus the preserved `S0` and `S1` automated evidence | `make demo-s0`; `make demo-s1`; `tests/smoke/s0-role-routing.md`; `tests/smoke/s1-central-intake.md` |
+| `S2` | `internal/logistics/shipment_service_test.go`, `internal/inventory/stock_service_test.go`, `internal/media/service_test.go`, `internal/web/shipment_test.go`, `tests/smoke/s2_shipment_creation_test.go` | `make demo-s2`; `tests/smoke/s2-shipment-creation.md` |
+| `S3` | `internal/logistics/reception_service_test.go`, `internal/inventory/stock_service_test.go`, `internal/messaging/discrepancy_test.go`, `internal/web/regional_shipment_test.go`, `tests/smoke/s3_shipment_reception_test.go` | `make demo-s3`; `tests/smoke/s3-shipment-reception.md` |
+| `S4` | `internal/distribution/service_test.go`, `internal/inventory/stock_service_test.go`, `internal/messaging/low_stock_test.go`, `internal/web/regional_distribution_test.go`, `internal/web/regional_threshold_test.go`, `tests/smoke/s4_regional_distribution_and_alerts_test.go` | `make demo-s4`; `tests/smoke/s4-regional-distribution-and-alerts.md` |
+| `S5` | `internal/messaging/replenishment_test.go`, `internal/access/repository_test.go`, `internal/web/regional/parsing_test.go`, `internal/web/regional_replenishment_test.go`, `tests/smoke/s5_replenishment_request_test.go` | `make demo-s5`; `tests/smoke/s5-replenishment-request.md` |
+| `S6` | `internal/reference/category_service_test.go`, `internal/reference/headquarters_service_test.go`, `internal/web/reference_categories_test.go`, `internal/web/reference_headquarters_test.go`, `tests/smoke/s6_reference_data_management_test.go` | `make demo-s6`; `tests/smoke/s6-reference-data-management.md` |
+| `S7` | `internal/access/service_test.go`, `internal/web/account_management_test.go`, `tests/smoke/s7_admin_account_management_test.go`, `tests/smoke/s7_admin_account_management_live_test.go` | `make demo-s7`; `tests/smoke/s7-admin-account-management.md` |
+
+### Final Evidence Register
+
+The final closeout evidence package for the delivered MVP now consists of:
+
+- the slice-by-slice automated evidence listed above
+- the canonical demo entrypoints `make demo-s0` through `make demo-s7`
+- the slice-specific smoke/manual notes under `tests/smoke/`
+- the repo-wide closeout command set:
+  - `make fmt-check`
+  - `make lint`
+  - `make vet`
+  - `make build`
+  - `make test`
+  - `make test-smoke`
+  - `make test-cover`
+- a final artifact-consistency sweep across `README.md`,
+  `docs/plan.md`, `docs/tasks.md`,
+  `specs/001-aid-logistics-mvp/tasks.md`,
+  `docs/testing-strategy.md`, and
+  `docs/acceptance-checklist.md`
+
+### Deferred Items And Residual Risks Register
+
+- automatic `vk_peer_id` detection or bot-driven auto-binding remains deferred
+  beyond the current MVP closeout and is not part of the delivered `S0-S7`
+  evidence package
+- the first bootstrap `central_admin` account still remains manual-in-DB and is
+  not replaced by a self-service or invite-link flow in the approved MVP
+- hard delete, self-service password recovery, mutable role reassignment, and
+  mutable headquarters reassignment for existing accounts remain outside the
+  delivered MVP scope
+- persisted replenishment documents, partial shipment reception, and correction
+  workflows remain deferred so the delivered verification matrix continues to
+  reflect the approved history-preserving model only
 
 ## Batch 1 Verification Focus
 

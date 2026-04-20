@@ -42,9 +42,10 @@ This split is intentional:
 ## Current Finalization Position
 
 - delivered scope currently runs through `S7`
-- the next execution point is `T042`
+- final closeout `T042-T043` is complete for the current approved MVP scope
+- there is no further approved implementation execution point inside this MVP handoff
 - automatic `vk_peer_id` detection or bot-driven auto-binding is deferred
-  beyond the current MVP finalization pass
+  beyond the current MVP closeout
 - the current approved MVP ends with manual `vk_peer_id` set/replace/clear in
   the account-management UI
 

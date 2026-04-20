@@ -266,6 +266,29 @@ Evidence:
 
 ### Final Cross-Cutting Closeout
 
-- [ ] `T042` consolidates verification evidence for delivered `S0-S7`
-- [ ] `T043` synchronizes README, task-state artifacts, and project handoff references with the actual delivered frontier
-- [ ] Deferred items remain explicit instead of silently disappearing from the final handoff
+- [x] `T042` consolidates verification evidence for delivered `S0-S7`
+- [x] `T043` synchronizes README, task-state artifacts, and project handoff references with the actual delivered frontier
+- [x] Deferred items remain explicit instead of silently disappearing from the final handoff
+- [x] Every delivered slice keeps a named canonical demo command and smoke/manual note in the final handoff
+- [x] Final project-level docs no longer point to a stale "next execution point" inside the approved MVP scope
+
+Cross-slice evidence register:
+
+| Slice | Demo command | Smoke/manual note |
+|---|---|---|
+| `S0` | `make demo-s0` | `tests/smoke/s0-role-routing.md` |
+| `S1` | `make demo-s1` | `tests/smoke/s1-central-intake.md` |
+| `S2` | `make demo-s2` | `tests/smoke/s2-shipment-creation.md` |
+| `S3` | `make demo-s3` | `tests/smoke/s3-shipment-reception.md` |
+| `S4` | `make demo-s4` | `tests/smoke/s4-regional-distribution-and-alerts.md` |
+| `S5` | `make demo-s5` | `tests/smoke/s5-replenishment-request.md` |
+| `S6` | `make demo-s6` | `tests/smoke/s6-reference-data-management.md` |
+| `S7` | `make demo-s7` | `tests/smoke/s7-admin-account-management.md` |
+
+Explicit deferred items retained in the final handoff:
+
+- automatic `vk_peer_id` detection or bot-driven auto-binding remains deferred
+  beyond the current MVP closeout
+- the first bootstrap `central_admin` account remains manual-in-DB
+- hard delete, self-service password recovery, mutable role reassignment, and
+  mutable headquarters reassignment remain outside the delivered MVP scope

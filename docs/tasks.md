@@ -37,7 +37,8 @@ This file works together with:
 ### Slice Order and Dependencies
 
 - Primary order: `S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> S7`
-- Remaining administrative slices after core logistics: `S7`
+- The late administrative slices after core logistics are `S6` and `S7`; both
+  are delivered on the current baseline
 - Foundational work must complete before any slice implementation
 - `S1` must complete before `S2`
 - `S2` must complete before `S3`
@@ -249,12 +250,17 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T036-T038` are now closed with transient replenishment messaging,
   visible failure/retry behavior, and the required `S5` demo/manual evidence
   package.
-- The remaining approved frontier is now the final project-closeout tasks
-  `T042-T043`.
+- `T039-T041D` are complete and close `S6` plus `S7` with the required
+  reference-data and admin-account demo/manual evidence packages.
+- `T042-T043` are complete and synchronize the final cross-slice verification
+  matrix, acceptance evidence, and project-level handoff artifacts with the
+  delivered `S0-S7` frontier.
 - Automatic `vk_peer_id` detection / bot-driven auto-binding is explicitly
-  deferred beyond the current MVP finalization pass and is not part of the
-  remaining execution range.
-- The next implementation execution point is `T042`.
+  deferred beyond the current MVP closeout and is not part of the delivered
+  MVP execution range.
+- There is no further approved implementation execution point inside the
+  current MVP scope; future work starts from a new approved slice or deferred
+  follow-up planning artifact.
 
 ## Phase 1: Setup
 
@@ -1261,7 +1267,7 @@ Done condition: Slice S7 has explicit verification evidence, demo/manual handoff
 
 ### T042
 
-- [ ] T042 Finalize the cross-slice verification matrix and evidence register in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
+- [x] T042 Finalize the cross-slice verification matrix and evidence register in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T041D
@@ -1274,7 +1280,7 @@ Done condition: project-level verification artifacts are synchronized with actua
 
 ### T043
 
-- [ ] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, and `docs/tasks.md` after the latest delivered slice
+- [x] T043 Update project-level handoff references in `README.md`, `docs/plan.md`, and `docs/tasks.md` after the latest delivered slice
 Type: docs
 Detail level: implementation-ready
 Depends on: T042
