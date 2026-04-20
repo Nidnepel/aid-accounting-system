@@ -264,20 +264,8 @@ Evidence:
 - [x] Docs sync is recorded
 - [x] Manual verification path is recorded
 
-### S8 - VK peer auto-binding for admin accounts
-
-- [ ] Central admin can generate a one-time VK bind command for an account with empty `vk_peer_id`
-- [ ] Account-management UI shows readable Russian pending/bound/expired/unavailable VK binding states
-- [ ] Successful private VK callback binds the account without manual numeric `peer_id` lookup
-- [ ] Expired, replayed, regenerated, or non-private bind attempts remain non-successful
-- [ ] Existing configured `vk_peer_id` is not overwritten by auto-bind
-- [ ] Manual `vk_peer_id` set/replace/clear remains available as the fallback path
-- [ ] Self-review completion is recorded
-- [ ] Docs sync is recorded
-- [ ] Manual verification path is recorded
-
 ### Final Cross-Cutting Closeout
 
-- [ ] `T042` consolidates verification evidence for delivered `S0-S8`
+- [ ] `T042` consolidates verification evidence for delivered `S0-S7`
 - [ ] `T043` synchronizes README, task-state artifacts, and project handoff references with the actual delivered frontier
 - [ ] Deferred items remain explicit instead of silently disappearing from the final handoff

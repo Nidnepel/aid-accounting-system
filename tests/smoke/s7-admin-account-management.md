@@ -115,7 +115,7 @@
 ## Операционные заметки
 
 - `S7` не добавляет hard delete, mutable role, mutable headquarters или self-service password recovery.
-- Ручной `vk_peer_id` set/replace/clear остается fallback path для будущего `S8`.
+- Ручной `vk_peer_id` set/replace/clear остается текущим рабочим способом управления VK-привязкой в рамках MVP.
 - Если нужна только быстрая автоматическая проверка, достаточно выполнить:
   сначала `make demo-db-up`, затем
   `go test ./tests/smoke -run TestS7AdminAccountManagementSmoke -v`

@@ -407,7 +407,8 @@ Project standard:
   - service-level tests for account create/edit/deactivate logic inside
     `internal/access/`
   - auth-focused checks proving inactive accounts cannot log in
-  - explicit evidence that manual `vk_peer_id` clear remains the fallback path
+  - explicit evidence that manual `vk_peer_id` set/replace/clear remains the
+    current approved MVP path
   - smoke/manual scenario for `create account -> login works -> deactivate ->
     login denied`
   - automated smoke coverage in `tests/smoke/`, including a live
@@ -436,48 +437,10 @@ Project standard:
   - startup with `GET /healthz` if auth wiring, migrations, or bootstrap setup
     changes during implementation
 
-### S8
-
-- Required evidence:
-  - `T041E` marked and executed as test-first for bind-token generation,
-    private-dialog-only consume rules, expiry, replay rejection, regenerate
-    invalidation, manual-change/deactivate invalidation, and no-overwrite
-    behavior
-  - service-level tests for bind-token lifecycle and consume logic inside
-    `internal/access/`
-  - callback-focused tests proving that only the approved private `/bind`
-    message shape can succeed
-  - smoke/manual scenario for `create account -> generate command -> simulated
-    callback -> bound`
-  - explicit smoke/manual evidence for expired-token and manual-conflict
-    no-overwrite behavior
-  - `make demo-s8`
-  - `tests/smoke/s8-vk-peer-auto-binding.md`
-- Main risk:
-  - widening a narrow onboarding helper into a generalized registration or
-    callback-processing subsystem
-- Testing-style notes:
-  - table-driven tests remain the default for token lifecycle and conflict
-    cases
-  - `mockery` is expected only where interaction-heavy callback/authenticity or
-    collaborator expectations become clearer than local stubs
-  - focused handler tests may keep simple stubs when they remain clearer than
-    generated mocks
-- Required command set:
-  - `make fmt-check`
-  - `make lint`
-  - `make vet`
-  - `make build`
-  - `make test`
-  - `make test-smoke`
-  - `make test-cover`
-  - startup with `GET /healthz` after migration, config, or callback-wiring changes
-  - VK integration checks covering success and non-success callback behavior
-
 ## Final Cross-Slice Closeout
 
 - Required evidence:
-  - consolidated verification matrix for delivered `S0-S8`
+  - consolidated verification matrix for delivered `S0-S7`
   - explicit demo-command and smoke-note references for every delivered
     user-facing slice
   - updated unresolved-risks/deferred-items register

@@ -20,7 +20,7 @@ This split is intentional:
 
 - deliver the MVP in small vertical slices
 - prioritize working end-to-end logistics over admin polish
-- keep reference-data management screens late and cuttable
+- keep reference-data and account-management screens late and cuttable
 - verify stock rules and role boundaries before UI polish
 - treat VK and photo handling as controlled integration edges, not as separate
   delivery streams
@@ -36,7 +36,17 @@ This split is intentional:
 7. Architecture and test-style hardening before future slices
 8. Regional distribution and low-stock alerts
 9. Replenishment request flow
-10. Reference-data management screens if time remains
+10. Reference-data management screens
+11. Admin-account management screens
+
+## Current Finalization Position
+
+- delivered scope currently runs through `S7`
+- the next execution point is `T042`
+- automatic `vk_peer_id` detection or bot-driven auto-binding is deferred
+  beyond the current MVP finalization pass
+- the current approved MVP ends with manual `vk_peer_id` set/replace/clear in
+  the account-management UI
 
 ## Related Artifacts
 

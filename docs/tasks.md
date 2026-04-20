@@ -33,12 +33,11 @@ This file works together with:
 - `S5`: Replenishment request and VK failure handling
 - `S6`: Reference-data management screens
 - `S7`: Admin-account management screens
-- `S8`: VK peer auto-binding for admin accounts
 
 ### Slice Order and Dependencies
 
-- Primary order: `S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> S7 -> S8`
-- Remaining administrative slices after core logistics: `S7`, `S8`
+- Primary order: `S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> S7`
+- Remaining administrative slices after core logistics: `S7`
 - Foundational work must complete before any slice implementation
 - `S1` must complete before `S2`
 - `S2` must complete before `S3`
@@ -57,8 +56,7 @@ This file works together with:
 - PostgreSQL as the only transactional store
 - movement ledger as stock source of truth
 - protected local shipment-photo storage only
-- VK as outbound integration boundary for logistics plus one narrow inbound
-  callback for `S8` account binding only
+- VK as outbound integration boundary for logistics only in the current MVP
 - replenishment request remains transient and non-persisted
 
 ### TDD-Critical Areas
@@ -72,7 +70,6 @@ This file works together with:
 - replenishment failure must not be treated as success
 - admin-account creation/edit/deactivation invariants
 - inactive-account authentication rejection and last-active-central-admin guard
-- VK auto-bind token lifecycle, no-overwrite behavior, and private-dialog-only callback rules
 
 ### Documentation Obligations
 
@@ -177,19 +174,6 @@ This file works together with:
   - continued dependence on manual preload and direct database edits for normal
     day-to-day administration
 
-### Batch 5
-
-- Includes: `S8`
-- Why chosen:
-  - it closes the remaining manual VK-binding gap only after the central-admin
-    account-management surface from `S7` exists
-- Enables:
-  - one-time VK auto-binding without manual numeric `peer_id` lookup
-  - safer operational onboarding for admins who need routed VK messaging
-- Risk reduced:
-  - ad hoc manual `peer_id` collection during onboarding
-  - accidental bind overwrite caused by late inbound VK events
-
 ## Minimum Artifact Package For Any Implementation Chat
 
 Read before starting any slice:
@@ -265,9 +249,12 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
 - `T036-T038` are now closed with transient replenishment messaging,
   visible failure/retry behavior, and the required `S5` demo/manual evidence
   package.
-- The remaining approved frontier is now `S8` VK peer auto-binding and the final
-  project-closeout tasks.
-- The next implementation execution point is `T041E`.
+- The remaining approved frontier is now the final project-closeout tasks
+  `T042-T043`.
+- Automatic `vk_peer_id` detection / bot-driven auto-binding is explicitly
+  deferred beyond the current MVP finalization pass and is not part of the
+  remaining execution range.
+- The next implementation execution point is `T042`.
 
 ## Phase 1: Setup
 
@@ -1214,7 +1201,7 @@ Detail level: implementation-ready
 Depends on: T041
 Inputs / required context: requirements `FR-039` through `FR-045`, `UIR-031` through `UIR-034`, technical baseline sections 4, 5, and 7, and [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
 Expected touched areas: `internal/access/`, `internal/web/`, and related package tests
-Expected outcome: failing tests define create/edit/deactivate behavior before implementation, including auth rejection for inactive accounts, manual `vk_peer_id` clear fallback, and the rule that the last active `central_admin` cannot be disabled
+Expected outcome: failing tests define create/edit/deactivate behavior before implementation, including auth rejection for inactive accounts, manual `vk_peer_id` set/replace/clear as the current approved MVP path, and the rule that the last active `central_admin` cannot be disabled
 Verification: the failing tests cover both central-admin and regional-admin account creation, immutable role/headquarters assignment, password replacement expectations, manual `vk_peer_id` clear behavior, and inactive-account login denial
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) only if implementation reveals a wording mismatch with the approved evidence model
 Done condition: the S7 implementation starts from failing tests that lock the approved account-management invariants
@@ -1265,83 +1252,10 @@ Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalepe
 Expected outcome:
   - `make demo-s7` exists
   - `tests/smoke/s7-admin-account-management.md` records the canonical Russian manual path
-  - docs record create-central, create-regional, password replace, `vk_peer_id` set/clear fallback, deactivate/login-denied behavior, and last-active-central-admin protection
-Verification: smoke/manual evidence covers `create -> login works -> deactivate -> login denied`, shows that immutable fields stay immutable in the edit UI, records manual `vk_peer_id` clear as fallback behavior, and records that account rows are soft-disabled rather than hard-deleted
+  - docs record create-central, create-regional, password replace, manual `vk_peer_id` set/replace/clear as the current approved MVP path, deactivate/login-denied behavior, and last-active-central-admin protection
+Verification: smoke/manual evidence covers `create -> login works -> deactivate -> login denied`, shows that immutable fields stay immutable in the edit UI, records manual `vk_peer_id` set/replace/clear as the current approved MVP path, and records that account rows are soft-disabled rather than hard-deleted
 Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
 Done condition: Slice S7 has explicit verification evidence, demo/manual handoff, and doc sync strong enough that final closeout does not need to reopen account-management semantics
-
-### Slice ID: S8
-Slice name: VK peer auto-binding for admin accounts
-Goal: Remove manual numeric `peer_id` lookup from ongoing admin onboarding without introducing invite-link registration or self-service account claiming
-Scenario covered: Central admin generates a one-time VK bind command for an account with empty `vk_peer_id`, the target user later sends it to the bot in a private dialog, and the correct dialog `peer_id` is bound without silent overwrite
-Relevant architecture context: focused access-layer orchestration, narrow persisted bind-token model, one inbound VK callback outside the central/regional route families, and the post-`H1` thin-handler/focused-service baseline
-Constraints: depends on `S7`, private-dialog-only binding, one-time hashed token with 72-hour TTL, no overwrite of configured `vk_peer_id`, no invite-link registration flow, no public self-service registration, no self-service password reset, and no background worker
-Batch: Batch 5
-Independent validation target: central admin can generate/regenerate a bind command, the UI shows pending/bound/expired states clearly, successful private VK callback binds the account, and expired/replayed/conflicting callbacks remain non-successful without overwriting existing `vk_peer_id`
-Task list:
-
-#### T041E
-
-- [ ] T041E [US6] Write failing tests for VK bind-token lifecycle, private-dialog-only callback rules, no-overwrite behavior, and invalidation on regenerate/manual change/deactivate in `internal/access/*_test.go`, `internal/web/*_test.go`, and any required platform callback tests
-Type: backend
-Detail level: implementation-ready
-Depends on: T041D
-Inputs / required context: requirements `FR-046` through `FR-050`, `UIR-035` through `UIR-038`, the approved no-invite/no-self-service scope, technical baseline sections 4, 5, 6, and 7, and [docs/testing-style.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-style.md)
-Expected touched areas: `internal/access/`, `internal/web/`, `internal/platform/`, and related package tests
-Expected outcome: failing tests lock one-time token generation, 72-hour expiry, private-chat-only accept rules, replay rejection, regenerate invalidation, manual-set/manual-clear conflict handling, deactivate invalidation, and the rule that auto-bind never overwrites configured `vk_peer_id`
-Verification: the failing tests cover `generate -> consume`, expired token, replayed token, regenerated token, non-private chat rejection, pre-existing `vk_peer_id` conflict, and late callback after manual change or deactivation
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md) only if implementation reveals a mismatch with the approved evidence model
-Done condition: the S8 implementation starts from failing tests that lock the approved auto-binding security and lifecycle rules
-
-#### T041F
-
-- [ ] T041F [US6] Implement persisted bind-token support, focused access-layer auto-bind orchestration, and the inbound VK callback wiring in `db/migrations/`, `internal/access/`, `internal/platform/`, and any required web-level callback glue
-Type: backend
-Detail level: implementation-ready
-Depends on: T041E
-Inputs / required context: the approved `vk_peer_binding_token` model, requirements `FR-046` through `FR-050`, the narrow inbound VK callback boundary, and the post-`H1` architecture-style baseline
-Expected touched areas: `db/migrations/`, `internal/access/`, `internal/platform/`, `internal/web/`, and access/platform tests
-Expected outcome:
-  - a narrow persisted bind-token model exists with token hash, target account, creator, expiry, use, and invalidation timestamps
-  - focused access services generate/regenerate tokens, consume valid callbacks, and invalidate pending tokens on regenerate/manual `vk_peer_id` change/deactivate
-  - one thin inbound VK callback path delegates immediately to access-layer verification logic
-  - callback handling accepts only the approved private `/bind <token>` flow and never overwrites configured `vk_peer_id`
-Verification: service and callback tests prove successful bind, generic non-success on invalid/expired/replayed/non-private/conflicting callbacks, and no overwrite of preconfigured bindings
-Updates artifacts: [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md), [docs/diagrams/domain-model.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/domain-model.mmd), and [docs/diagrams/database-schema.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/database-schema.mmd) if implementation confirms the approved model
-Done condition: the runtime can safely process the approved VK auto-bind path without adding a queue, outbox, background worker, or generalized registration subsystem
-
-#### T041G
-
-- [ ] T041G [US6] Implement account-management VK auto-bind status and generate/regenerate UX in `internal/web/central/`, `web/templates/central/`, and required access-facing orchestration files
-Type: frontend
-Detail level: implementation-ready
-Depends on: T041F
-Inputs / required context: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md), `UIR-035` through `UIR-038`, the approved S7 account-management surface, and the post-`H1` thin-handler rules
-Expected touched areas: `internal/web/central/`, `web/templates/central/`, `internal/access/`, and related central web tests
-Expected outcome:
-  - account create success and account edit flows can generate or regenerate a one-time VK bind command when `vk_peer_id` is empty
-  - account list and edit screens show readable Russian VK binding states, including not set, pending until visible expiry, bound, expired command, and unavailable because `vk_peer_id` is already configured
-  - the UI presents ready-to-forward command text plus explicit Russian instruction that it must be sent to the bot in a private dialog within 72 hours
-  - manual `vk_peer_id` set/replace/clear remains visibly available and the UI makes it explicit that auto-bind will not overwrite an existing configured value
-Verification: Russian create/edit UX remains understandable, pending/bound/expired/conflict states are observable, regenerate invalidates the prior command visibly, and manual fallback stays clear
-Updates artifacts: [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md) only if implementation reveals a mismatch with the approved S8 UX rules
-Done condition: account-management UX supports the approved auto-bind flow without introducing a generic identity-management UI or hiding the manual fallback path
-
-#### T041H
-
-- [ ] T041H [US6] Verify Slice S8, add `make demo-s8`, and update auto-bind smoke, acceptance, testing, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
-Type: docs
-Detail level: implementation-ready
-Depends on: T041G
-Inputs / required context: S8 independent validation target, the approved S8 security/UX/testing baselines, and the post-`H1` no-regression expectations
-Expected touched areas: `tests/smoke/`, [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and any demo seed/runbook docs needed for `make demo-s8`
-Expected outcome:
-  - `make demo-s8` exists
-  - `tests/smoke/s8-vk-peer-auto-binding.md` records the canonical Russian manual path
-  - docs record successful bind, expired token, replay rejection, non-private chat rejection, manual-conflict no-overwrite behavior, and manual `vk_peer_id` fallback
-Verification: smoke/manual evidence covers `create account -> generate command -> simulated callback -> bound`, plus expired/replayed/conflicting callback outcomes that remain visibly non-successful and non-destructive
-Updates artifacts: [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md), [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md), `README.md`, and `tests/smoke/`
-Done condition: Slice S8 has explicit verification evidence, demo/manual handoff, and doc sync strong enough that final closeout does not need to reopen the VK binding model
 
 ## Final Cross-Cutting Tasks
 
@@ -1350,8 +1264,8 @@ Done condition: Slice S8 has explicit verification evidence, demo/manual handoff
 - [ ] T042 Finalize the cross-slice verification matrix and evidence register in `docs/testing-strategy.md` and `docs/acceptance-checklist.md`
 Type: docs
 Detail level: implementation-ready
-Depends on: T041H
-Inputs / required context: delivered-slice evidence for `S0-S8`, all slice smoke notes, and the final project acceptance frontier
+Depends on: T041D
+Inputs / required context: delivered-slice evidence for `S0-S7`, all slice smoke notes, the final project acceptance frontier, and the explicit decision that VK auto-binding remains deferred beyond the current MVP pass
 Expected touched areas: `docs/testing-strategy.md`, `docs/acceptance-checklist.md`
 Expected outcome: verification and acceptance evidence are consolidated after the delivered slices, including demo commands, smoke-note paths, and unresolved deferred items
 Verification: every delivered slice has explicit evidence, every canonical demo path is named, and unresolved risks or deferred items are recorded instead of being silently dropped
@@ -1364,9 +1278,9 @@ Done condition: project-level verification artifacts are synchronized with actua
 Type: docs
 Detail level: implementation-ready
 Depends on: T042
-Inputs / required context: delivered-slice scope and evidence after `T042`, final project frontier, and all canonical smoke/demo paths
+Inputs / required context: delivered-slice scope and evidence after `T042`, final project frontier ending at `S7`, all canonical smoke/demo paths, and the deferred-scope note for automatic `vk_peer_id` detection
 Expected touched areas: `README.md`, `docs/plan.md`, `docs/tasks.md`, and [specs/001-aid-logistics-mvp/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/tasks.md) if the implementation frontier wording must stay mirrored
 Expected outcome: future chats can see the final delivered frontier, remaining deferreds, and canonical operator/demo references without reconstructing them from commits or chat history
 Verification: project-level docs point to the current delivered state, no stale "next execution point" remains after project closeout, and cross-file references are mutually consistent
 Updates artifacts: `README.md`, [docs/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/plan.md), [docs/tasks.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/tasks.md)
-Done condition: repo-level handoff docs reflect the current frontier of completed slices after the approved `S6`, `S7`, and `S8` administrative slices are either delivered or explicitly deferred by an updated plan
+Done condition: repo-level handoff docs reflect the current frontier of completed slices after the approved `S6` and `S7` administrative slices are delivered, while deferred post-MVP items remain explicit instead of pretending to be near-term execution work

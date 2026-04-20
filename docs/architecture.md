@@ -62,7 +62,7 @@ documentation, and thesis source material.
 ## Implemented Use-Case Coverage
 
 The currently implemented architectural surface covers delivered slices
-`S0-S4`:
+`S0-S7`:
 
 - shared access shell with scoped login/logout and role-aware workspaces
 - central intake and derived central stock visibility
@@ -70,11 +70,16 @@ The currently implemented architectural surface covers delivered slices
 - regional shipment reception with discrepancy handling and VK notification
 - regional stock visibility, distribution, threshold management, and low-stock
   alerting
+- regional replenishment requests with explicit transient VK-only semantics
+- central-admin reference-data management for categories and headquarters
+- central-admin account management with manual `vk_peer_id`
+  set/replace/clear, soft-disable, and immutable role/headquarters assignment
 
 This architecture intentionally stops short of:
 
 - persisted replenishment entities or outbox-style alert storage
 - a separate analytics subsystem for stock thresholds
+- inbound VK auto-binding or token-based account-binding flows
 - client-heavy list experiences beyond server-rendered pages and simple query
   filters
 
@@ -142,9 +147,12 @@ The current persisted schema is best read through two complementary diagrams:
 Together they show:
 
 - role and headquarters scoping in persisted data
+- one central headquarters with many regional headquarters in the current MVP
 - business-document tables for intake, shipment, reception, and distribution
 - threshold persistence per `headquarters + category`
 - append-only `movement_entry` linkage to exact source lines
+- admin-account persistence with soft-disable and optional outbound
+  `vk_peer_id` binding
 - why replenishment remains outside the persisted schema as a transient VK-only
   workflow rather than a stored inventory document
 
@@ -162,11 +170,15 @@ Together they show:
   [docs/diagrams/distribution-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/distribution-sequence.mmd)
 - regional replenishment request and visible VK failure semantics:
   [docs/diagrams/replenishment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/replenishment-sequence.mmd)
+- central-admin account creation, edit, and deactivation flow:
+  [docs/diagrams/account-management-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/account-management-sequence.mmd)
 
 ### Use-Case View
 
 - delivered actor/use-case coverage:
   [docs/diagrams/use-cases.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/use-cases.mmd)
+- focused role/headquarters cardinality and scope view:
+  [docs/diagrams/role-headquarters-scope.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/role-headquarters-scope.mmd)
 
 This view is intentionally actor-oriented rather than package-oriented, so it
 is easier to reuse in thesis text, architecture reviews, and future slice

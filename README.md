@@ -154,21 +154,20 @@ Current verification evidence:
 Current S7 delivery state:
 
 - `S7` is implemented on top of the delivered `S6` reference-data baseline without widening into self-service recovery, mutable role/headquarters reassignment, or hard delete
-- central-admin-only `/central/accounts` now covers list, create, edit, password replace, manual `vk_peer_id` set/clear fallback, and soft-disable behavior
+- central-admin-only `/central/accounts` now covers list, create, edit, password replace, manual `vk_peer_id` set/replace/clear as the current approved MVP path, and soft-disable behavior
 - inactive accounts are rejected by auth, existing active-only `vk_peer_id` recipient routing remains compatible, and the UI blocks disabling the last active central administrator
-- the next implementation execution point is `T041E`
+- the next implementation execution point is `T042`
 
 Current approved remaining frontier:
 
-- `S8`: one-time VK peer auto-binding for admin accounts after the `S7` account-management surface exists
 - `T042-T043`: final cross-slice verification matrix, evidence register, and project-level handoff sync
 
 Important remaining-scope defaults:
 
 - the initial `central_admin` bootstrap account remains manual-in-DB
 - `S7` does not introduce hard delete, self-service password recovery, mutable role reassignment, or mutable headquarters reassignment for existing accounts
-- `S7` manual `vk_peer_id` set/replace/clear remains the fallback path for later auto-binding
-- `S8` adds one narrow inbound VK callback for account binding only; it does not add invite-link registration, public self-service registration, or silent overwrite of configured `vk_peer_id`
+- `S7` manual `vk_peer_id` set/replace/clear remains the current approved MVP path for VK recipient binding
+- automatic `vk_peer_id` detection or bot-driven auto-binding is deferred beyond the current final MVP pass and does not belong to `T042-T043`
 
 ## Local Demo Workflow
 
@@ -234,7 +233,7 @@ Slice-specific demo coverage:
 | `S4` | `make demo-s4` | regional stock page, threshold setup, distribution confirmation, visible low-stock state, non-blocking alert warning | [tests/smoke/s4-regional-distribution-and-alerts.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s4-regional-distribution-and-alerts.md) |
 | `S5` | `make demo-s5` | replenishment form, transient VK-only semantics, success/non-success states, retry, proof of no stock change | [tests/smoke/s5-replenishment-request.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s5-replenishment-request.md) |
 | `S6` | `make demo-s6` | category/headquarters reference-data management, immutable fields, and downstream usage in intake plus shipment creation | [tests/smoke/s6-reference-data-management.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s6-reference-data-management.md) |
-| `S7` | `make demo-s7` | central-admin account list, create/edit admin flows, password replace, manual `vk_peer_id` clear fallback, soft-disable and login denied | [tests/smoke/s7-admin-account-management.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s7-admin-account-management.md) |
+| `S7` | `make demo-s7` | central-admin account list, create/edit admin flows, password replace, manual `vk_peer_id` set/replace/clear, soft-disable and login denied | [tests/smoke/s7-admin-account-management.md](/Users/dalependin/GolandProjects/aid-accounting-system/tests/smoke/s7-admin-account-management.md) |
 
 Current demo data by slice:
 

@@ -207,20 +207,9 @@ For `S7` specifically, this means:
 - implementation must not introduce a generic identity-management subsystem,
   role-mutation engine, or reusable admin CRUD framework that exceeds approved
   MVP scope
-
-For `S8` specifically, this means:
-
-- VK bind-token lifecycle and bind verification logic should stay inside
-  focused `internal/access/` services, not inside callback handlers or
-  `internal/platform/`
-- the inbound VK callback should remain a thin top-level HTTP entrypoint that
-  parses provider payloads, verifies callback authenticity, and delegates
-  immediately to access-layer logic
-- the persisted model should stay narrow: one bind-token record is enough; do
-  not introduce a generalized registration aggregate, background worker, queue,
-  or outbox for this MVP flow
-- manual `vk_peer_id` set/replace/clear in `S7` remains the fallback path and
-  must be accommodated rather than replaced by the auto-bind flow
+- manual `vk_peer_id` set/replace/clear in `S7` remains the current approved
+  MVP path; any future bot-driven auto-binding must return to planning/spec
+  flow rather than being introduced locally
 
 ## Current Hardening Direction
 

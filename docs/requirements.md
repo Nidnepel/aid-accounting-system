@@ -23,13 +23,13 @@ regional headquarters:
 - low-stock alerting
 - replenishment request messaging through VK
 - admin-account management through central-admin UI after initial bootstrap
-- `vk_peer_id` auto-binding through the VK bot after account creation
 
 ## Actors
 
 - **Central admin**: manages central intake, central stock, shipments,
   category/headquarters reference data, admin accounts, and receives
-  discrepancy/replenishment notifications.
+  discrepancy/replenishment notifications; central-admin accounts belong to the
+  central headquarters only.
 - **Regional admin**: is bound to exactly one regional headquarters and manages
   shipment reception, discrepancy capture, regional distribution, replenishment
   requests, and threshold configuration for the administered headquarters.
@@ -57,19 +57,24 @@ regional headquarters:
    interface instead of relying only on manual preloading.
 9. Central admin creates and maintains admin accounts through the interface
    after the first bootstrap account already exists.
-10. Central admin can generate a one-time VK bind command for an account
-    without `vk_peer_id`, and the target user later binds the correct private
-    VK dialog by sending that command to the bot.
 
 ## Business Rules
 
 - Inventory is tracked separately for each headquarters.
+- The current MVP allows exactly one central headquarters and many regional
+  headquarters.
+- Stock truth is the append-only movement ledger, and current balances are
+  derived rather than edited directly.
 - One intake document may contain one or more intake lines.
 - Unit of measure is defined at the category level.
 - Low-stock threshold is defined per category within a specific headquarters.
+- Shipment creation decreases central stock immediately through ledger-linked
+  movement entries and creates a pending shipment for later reception.
 - Shipment reception updates regional stock by actual received quantity.
 - During shipment reception, each actual quantity must be an integer in the
   range from `0` to the shipped quantity for that line.
+- Shipment reception is one final action in MVP; partial reception remains out
+  of scope.
 - Distribution is recorded as a regional stock-decreasing operational document
   tied to the acting regional headquarters and exact distribution lines.
 - Distribution must be rejected if any requested quantity would reduce the
@@ -81,16 +86,6 @@ regional headquarters:
   remains only as discrepancy outcome.
 - Admin accounts may have an optional `vk_peer_id` binding used for outbound VK
   routing.
-- Admin accounts without `vk_peer_id` may use a one-time VK auto-binding flow
-  initiated by a central admin after account creation.
-- VK auto-binding is allowed only from a private bot dialog, uses one-time
-  opaque tokens with a 72-hour lifetime, and stores only a token hash rather
-  than the plaintext token.
-- VK auto-binding never overwrites an already configured `vk_peer_id`; if the
-  field is already set manually or by an earlier bind, the late callback must
-  remain non-successful.
-- Regenerating a VK bind command invalidates the prior unfinished command for
-  that account.
 - Discrepancy and low-stock notifications resolve recipients from in-scope
   admin accounts with configured `vk_peer_id`; missing bindings do not roll
   back already committed stock changes.
@@ -108,8 +103,9 @@ regional headquarters:
   replacing either requires a new account plus optional deactivation of the old
   one.
 - Central admin may manually set, replace, or clear `vk_peer_id` in the account
-  edit flow; that manual path remains the fallback even after auto-binding is
-  introduced.
+  edit flow.
+- Account-management UI remains central-admin-only; regional admins do not
+  manage users, categories, or headquarters.
 - Inactive admin accounts cannot authenticate and are excluded from outbound VK
   routing.
 - The system must prevent disabling the last active `central_admin`.
@@ -138,12 +134,6 @@ regional headquarters:
 - Existing account role and headquarters assignment must be visible as
   immutable in the edit flow, while password replacement, `vk_peer_id`, and
   activation state remain editable.
-- Account-management screens may also show VK auto-binding status and a
-  one-time bind command, but must keep manual `vk_peer_id` edit/clear as the
-  fallback path.
-- If a VK bind command is shown, the UI must explain in Russian that it should
-  be sent to the bot only in a private dialog, expires after 72 hours, and
-  does not overwrite an already configured `vk_peer_id`.
 - Authenticated workspaces must expose a visible logout action.
 - Authenticated operational screens must provide a clear path back to the
   corresponding headquarters workspace.
@@ -188,12 +178,15 @@ regional headquarters:
   regional headquarters.
 - Central admin account cannot be created or edited against a non-central
   headquarters.
-- VK auto-binding command is not accepted after expiration, after regeneration,
-  or after a successful earlier use.
-- VK auto-binding command is rejected when sent from a group chat instead of a
-  private dialog with the bot.
-- VK auto-binding must not overwrite `vk_peer_id` if the field was populated
-  manually before the callback arrived.
+
+## Deferred / Excluded From Current MVP Scope
+
+- automatic `vk_peer_id` detection or bot-driven auto-binding after account creation
+- invite-link registration or any public self-service account claiming flow
+- self-service password reset or recovery
+- mutable role reassignment for an existing account
+- mutable headquarters reassignment for an existing account
+- hard delete for admin accounts
 
 ## Artifact Traceability
 

@@ -168,41 +168,6 @@ continue to respect role, headquarters, and `is_active`.
    notifications, and the UI rejects attempts to disable the last active
    `central_admin`.
 
-### User Story 6 - Auto-Bind `vk_peer_id` Through VK Bot Message (Priority: P6)
-
-As a central admin, I need to generate a one-time VK bind command for an
-account without `vk_peer_id` so that the target user can safely bind the
-correct private VK dialog without manual `peer_id` lookup.
-
-**Why this priority**: Manual `peer_id` lookup is an operational gap after
-account-management UI exists. A narrow one-time bind flow improves onboarding
-without adding invite-link registration, public self-service registration, or
-self-service password reset.
-
-**Independent Test**: Can be fully tested by generating a bind command for an
-account with empty `vk_peer_id`, simulating a private VK callback that uses the
-command successfully, verifying the UI shows the bound state, and proving that
-expired/replayed/conflicting callbacks do not overwrite an already configured
-binding.
-
-**Acceptance Scenarios**:
-
-1. **Given** a central admin has created or opened an account with empty
-   `vk_peer_id`, **When** the admin generates a VK bind command, **Then** the
-   UI shows a one-time `/bind <token>` command, explains that it must be sent
-   to the bot in a private dialog within 72 hours, and marks the account as
-   waiting for auto-binding.
-2. **Given** the target user sends the valid bind command to the bot in a
-   private dialog before expiry, **When** the inbound VK event is accepted,
-   **Then** the system binds that dialog `peer_id` to the target account,
-   marks the token as used, and the account-management UI shows that the
-   account is now bound.
-3. **Given** a bind command is expired, regenerated, replayed, sent from a
-   non-private chat, or reaches an account that already has `vk_peer_id`,
-   **When** the inbound VK event is processed, **Then** the system returns a
-   generic non-successful bind outcome, logs the event operationally, and MUST
-   NOT overwrite the already configured binding.
-
 ### Edge Cases
 
 - Attempting to create a shipment with quantities that exceed available central
@@ -227,13 +192,6 @@ binding.
 - Attempting to disable the last active `central_admin`.
 - Attempting to change an existing account's role or headquarters assignment
   through the MVP UI.
-- Sending a VK bind command after the 72-hour lifetime has expired.
-- Re-sending a VK bind command after it was already used or invalidated by
-  regeneration.
-- Sending a VK bind command to the bot from a group chat rather than a private
-  dialog.
-- Receiving a late VK bind callback after the central admin manually set or
-  replaced `vk_peer_id` for that account.
 
 ## Requirements *(mandatory)*
 
@@ -347,22 +305,6 @@ binding.
   selected as outbound VK recipients.
 - **FR-045**: The system MUST NOT hard-delete admin accounts through the MVP UI
   and MUST reject any attempt to disable the last active `central_admin`.
-- **FR-046**: Admin-account management MUST allow a central admin to generate a
-  one-time VK bind command for an existing account whose `vk_peer_id` is empty.
-- **FR-047**: The system MUST accept VK auto-binding only from a private dialog
-  with the bot, and on valid one-time command use MUST bind that dialog
-  `peer_id` to the target account only if `user_account.vk_peer_id` is still
-  empty at consume time.
-- **FR-048**: VK bind commands MUST use opaque high-entropy tokens, store only
-  a token hash at rest, expire after 72 hours, and become unusable after
-  successful use or after regeneration.
-- **FR-049**: The system MUST reject expired, replayed, regenerated,
-  non-private, or otherwise invalid VK bind attempts with a generic safe
-  outcome, MUST log the attempt operationally, and MUST NOT overwrite an
-  already configured `vk_peer_id`.
-- **FR-050**: Any unfinished VK bind command for an account MUST be invalidated
-  when the central admin regenerates the command, manually changes or clears
-  `vk_peer_id`, or deactivates the account.
 
 ### Interface-Facing Requirements
 
@@ -468,19 +410,6 @@ binding.
 - **UIR-034**: The account-management flow MUST let a central admin set an
   initial password for a new account and replace the password of an existing
   account without implying self-service recovery.
-- **UIR-035**: The account-management flow MUST allow a central admin to
-  generate or regenerate a one-time VK bind command for an account whose
-  `vk_peer_id` is not currently configured.
-- **UIR-036**: The account-management UI MUST show readable Russian VK binding
-  states, including at least no binding, waiting for auto-binding until a
-  visible expiry time, bound, expired command, and auto-binding unavailable
-  because `vk_peer_id` is already configured.
-- **UIR-037**: When a VK bind command is generated, the UI MUST present a
-  ready-to-forward command and Russian instruction text explaining that the
-  command must be sent to the bot in a private dialog within 72 hours.
-- **UIR-038**: The account-management UI MUST make it explicit that auto-bind
-  does not overwrite an existing `vk_peer_id` and MUST keep manual
-  `vk_peer_id` set/replace/clear as a visible fallback path.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -503,9 +432,16 @@ binding.
   should trigger a shortage alert.
 - **Replenishment Request Message**: A transient user-initiated request for more
   stock that is sent through VK without becoming a persisted inventory document.
-- **VK Peer Binding Token**: A persisted one-time token record used only for
-  pending VK auto-binding of `user_account.vk_peer_id`, with token hash,
-  expiry, and consume/invalidation timestamps.
+
+## Explicit Deferred Scope
+
+- Automatic `vk_peer_id` detection or bot-driven auto-binding after account
+  creation is deferred beyond the current MVP finalization pass.
+- The current approved MVP ends with manual `vk_peer_id` set/replace/clear in
+  the admin-account management UI and does not include an inbound VK binding
+  flow.
+- Invite-link registration, public self-service account claiming, and
+  self-service password reset remain outside the approved MVP scope.
 
 ## Success Criteria *(mandatory)*
 

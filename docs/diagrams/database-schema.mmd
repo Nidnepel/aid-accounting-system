@@ -1,7 +1,5 @@
 erDiagram
     headquarters ||--o{ user_account : "has"
-    user_account ||--o{ vk_peer_binding_token : "targets"
-    user_account ||--o{ vk_peer_binding_token : "creates"
     headquarters ||--o{ low_stock_threshold : "configures"
     headquarters ||--o{ intake : "records"
     headquarters ||--o{ shipment : "originates"
@@ -49,18 +47,6 @@ erDiagram
         bigint headquarters_id FK
         bigint vk_peer_id
         boolean is_active
-    }
-
-    vk_peer_binding_token {
-        bigint id PK
-        bigint target_user_account_id FK
-        bigint created_by_user_id FK
-        text token_hash
-        timestamptz created_at
-        timestamptz expires_at
-        timestamptz used_at
-        bigint used_peer_id
-        timestamptz invalidated_at
     }
 
     category {
