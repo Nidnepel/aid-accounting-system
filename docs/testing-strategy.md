@@ -345,6 +345,15 @@ Project standard:
   - `make test-smoke`
   - `make test-cover`
   - startup with `GET /healthz` if handler wiring changes as part of `S5`
+- Implemented evidence:
+  - `internal/messaging/replenishment_test.go` covers transient multi-line send semantics, empty/invalid request rejection, missing-binding non-success, and VK delivery non-success
+  - `internal/access/repository_test.go` covers recipient resolution to active `central_admin` users of the central headquarters while preserving configured `vk_peer_id` bindings
+  - `internal/web/regional/parsing_test.go` covers one-or-more `category/quantity` lines and Russian validation for empty replenishment selection
+  - `internal/web/regional_replenishment_test.go` covers `/regional/replenishment`, explicit transient copy, Russian empty/validation/error states, success redirect, missing-binding failure, VK failure, and retry-visible UX without confirmation-page overengineering
+  - `internal/platform/wiring_test.go` remained green after injecting the replenishment send flow into the existing composition root
+  - `tests/smoke/s5_replenishment_request_test.go` covers `success -> missing-binding failure -> VK failure -> retry` and proves that stock does not change when replenishment is sent
+  - `tests/smoke/s5-replenishment-request.md` records the canonical `make demo-s5` manual path in Russian
+  - fresh verification command set: `go test ./internal/access ./internal/messaging ./internal/web ./internal/web/regional ./internal/platform ./internal/demo ./tests/smoke`, `go test ./tests/smoke -run TestS5ReplenishmentRequestSmoke -v`, `make demo-smoke DEMO_SLICE=s5`, `make lint`, `make vet`, `make build`, startup with `GET /healthz`, and `go test ./...`
 
 ### S6
 

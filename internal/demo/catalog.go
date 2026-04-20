@@ -16,6 +16,7 @@ const (
 	SliceS2 Slice = "s2"
 	SliceS3 Slice = "s3"
 	SliceS4 Slice = "s4"
+	SliceS5 Slice = "s5"
 )
 
 type Account struct {
@@ -166,7 +167,31 @@ func PackageForSlice(raw string) (Package, error) {
 			Notes: []string{
 				"Региональный штаб уже имеет остатки для проверки страницы `/regional/stock`, выдачи помощи и пороговых остатков.",
 				"Пороговые остатки не заданы заранее: настройте их через `/regional/thresholds`.",
-				"Если локально задан `DEMO_VK_PEER_ID`, он автоматически записывается в demo admin accounts, а low-stock alert использует binding `regional_admin_demo`.",
+				"Если локально задан `DEMO_VK_PEER_ID`, он автоматически записывается в demo admin accounts, а low-stock alert использует привязку `regional_admin_demo`.",
+			},
+		}, nil
+	case SliceS5:
+		return Package{
+			Slice:         SliceS5,
+			Summary:       "S5: запрос пополнения из регионального штаба, разовая отправка VK-сообщения и явные успешные/неуспешные состояния без сохраненного документа.",
+			ManualDocPath: "tests/smoke/s5-replenishment-request.md",
+			Accounts:      demoAccounts(),
+			Categories: []Category{
+				{Name: "Rice", UnitOfMeasure: "kg"},
+				{Name: "Water", UnitOfMeasure: "bottle"},
+			},
+			StockSeeds: []StockSeed{
+				{CategoryName: "Rice", Quantity: 40},
+				{CategoryName: "Water", Quantity: 20},
+			},
+			RegionalStockSeeds: []StockSeed{
+				{CategoryName: "Rice", Quantity: 9},
+				{CategoryName: "Water", Quantity: 5},
+			},
+			Notes: []string{
+				"Региональный штаб уже имеет остатки для проверки, что запрос пополнения не меняет остаток.",
+				"Для успешной реальной VK-проверки задайте `DEMO_VK_PEER_ID`: при `make demo-s5` он автоматически записывается в `central_admin_demo` как привязка получателя.",
+				"После отправки запроса в UI не появляется сохраненный документ: маршрут остается `/regional/replenishment`.",
 			},
 		}, nil
 	default:

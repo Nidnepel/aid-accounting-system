@@ -88,6 +88,7 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 
 	discrepancyNotifier := messaging.NewDiscrepancyNotifier(accessRepo, vkTransport, logger)
 	lowStockNotifier := messaging.NewLowStockNotifier(accessRepo, vkTransport, logger)
+	replenishmentSender := messaging.NewReplenishmentSender(accessRepo, vkTransport, logger)
 
 	handler, err := web.NewHandler(web.HandlerDependencies{
 		Logger:         logger,
@@ -128,7 +129,8 @@ func buildHTTPHandler(cfg Config, logger *slog.Logger, db *sql.DB) (http.Handler
 			distributionThresholdProvider{thresholds: thresholdService},
 			lowStockNotifier,
 		),
-		RegionalThresholds: thresholdService,
+		RegionalThresholds:    thresholdService,
+		RegionalReplenishment: replenishmentSender,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("build web handler: %w", err)

@@ -21,11 +21,13 @@ flowchart LR
         UC_DISTRIBUTE(["Record distribution from regional stock"])
         UC_THRESHOLD(["Configure low-stock thresholds"])
         UC_LOWSTOCK(["Observe low-stock state and operational warning"])
+        UC_REPLENISH(["Compose transient replenishment request"])
     end
 
     subgraph Messaging["Operational Messaging Use Cases"]
         UC_DISCREPANCY_ALERT(["Send discrepancy VK notification"])
         UC_LOWSTOCK_ALERT(["Send low-stock VK notification"])
+        UC_REPLENISH_ALERT(["Send transient replenishment VK message"])
     end
 
     CA --> UC_LOGIN
@@ -43,8 +45,10 @@ flowchart LR
     RA --> UC_DISTRIBUTE
     RA --> UC_THRESHOLD
     RA --> UC_LOWSTOCK
+    RA --> UC_REPLENISH
 
     UC_RECEIVE --> UC_DISCREPANCY_ALERT
     UC_DISTRIBUTE --> UC_LOWSTOCK
     UC_DISTRIBUTE --> UC_LOWSTOCK_ALERT
     UC_THRESHOLD --> UC_LOWSTOCK
+    UC_REPLENISH --> UC_REPLENISH_ALERT

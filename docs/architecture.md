@@ -145,6 +145,8 @@ Together they show:
 - business-document tables for intake, shipment, reception, and distribution
 - threshold persistence per `headquarters + category`
 - append-only `movement_entry` linkage to exact source lines
+- why replenishment remains outside the persisted schema as a transient VK-only
+  workflow rather than a stored inventory document
 
 ### Sequence Views For Implemented Flows
 
@@ -158,6 +160,8 @@ Together they show:
   [docs/diagrams/reception-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/reception-sequence.mmd)
 - regional distribution and low-stock alert:
   [docs/diagrams/distribution-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/distribution-sequence.mmd)
+- regional replenishment request and visible VK failure semantics:
+  [docs/diagrams/replenishment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/replenishment-sequence.mmd)
 
 ### Use-Case View
 

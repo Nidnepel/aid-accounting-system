@@ -66,6 +66,27 @@ type ThresholdPageData struct {
 	LogoutVisible        bool
 }
 
+type ReplenishmentFormRow struct {
+	CategoryID        int64
+	CategoryName      string
+	UnitOfMeasure     string
+	RequestedQuantity string
+}
+
+type ReplenishmentPageData struct {
+	Title                string
+	Heading              string
+	Intro                string
+	Success              string
+	Error                string
+	Rows                 []ReplenishmentFormRow
+	HasRows              bool
+	WorkspaceHomeLabel   string
+	WorkspaceHomeHref    string
+	WorkspaceHomeCurrent bool
+	LogoutVisible        bool
+}
+
 type PendingShipmentsPageData struct {
 	Title                string
 	Heading              string

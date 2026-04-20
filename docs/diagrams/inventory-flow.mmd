@@ -9,7 +9,8 @@ flowchart LR
     LEDGER --> REGIONAL["Regional Stock View"]
     REGIONAL --> ALERT["Low-Stock Detection"]
     ALERT --> VK["VK Alert"]
-    REGIONAL --> REPLENISH["Replenishment Request"]
-    REPLENISH --> VK
+    REGIONAL --> REPLENISH["Transient Replenishment Request"]
+    REPLENISH --> VKREQ["VK Request to Central Admins"]
+    REPLENISH --> TRANSIENT["No stock mutation<br/>No persisted document"]
 
     NOTE["Append-only, DB-enforced, integer quantities only"] --> LEDGER

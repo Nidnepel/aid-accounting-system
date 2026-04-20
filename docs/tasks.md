@@ -239,10 +239,10 @@ Implementation chats MUST escalate back to planning/spec flow if they need to:
   distribution, threshold management, low-stock UI visibility, VK alert
   routing, and the recorded demo/manual evidence package on top of the
   post-`H1` code baseline.
-- `T036-T038` now carry implementation-ready `S5` handoff detail for transient
-  replenishment messaging, visible failure/retry behavior, and the required
-  demo/manual evidence package.
-- The next implementation execution point is `T036`.
+- `T036-T038` are now closed with transient replenishment messaging,
+  visible failure/retry behavior, and the required `S5` demo/manual evidence
+  package.
+- The next implementation execution point is `T039`.
 
 ## Phase 1: Setup
 
@@ -1061,7 +1061,7 @@ Task list:
 
 #### T036
 
-- [ ] T036 [US3] Implement the test-first replenishment request send path using central-admin `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, and `web/templates/regional/`
+- [x] T036 [US3] Implement the test-first replenishment request send path using central-admin `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, and `web/templates/regional/`
 Type: integration
 Detail level: implementation-ready
 Depends on: T035
@@ -1078,7 +1078,7 @@ Done condition: the transient send path exists with approved routing and non-suc
 
 #### T037
 
-- [ ] T037 [US3] Implement explicit failure and retry UX without persistence in `internal/web/regional/` and `internal/messaging/`
+- [x] T037 [US3] Implement explicit failure and retry UX without persistence in `internal/web/regional/` and `internal/messaging/`
 Type: frontend
 Detail level: implementation-ready
 Depends on: T036
@@ -1096,7 +1096,7 @@ Done condition: replenishment UX matches the approved transient send, failure, a
 
 #### T038
 
-- [ ] T038 [US3] Verify Slice S5, add `make demo-s5`, and update replenishment smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T038 [US3] Verify Slice S5, add `make demo-s5`, and update replenishment smoke, acceptance, and handoff docs in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 Type: docs
 Detail level: implementation-ready
 Depends on: T037

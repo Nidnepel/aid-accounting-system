@@ -16,6 +16,7 @@ Text-first diagram sources for architecture, domain, and flow explanations.
 - [docs/diagrams/shipment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/shipment-sequence.mmd)
 - [docs/diagrams/reception-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/reception-sequence.mmd)
 - [docs/diagrams/distribution-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/distribution-sequence.mmd)
+- [docs/diagrams/replenishment-sequence.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/replenishment-sequence.mmd)
 - [docs/diagrams/inventory-flow.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/inventory-flow.mmd)
 - [docs/diagrams/code-architecture.mmd](/Users/dalependin/GolandProjects/aid-accounting-system/docs/diagrams/code-architecture.mmd)
 
@@ -37,7 +38,8 @@ Current implementation alignment:
   `low_stock_threshold`
 - `inventory-flow.mmd` reflects the approved append-only ledger and derived
   balance model across the now-implemented intake, shipment, reception, and
-  distribution paths
+  distribution paths, and now makes the transient/non-persistent replenishment
+  path explicit
 - `containers.mmd` should be read together with `README.md` when reviewing the
   local runtime and demo workflow because Batch 1 now includes a canonical
   `make demo-sX` path
@@ -47,6 +49,8 @@ Current implementation alignment:
 - the sequence-diagram set now covers implemented operational flows more
   granularly:
   access/login, intake, shipment corridor, reception/discrepancy, and
-  distribution/low-stock alert
-- `use-cases.mmd` gives the actor/use-case overview for delivered `S0-S4`,
+  distribution/low-stock alert, plus replenishment send semantics
+- `domain-model.mmd` continues to separate persisted stock-affecting truth from
+  the transient replenishment message so the no-persistence rule stays visible
+- `use-cases.mmd` gives the actor/use-case overview for delivered `S0-S5`,
   which is useful for thesis and architecture-review material

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Nidnepel/aid-accounting-system/internal/inventory"
+	"github.com/Nidnepel/aid-accounting-system/internal/reference"
 )
 
 func TestParseDistributionForm(t *testing.T) {
@@ -85,6 +86,54 @@ func TestParseThresholdInputs(t *testing.T) {
 		_, err := parseThresholdInputs(request)
 		if err == nil || err.Error() != "Не удалось определить категорию для порогового остатка." {
 			t.Fatalf("parseThresholdInputs() error = %v, want russian category validation", err)
+		}
+	})
+}
+
+func TestParseReplenishmentForm(t *testing.T) {
+	categories := []reference.Category{
+		{ID: 10, Name: "Rice", UnitOfMeasure: "kg"},
+		{ID: 11, Name: "Water", UnitOfMeasure: "bottle"},
+	}
+
+	t.Run("builds one-or-more request lines from positive quantities", func(t *testing.T) {
+		request := httptest.NewRequest("POST", "/regional/replenishment", nil)
+		request.Form = url.Values{
+			"category_id": {"10", "11"},
+			"quantity":    {"3", "1"},
+		}
+
+		formData, command, err := parseReplenishmentForm(categories, 7, request)
+		if err != nil {
+			t.Fatalf("parseReplenishmentForm() error = %v, want nil", err)
+		}
+		if !formData.HasRows {
+			t.Fatalf("parseReplenishmentForm() formData.HasRows = %t, want true", formData.HasRows)
+		}
+		if command.RegionalHeadquartersID != 7 {
+			t.Fatalf("parseReplenishmentForm() headquarters id = %d, want 7", command.RegionalHeadquartersID)
+		}
+		if len(command.Lines) != 2 {
+			t.Fatalf("parseReplenishmentForm() lines = %d, want 2", len(command.Lines))
+		}
+		if command.Lines[0].CategoryID != 10 || command.Lines[0].Quantity != 3 {
+			t.Fatalf("parseReplenishmentForm() first line = %+v, want Rice x3", command.Lines[0])
+		}
+		if command.Lines[1].CategoryID != 11 || command.Lines[1].Quantity != 1 {
+			t.Fatalf("parseReplenishmentForm() second line = %+v, want Water x1", command.Lines[1])
+		}
+	})
+
+	t.Run("rejects empty selection with russian validation", func(t *testing.T) {
+		request := httptest.NewRequest("POST", "/regional/replenishment", nil)
+		request.Form = url.Values{
+			"category_id": {"10", "11"},
+			"quantity":    {"0", ""},
+		}
+
+		_, _, err := parseReplenishmentForm(categories, 7, request)
+		if err == nil || err.Error() != "Выберите хотя бы одну категорию и укажите положительное количество." {
+			t.Fatalf("parseReplenishmentForm() error = %v, want russian empty-selection message", err)
 		}
 	})
 }

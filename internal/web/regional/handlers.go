@@ -19,6 +19,8 @@ type Handlers struct {
 	stock         StockService
 	distributions DistributionService
 	thresholds    ThresholdService
+	categories    CategoryCatalog
+	replenishment ReplenishmentService
 }
 
 func NewHandlers(deps Dependencies) (*Handlers, error) {
@@ -35,6 +37,10 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 		return nil, errors.New("regional distribution service is required")
 	case deps.ThresholdService == nil:
 		return nil, errors.New("regional threshold service is required")
+	case deps.CategoryCatalog == nil:
+		return nil, errors.New("regional category catalog is required")
+	case deps.ReplenishmentService == nil:
+		return nil, errors.New("regional replenishment service is required")
 	default:
 		return &Handlers{
 			renderer:      deps.Renderer,
@@ -43,6 +49,8 @@ func NewHandlers(deps Dependencies) (*Handlers, error) {
 			stock:         deps.StockService,
 			distributions: deps.DistributionService,
 			thresholds:    deps.ThresholdService,
+			categories:    deps.CategoryCatalog,
+			replenishment: deps.ReplenishmentService,
 		}, nil
 	}
 }
@@ -53,6 +61,8 @@ func (h *Handlers) Register(mux *http.ServeMux, wrap func(http.Handler) http.Han
 	mux.Handle("POST /regional/distributions/new", wrap(http.HandlerFunc(h.distributionSubmit)))
 	mux.Handle("GET /regional/thresholds", wrap(http.HandlerFunc(h.thresholdsPage)))
 	mux.Handle("POST /regional/thresholds", wrap(http.HandlerFunc(h.thresholdsSubmit)))
+	mux.Handle("GET /regional/replenishment", wrap(http.HandlerFunc(h.replenishmentPage)))
+	mux.Handle("POST /regional/replenishment", wrap(http.HandlerFunc(h.replenishmentSubmit)))
 	mux.Handle("GET /regional/shipments", wrap(http.HandlerFunc(h.shipmentListPage)))
 	mux.Handle("GET /regional/shipments/{shipmentID}/receive", wrap(http.HandlerFunc(h.shipmentReceivePage)))
 	mux.Handle("POST /regional/shipments/{shipmentID}/receive", wrap(http.HandlerFunc(h.shipmentReceiveSubmit)))

@@ -29,7 +29,7 @@ DEMO_VK_API_TOKEN ?=
 DEMO_VK_PEER_ID ?=
 DEMO_VK_ENABLED ?= $(if $(strip $(DEMO_VK_API_TOKEN)),true,false)
 
-.PHONY: tooling-dirs build run test test-cover test-smoke vet lint lint-install fmt fmt-check verify verify-slice quality mocks compose-up compose-down compose-logs demo-db-up demo-db-down demo-reset demo-seed demo-info demo-run demo-smoke demo-s0 demo-s1 demo-s2 demo-s3 demo-s4
+.PHONY: tooling-dirs build run test test-cover test-smoke vet lint lint-install fmt fmt-check verify verify-slice quality mocks compose-up compose-down compose-logs demo-db-up demo-db-down demo-reset demo-seed demo-info demo-run demo-smoke demo-s0 demo-s1 demo-s2 demo-s3 demo-s4 demo-s5
 
 tooling-dirs:
 	@mkdir -p $(TOOLS_BIN_DIR) $(GO_PATH_DIR) $(GO_BUILD_CACHE) $(GO_MOD_CACHE) $(GOLANGCI_LINT_CACHE)
@@ -151,8 +151,10 @@ demo-smoke:
 		env $(GO_TOOL_ENV) go test ./tests/smoke -run TestS3ShipmentReceptionSmoke -v; \
 	elif [ "$(DEMO_SLICE)" = "s4" ]; then \
 		env $(GO_TOOL_ENV) go test ./tests/smoke -run TestS4RegionalDistributionAndAlertsSmoke -v; \
+	elif [ "$(DEMO_SLICE)" = "s5" ]; then \
+		env $(GO_TOOL_ENV) go test ./tests/smoke -run TestS5ReplenishmentRequestSmoke -v; \
 	else \
-		echo "Unsupported DEMO_SLICE=$(DEMO_SLICE). Use s0, s1, s2, s3 or s4."; \
+		echo "Unsupported DEMO_SLICE=$(DEMO_SLICE). Use s0, s1, s2, s3, s4 or s5."; \
 		exit 1; \
 	fi
 
@@ -179,4 +181,9 @@ demo-s3:
 demo-s4:
 	@$(MAKE) demo-db-up
 	@$(MAKE) demo-reset DEMO_SLICE=s4
+	@$(MAKE) demo-run
+
+demo-s5:
+	@$(MAKE) demo-db-up
+	@$(MAKE) demo-reset DEMO_SLICE=s5
 	@$(MAKE) demo-run

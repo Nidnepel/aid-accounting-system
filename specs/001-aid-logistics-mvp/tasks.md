@@ -18,7 +18,7 @@ instead of inventing local navigation, state, or copy conventions.
 **Current execution state**: `T001-T035` are complete. Batch 1, the pre-`S2`
 reconciliation gate, Slice `S2`, Slice `S3`, and Slice `S4` are closed.
 `T029A-T029F` remain the completed `H1` hardening gate that unlocked `S4`.
-The next execution point is `T036`.
+The next execution point is `T039`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -147,9 +147,9 @@ The next execution point is `T036`.
 
 ### Slice S5
 
-- [ ] T036 [US3] Implement the test-first replenishment send path for one or more category/quantity lines through active `central_admin` recipients of the central headquarters with configured `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, `web/templates/regional/`, and `internal/platform/`
-- [ ] T037 [US3] Implement explicit transient-send UX, visible failure states, and retry behavior for `/regional/replenishment` without persistence in `internal/web/regional/`, `web/templates/regional/`, and any required orchestration files
-- [ ] T038 [US3] Verify Slice S5, add `make demo-s5`, and update smoke/manual replenishment docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
+- [x] T036 [US3] Implement the test-first replenishment send path for one or more category/quantity lines through active `central_admin` recipients of the central headquarters with configured `user_account.vk_peer_id` bindings in `internal/access/`, `internal/messaging/`, `internal/reference/`, `internal/web/regional/`, `web/templates/regional/`, and `internal/platform/`
+- [x] T037 [US3] Implement explicit transient-send UX, visible failure states, and retry behavior for `/regional/replenishment` without persistence in `internal/web/regional/`, `web/templates/regional/`, and any required orchestration files
+- [x] T038 [US3] Verify Slice S5, add `make demo-s5`, and update smoke/manual replenishment docs plus acceptance/testing artifacts in `tests/smoke/`, `docs/testing-strategy.md`, `docs/acceptance-checklist.md`, and `README.md`
 
 **Checkpoint**: User Story 3 completes shortage awareness and coordination
 
@@ -247,7 +247,7 @@ The next execution point is `T036`.
 ### Handoff Rule
 
 Implementation chats should usually start from the next incomplete task in the
-current gate. Right now that means `T036`.
+current gate. Right now that means `T039`.
 
 They must always read:
 

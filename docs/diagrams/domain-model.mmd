@@ -1,7 +1,7 @@
 classDiagram
     class SliceStatusLegend {
         implemented_now Headquarters,UserAccount,Category,Intake,IntakeLine,Shipment,ShipmentLine,ShipmentPhoto,ShipmentReception,ShipmentReceptionLine,Distribution,DistributionLine,LowStockThreshold,MovementEntry
-        planned_next ReplenishmentRequest remains transient, no persisted table
+        implemented_transient ReplenishmentRequestMessage, no persisted table
     }
 
     class UserAccount {
@@ -117,6 +117,14 @@ classDiagram
         exactly one source line FK
     }
 
+    class ReplenishmentRequestMessage {
+        transient regional_headquarters_id
+        one_or_more category_and_quantity_lines
+        synchronous VK send attempt
+        no persisted table
+        no stock mutation
+    }
+
     class CentralStockView {
         int64 headquarters_id
         int64 category_id
@@ -154,3 +162,7 @@ classDiagram
     MovementEntry "*" --> "0..1" ShipmentReceptionLine : sourced from
     MovementEntry "*" --> "0..1" DistributionLine : sourced from
     MovementEntry --> CentralStockView : derives
+    UserAccount "1" ..> "0..*" ReplenishmentRequestMessage : initiates
+    Headquarters "1" ..> "0..*" ReplenishmentRequestMessage : scopes origin
+    ReplenishmentRequestMessage ..> Category : references lines
+    ReplenishmentRequestMessage ..> UserAccount : routes to central_admin recipients

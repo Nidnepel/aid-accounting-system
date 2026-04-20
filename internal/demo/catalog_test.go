@@ -109,6 +109,26 @@ func TestPackageForSliceReturnsS4PackageWithRegionalStockAndNotes(t *testing.T) 
 	}
 }
 
+func TestPackageForSliceReturnsS5PackageWithRegionalStockAndNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s5")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s5) error = %v, want nil", err)
+	}
+
+	if pkg.Slice != SliceS5 {
+		t.Fatalf("PackageForSlice(s5) slice = %q, want %q", pkg.Slice, SliceS5)
+	}
+	if pkg.ManualDocPath != "tests/smoke/s5-replenishment-request.md" {
+		t.Fatalf("PackageForSlice(s5) manual_doc_path = %q, want %q", pkg.ManualDocPath, "tests/smoke/s5-replenishment-request.md")
+	}
+	if len(pkg.RegionalStockSeeds) < 2 {
+		t.Fatalf("PackageForSlice(s5) regional_stock_seeds = %d, want at least 2", len(pkg.RegionalStockSeeds))
+	}
+	if len(pkg.Notes) < 3 {
+		t.Fatalf("PackageForSlice(s5) notes = %d, want at least 3", len(pkg.Notes))
+	}
+}
+
 func TestHardResetDSNAllowedAcceptsOnlyLocalDemoHosts(t *testing.T) {
 	cases := []struct {
 		name string
@@ -192,6 +212,22 @@ func TestS4PackageRunbookContainsRegionalStockAndManualDoc(t *testing.T) {
 	assertContains(t, runbook, "Initial regional stock:")
 	assertContains(t, runbook, "Rice: 9")
 	assertContains(t, runbook, "DEMO_VK_PEER_ID")
+}
+
+func TestS5PackageRunbookContainsManualDocAndTransientNotes(t *testing.T) {
+	pkg, err := PackageForSlice("s5")
+	if err != nil {
+		t.Fatalf("PackageForSlice(s5) error = %v, want nil", err)
+	}
+
+	runbook := pkg.Runbook()
+
+	assertContains(t, runbook, "S5: запрос пополнения")
+	assertContains(t, runbook, "Run command: make demo-s5")
+	assertContains(t, runbook, "tests/smoke/s5-replenishment-request.md")
+	assertContains(t, runbook, "Initial regional stock:")
+	assertContains(t, runbook, "Rice: 9")
+	assertContains(t, runbook, "не появляется сохраненный документ")
 }
 
 func TestDemoAccountsUseOptionalPeerIDFromEnvironment(t *testing.T) {
