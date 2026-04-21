@@ -1,0 +1,60 @@
+flowchart LR
+    CA["Central Admin"]
+    RA["Regional Admin"]
+
+    subgraph Access["Shared Access Shell"]
+        UC_LOGIN(["Login and open scoped workspace"])
+        UC_LOGOUT(["Logout from authenticated shell"])
+    end
+
+    subgraph Central["Central Admin Use Cases"]
+        UC_STOCK(["View central stock"])
+        UC_INTAKE(["Register intake document"])
+        UC_SHIPMENT(["Create shipment from central stock"])
+        UC_PHOTO(["Open protected shipment photo"])
+        UC_CATEGORY_REF(["Manage category reference data"])
+        UC_HEADQUARTERS_REF(["Manage headquarters reference data"])
+        UC_ACCOUNT_MGMT(["Manage admin accounts"])
+    end
+
+    subgraph Regional["Regional Admin Use Cases"]
+        UC_PENDING(["View inbound pending shipments"])
+        UC_RECEIVE(["Receive shipment with exact or discrepancy outcome"])
+        UC_REGIONAL_STOCK(["View regional stock for assigned headquarters"])
+        UC_DISTRIBUTE(["Record distribution from regional stock"])
+        UC_THRESHOLD(["Configure low-stock thresholds"])
+        UC_LOWSTOCK(["Observe low-stock state and operational warning"])
+        UC_REPLENISH(["Compose transient replenishment request"])
+    end
+
+    subgraph Messaging["Operational Messaging Use Cases"]
+        UC_DISCREPANCY_ALERT(["Send discrepancy VK notification"])
+        UC_LOWSTOCK_ALERT(["Send low-stock VK notification"])
+        UC_REPLENISH_ALERT(["Send transient replenishment VK message"])
+    end
+
+    CA --> UC_LOGIN
+    CA --> UC_LOGOUT
+    CA --> UC_STOCK
+    CA --> UC_INTAKE
+    CA --> UC_SHIPMENT
+    CA --> UC_PHOTO
+    CA --> UC_CATEGORY_REF
+    CA --> UC_HEADQUARTERS_REF
+    CA --> UC_ACCOUNT_MGMT
+
+    RA --> UC_LOGIN
+    RA --> UC_LOGOUT
+    RA --> UC_PENDING
+    RA --> UC_RECEIVE
+    RA --> UC_REGIONAL_STOCK
+    RA --> UC_DISTRIBUTE
+    RA --> UC_THRESHOLD
+    RA --> UC_LOWSTOCK
+    RA --> UC_REPLENISH
+
+    UC_RECEIVE --> UC_DISCREPANCY_ALERT
+    UC_DISTRIBUTE --> UC_LOWSTOCK
+    UC_DISTRIBUTE --> UC_LOWSTOCK_ALERT
+    UC_THRESHOLD --> UC_LOWSTOCK
+    UC_REPLENISH --> UC_REPLENISH_ALERT

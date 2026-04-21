@@ -1,0 +1,16 @@
+flowchart LR
+    CURRENT["Implemented now: Central Intake -> Shipment Created -> Movement Ledger -> Central Stock + Pending Shipment"] --> LEDGER
+    INTAKE["Central Intake"] --> LEDGER["Movement Ledger"]
+    SHIPMENT["Shipment Created"] --> LEDGER
+    RECEPTION["Regional Reception"] --> LEDGER
+    DISTRIBUTION["Distribution"] --> LEDGER
+    LINEAGE["Exact Source Line FK"] --> LEDGER
+    LEDGER --> CENTRAL["Central Stock View"]
+    LEDGER --> REGIONAL["Regional Stock View"]
+    REGIONAL --> ALERT["Low-Stock Detection"]
+    ALERT --> VK["VK Alert"]
+    REGIONAL --> REPLENISH["Transient Replenishment Request"]
+    REPLENISH --> VKREQ["VK Request to Central Admins"]
+    REPLENISH --> TRANSIENT["No stock mutation<br/>No persisted document"]
+
+    NOTE["Append-only, DB-enforced, integer quantities only"] --> LEDGER

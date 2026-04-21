@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant CA as Central Admin
+    participant Web as Central Intake Handler
+    participant Service as Intake Service
+    participant Tx as SQL Transactor
+    participant Repo as Intake + Movement Repositories
+    participant DB as PostgreSQL
+
+    CA->>Web: Submit intake form with one or more lines
+    Web->>Service: RegisterIntake(command)
+    Service->>Tx: WithinTransaction(...)
+    Tx->>Repo: Save intake and intake lines
+    Repo->>DB: INSERT intake / intake_line
+    Service->>Repo: Append positive movement entries
+    Repo->>DB: INSERT movement_entry linked to intake_line
+    Tx-->>Service: Commit
+    Service-->>Web: Intake recorded
+    Web-->>CA: Redirect to central stock with success state

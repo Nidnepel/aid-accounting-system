@@ -1,0 +1,51 @@
+{{ define "regional_replenishment" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    <ul class="status-list">
+      <li>Будет отправлено VK-сообщение центральному штабу.</li>
+      <li>Остаток вашего штаба не изменится.</li>
+      <li>Документ в системе не будет сохранен.</li>
+    </ul>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    {{ if .Error }}
+      <p class="error-message">{{ .Error }}</p>
+    {{ end }}
+    {{ if .HasRows }}
+      <form class="auth-form shipment-form" method="post" action="/regional/replenishment">
+        <table class="stock-table shipment-form-table">
+          <thead>
+            <tr>
+              <th>Категория</th>
+              <th>Единица измерения</th>
+              <th>Количество к запросу</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ range .Rows }}
+              <tr>
+                <td>{{ .CategoryName }}</td>
+                <td>{{ .UnitOfMeasure }}</td>
+                <td>
+                  <input type="hidden" name="category_id" value="{{ .CategoryID }}">
+                  <label class="table-field">
+                    <span class="visually-hidden">Количество к запросу</span>
+                    <input type="number" min="0" name="quantity" value="{{ .RequestedQuantity }}">
+                  </label>
+                </td>
+              </tr>
+            {{ end }}
+          </tbody>
+        </table>
+        <div class="form-actions">
+          <button type="submit">Отправить VK-сообщение</button>
+        </div>
+      </form>
+    {{ else }}
+      <p>Сейчас нет категорий для запроса пополнения.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

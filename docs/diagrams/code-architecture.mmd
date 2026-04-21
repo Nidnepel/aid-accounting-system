@@ -1,0 +1,50 @@
+flowchart LR
+    subgraph Entry["Entrypoint"]
+        Main["cmd/server/main.go"]
+    end
+
+    subgraph Platform["Composition Root and Shared Infra"]
+        App["platform.Application"]
+        Container["platform container/wiring"]
+        SQLTx["shared SQL transaction infra"]
+        VK["VK transport adapter"]
+        DB["PostgreSQL / repositories"]
+        FS["protected file storage"]
+    end
+
+    subgraph Inbound["Inbound Adapters"]
+        Web["internal/web handlers"]
+        Demo["cmd/demo-seed"]
+    end
+
+    subgraph Services["Application and Domain Services"]
+        Access["access services"]
+        Inventory["inventory services"]
+        Logistics["logistics services"]
+        Messaging["messaging services"]
+    end
+
+    Main --> App
+    App --> Container
+    Container --> Web
+    Container --> Demo
+    Container --> Access
+    Container --> Inventory
+    Container --> Logistics
+    Container --> Messaging
+    Container --> SQLTx
+    Container --> VK
+    Container --> DB
+    Container --> FS
+
+    Web --> Access
+    Web --> Inventory
+    Web --> Logistics
+    Web --> Messaging
+
+    Logistics --> DB
+    Logistics --> SQLTx
+    Logistics --> Messaging
+    Inventory --> DB
+    Messaging --> VK
+    Messaging --> DB

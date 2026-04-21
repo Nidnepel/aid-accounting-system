@@ -1,0 +1,33 @@
+flowchart TD
+    CHQ["Central Headquarters<br/>kind = central<br/>exactly one in current MVP"]
+    RHQ1["Regional Headquarters A<br/>kind = regional"]
+    RHQ2["Regional Headquarters B<br/>kind = regional"]
+    RHQN["Regional Headquarters N<br/>kind = regional"]
+
+    CA1["central_admin account"]
+    CA2["central_admin account"]
+    RA1["regional_admin account"]
+    RA2["regional_admin account"]
+    RA3["regional_admin account"]
+
+    CHQ --> RHQ1
+    CHQ --> RHQ2
+    CHQ --> RHQN
+
+    CA1 --> CHQ
+    CA2 --> CHQ
+    RA1 --> RHQ1
+    RA2 --> RHQ2
+    RA3 --> RHQN
+
+    Note1["One admin account belongs to exactly one headquarters"]
+    Note2["One headquarters can have many admin accounts"]
+    Note3["Regional admin scope is limited to the assigned regional headquarters"]
+    Note4["Central admin scope stays in the central headquarters and central route family"]
+    Note5["VK recipient routing uses active scoped accounts with configured vk_peer_id"]
+
+    CA1 -.-> Note4
+    RA1 -.-> Note3
+    CHQ -.-> Note5
+    RHQ1 -.-> Note2
+    RA2 -.-> Note1

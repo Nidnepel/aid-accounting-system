@@ -1,0 +1,44 @@
+{{ define "regional_shipment_receive_confirm" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    <p class="helper-text">После подтверждения остаток регионального штаба увеличится по введенным фактическим количествам, а меньшие значения будут зафиксированы как расхождение.</p>
+    <dl class="confirm-list">
+      <dt>Номер поставки</dt>
+      <dd>#{{ .ShipmentID }}</dd>
+      <dt>Центральный штаб</dt>
+      <dd>{{ .OriginHeadquarters }}</dd>
+    </dl>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>№ строки</th>
+          <th>Категория</th>
+          <th>Единица измерения</th>
+          <th>Ожидалось</th>
+          <th>Фактически принято</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $index, $line := .Lines }}
+          <tr>
+            <td>{{ add1 $index }}</td>
+            <td>{{ $line.CategoryName }}</td>
+            <td>{{ $line.UnitOfMeasure }}</td>
+            <td>{{ $line.ExpectedQuantity }}</td>
+            <td>{{ $line.ActualQuantity }}</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    <form class="auth-form" method="post" action="/regional/shipments/{{ .ShipmentID }}/receive">
+      {{ range .Lines }}
+        <input type="hidden" name="shipment_line_id" value="{{ .ShipmentLineID }}">
+        <input type="hidden" name="actual_quantity" value="{{ .ActualQuantity }}">
+      {{ end }}
+      <input type="hidden" name="confirm" value="yes">
+      <button type="submit">Подтвердить приемку</button>
+    </form>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

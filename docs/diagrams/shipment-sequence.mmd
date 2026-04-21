@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant CA as Central Admin
+    participant SYS as Aid System
+    participant DB as PostgreSQL
+    participant RA as Regional Admin
+    participant VK as VK
+
+    CA->>SYS: Create shipment
+    SYS->>DB: Save shipment and reduce central stock
+    RA->>SYS: Receive shipment
+    alt No discrepancy
+        SYS->>DB: Increase regional stock
+    else Discrepancy
+        SYS->>DB: Increase regional stock by actual quantity
+        SYS->>DB: Save discrepancy outcome
+        SYS->>VK: Notify central admin
+    end

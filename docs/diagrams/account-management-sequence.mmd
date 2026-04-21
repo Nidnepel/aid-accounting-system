@@ -1,0 +1,43 @@
+sequenceDiagram
+    participant CA as Central Admin
+    participant Web as Central Account Handlers
+    participant Access as Access Service
+    participant DB as PostgreSQL
+    participant UA as Managed Admin Account
+
+    CA->>Web: Open /central/accounts
+    Web->>Access: ListAccounts()
+    Access->>DB: SELECT scoped admin accounts
+    Web-->>CA: Render Russian account list
+
+    alt Create central or regional admin
+        CA->>Web: Submit create form
+        Web->>Access: CreateAccount(command)
+        Access->>Access: Validate role/HQ rules and password
+        Access->>DB: INSERT user_account
+        Access-->>Web: Created account
+        Web-->>CA: Show success with manual login details
+    else Edit existing account
+        CA->>Web: Submit edit form
+        Web->>Access: UpdateAccount(command)
+        Access->>Access: Enforce immutable role/HQ
+        Access->>DB: UPDATE login/password_hash/vk_peer_id/is_active
+        alt Would disable last active central admin
+            Access-->>Web: Validation error
+            Web-->>CA: Render Russian non-success state
+        else Valid update
+            Access-->>Web: Updated account
+            Web-->>CA: Render success state
+        end
+    end
+
+    UA->>Web: Login with issued credentials
+    Web->>Access: Authenticate(login, password)
+    Access->>DB: SELECT active account by login
+    alt Account inactive
+        Access-->>Web: Authentication rejected
+        Web-->>UA: Show Russian login error
+    else Account active
+        Access-->>Web: Session-ready account
+        Web-->>UA: Open scoped workspace
+    end

@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph DEMO["Local Demo Workflow"]
+        REVIEWER["Developer / Reviewer"]
+        MAKE["make demo-s0 | make demo-s1"]
+        SEED["cmd/demo-seed\nreset + migrate + seed"]
+    end
+
+    subgraph UI["Admin Web UI"]
+        CENTRAL["Central Admin Screens"]
+        REGIONAL["Regional Admin Screens"]
+    end
+
+    subgraph APP["Go Modular Monolith"]
+        ACCESS["Access and Roles"]
+        REF["Reference Data"]
+        INV["Inventory Ledger"]
+        LOG["Logistics"]
+        DIST["Distribution"]
+        MSG["Operational Messaging"]
+        MEDIA["Media Handling"]
+    end
+
+    DB["PostgreSQL"]
+    FS["Protected Local Photo Storage"]
+    VK["VK"]
+
+    REVIEWER --> MAKE
+    MAKE --> SEED
+    MAKE --> APP
+    SEED --> DB
+    CENTRAL --> APP
+    REGIONAL --> APP
+    APP --> DB
+    APP --> FS
+    MSG --> VK

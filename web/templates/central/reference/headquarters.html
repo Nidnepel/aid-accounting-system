@@ -1,0 +1,37 @@
+{{ define "central_reference_headquarters" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    {{ if .Success }}
+      <p class="success-message">{{ .Success }}</p>
+    {{ end }}
+    <p><a class="nav-card" href="/central/reference/headquarters/new">Добавить штаб</a></p>
+  </section>
+  <section class="panel">
+    {{ if .HasRows }}
+      <table class="stock-table">
+        <thead>
+          <tr>
+            <th>Название</th>
+            <th>Код</th>
+            <th>Тип</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .Rows }}
+            <tr>
+              <td>{{ .Name }}</td>
+              <td>{{ .Code }}</td>
+              <td>{{ if eq .Kind "central" }}Центральный{{ else }}Региональный{{ end }}</td>
+              <td><a href="/central/reference/headquarters/{{ .ID }}/edit">Изменить</a></td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    {{ else }}
+      <p>Пока не настроен ни один штаб.</p>
+    {{ end }}
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

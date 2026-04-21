@@ -1,0 +1,36 @@
+{{ define "central_shipments" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p><a class="nav-card" href="/central/shipments/new">Создать отправку</a></p>
+  </section>
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>Номер</th>
+          <th>Региональный штаб</th>
+          <th>Позиций в составе</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ if .HasShipments }}
+          {{ range .Shipments }}
+            <tr>
+              <td><a href="/central/shipments/{{ .ID }}">Поставка №{{ .ID }}</a></td>
+              <td>{{ .DestinationHeadquartersName }}</td>
+              <td>{{ .TotalLines }}</td>
+              <td>Ожидает приемки</td>
+            </tr>
+          {{ end }}
+        {{ else }}
+          <tr>
+            <td colspan="4">Пока в системе еще нет поставок.</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

@@ -1,0 +1,32 @@
+sequenceDiagram
+    participant RA as Regional Admin
+    participant Web as Regional Distribution Handler
+    participant Service as Distribution Service
+    participant Tx as SQL Transactor
+    participant Repo as Distribution + Stock + Movement Repositories
+    participant Thresholds as Threshold Repository
+    participant DB as PostgreSQL
+    participant Notify as Low-Stock Notifier
+    participant VK as VK
+
+    RA->>Web: Confirm distribution lines
+    Web->>Service: CreateDistribution(command)
+    Service->>Repo: Read derived available stock for regional HQ
+    Repo->>DB: SELECT summed movement_entry by category
+    Service->>Tx: WithinTransaction(...)
+    Service->>Repo: Save distribution and distribution lines
+    Repo->>DB: INSERT distribution / distribution_line
+    Service->>Repo: Append negative movement entries
+    Repo->>DB: INSERT movement_entry linked to distribution_line
+    Tx-->>Service: Commit
+    Service->>Thresholds: Load configured thresholds for same HQ
+    Thresholds->>DB: SELECT low_stock_threshold
+    alt Threshold breach detected
+        Service->>Notify: NotifyLowStock(event)
+        Notify->>DB: Resolve regional admin recipients by vk_peer_id
+        Notify->>VK: Send low-stock message
+        VK-->>Notify: Success or failure
+        Notify-->>Service: Delivery report
+    end
+    Service-->>Web: Distribution result + optional warning
+    Web-->>RA: Redirect to /regional/stock

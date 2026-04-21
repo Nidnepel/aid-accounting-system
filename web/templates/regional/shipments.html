@@ -1,0 +1,33 @@
+{{ define "regional_shipments" }}
+  {{ template "layout_start" . }}
+  <section class="panel">
+    <p>{{ .Intro }}</p>
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>Номер</th>
+          <th>Центральный штаб</th>
+          <th>Позиций в составе</th>
+          <th>Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ if .HasShipments }}
+          {{ range .Shipments }}
+            <tr>
+              <td>Поставка №{{ .ID }}</td>
+              <td>{{ .OriginHeadquartersName }}</td>
+              <td>{{ .TotalLines }}</td>
+              <td><a href="/regional/shipments/{{ .ID }}/receive">Принять</a></td>
+            </tr>
+          {{ end }}
+        {{ else }}
+          <tr>
+            <td colspan="4">Сейчас нет поставок, ожидающих приемки.</td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </section>
+  {{ template "layout_end" . }}
+{{ end }}

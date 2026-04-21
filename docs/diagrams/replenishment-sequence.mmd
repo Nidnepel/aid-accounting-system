@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant RA as Regional Admin
+    participant Web as Regional Replenishment Handler
+    participant Catalog as Category Catalog
+    participant Service as Replenishment Service
+    participant Recipients as Recipient Repository
+    participant DB as PostgreSQL
+    participant VK as VK
+
+    RA->>Web: Open /regional/replenishment
+    Web->>Catalog: List categories()
+    Catalog->>DB: SELECT category catalog
+    Web-->>RA: Render form with transient VK-only explanation
+
+    RA->>Web: Submit one or more category/quantity lines
+    Web->>Service: Send(command)
+    Service->>Service: Validate one-or-more positive lines
+    Service->>Recipients: List central-admin recipients of central HQ
+    Recipients->>DB: SELECT active central_admin + vk_peer_id
+
+    alt No reachable recipients with vk_peer_id
+        Service-->>Web: Non-success result with retry guidance
+    else Reachable recipients found
+        loop Each reachable recipient
+            Service->>VK: Send transient replenishment message
+            VK-->>Service: Success or failure
+        end
+        alt Any VK send failed
+            Service-->>Web: Non-success result with retry guidance
+        else All VK sends succeeded
+            Service-->>Web: Success result
+        end
+    end
+
+    Note over Service,DB: No replenishment document is persisted
+    Note over Service,DB: No stock or movement entries are changed
+    Web-->>RA: Render explicit success or failure state on same route family
