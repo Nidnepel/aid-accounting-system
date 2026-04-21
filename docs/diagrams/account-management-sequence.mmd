@@ -16,7 +16,7 @@ sequenceDiagram
         Access->>Access: Validate role/HQ rules and password
         Access->>DB: INSERT user_account
         Access-->>Web: Created account
-        Web-->>CA: Show success with manual login handoff
+        Web-->>CA: Show success with manual login details
     else Edit existing account
         CA->>Web: Submit edit form
         Web->>Access: UpdateAccount(command)

@@ -2,195 +2,166 @@
 
 ## Purpose
 
-This document is the repo-friendly requirements snapshot for the approved MVP.
-It summarizes the agreed product scope from the baseline, the approved feature
-spec, and clarification outcomes. The detailed Spec Kit source remains
-[`specs/001-aid-logistics-mvp/spec.md`](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md).
+This document captures the current product requirements for the delivered MVP.
+It describes the supported operational scope, business rules, user-facing
+expectations, and deferred items.
 
-**Source of truth status**: approved requirements summary  
-**Primary detailed source**: `specs/001-aid-logistics-mvp/spec.md`
+## Product Scope
 
-## Scope Summary
-
-The MVP covers humanitarian-aid logistics between the central headquarters and
-regional headquarters:
+The MVP supports humanitarian-aid logistics between one central headquarters
+and multiple regional headquarters:
 
 - intake to the central headquarters
 - stock tracking per headquarters
-- shipment creation from center to region
-- shipment reception in region with discrepancy recording
+- shipment creation from central to regional headquarters
+- regional shipment reception with discrepancy recording
 - regional distribution
-- low-stock alerting
-- replenishment request messaging through VK
-- admin-account management through central-admin UI after initial bootstrap
+- low-stock monitoring and alerting
+- replenishment requests through VK
+- reference-data management for categories and headquarters
+- administrator account management after the first bootstrap account exists
 
 ## Actors
 
-- **Central admin**: manages central intake, central stock, shipments,
-  category/headquarters reference data, admin accounts, and receives
-  discrepancy/replenishment notifications; central-admin accounts belong to the
-  central headquarters only.
-- **Regional admin**: is bound to exactly one regional headquarters and manages
-  shipment reception, discrepancy capture, regional distribution, replenishment
-  requests, and threshold configuration for the administered headquarters.
+### Central admin
 
-## Core User Flows
+- registers aid intake at the central headquarters
+- views central-headquarters stock
+- creates shipments to regional headquarters
+- manages categories and headquarters
+- manages administrator accounts
+- receives discrepancy and replenishment notifications through configured
+  `vk_peer_id` bindings
 
-1. Central admin registers aid intake to the central headquarters.
-   One intake should support one or more category lines within the same
-   confirmed operation.
-2. Central admin creates a shipment from central stock to a regional
-   headquarters and may attach zero or more shipment photos.
-3. Regional admin receives the shipment in one final action, either confirming
-   or recording discrepancy; any discrepancy notifies all `central_admin`
-   users of the origin central headquarters through VK using configured
-   `vk_peer_id` bindings.
-4. Regional admin records distribution from regional stock.
-5. Admin configures low-stock thresholds for the administered headquarters.
-6. System notifies the responsible headquarters admin through VK on low stock
-   using configured `vk_peer_id` bindings.
-7. Regional admin sends a replenishment request through the interface; the
-   request is delivered to active `central_admin` recipients of the central
-   headquarters through configured `vk_peer_id` bindings without becoming a
-   stored inventory entity.
-8. Central admin creates and updates categories and headquarters through the
-   interface instead of relying only on manual preloading.
-9. Central admin creates and maintains admin accounts through the interface
-   after the first bootstrap account already exists.
+### Regional admin
+
+- belongs to exactly one regional headquarters
+- receives inbound shipments
+- records discrepancies during reception
+- records regional distribution
+- configures low-stock thresholds for the administered headquarters
+- sends replenishment requests
+- receives low-stock alerts for the administered headquarters through a
+  configured `vk_peer_id`
+
+## Operational Scenarios
+
+1. A central admin registers one intake document with one or more category
+   lines, and the central stock increases accordingly.
+2. A central admin creates a shipment from central stock to a regional
+   headquarters, optionally attaching zero or more photos.
+3. A regional admin receives a pending shipment in one final action, either
+   confirming the shipment or recording discrepancy quantities.
+4. A regional admin records a distribution from regional stock and the stock
+   decreases only if the operation would not make the balance negative.
+5. A regional admin or central admin reacts to shortage information through
+   thresholds, low-stock alerts, and replenishment requests delivered through
+   VK.
+6. A central admin maintains categories, headquarters, and administrator
+   accounts through the web interface instead of direct database edits.
 
 ## Business Rules
 
 - Inventory is tracked separately for each headquarters.
-- The current MVP allows exactly one central headquarters and many regional
+- The MVP currently supports exactly one central headquarters and many regional
   headquarters.
-- Stock truth is the append-only movement ledger, and current balances are
-  derived rather than edited directly.
-- One intake document may contain one or more intake lines.
-- Unit of measure is defined at the category level.
-- Low-stock threshold is defined per category within a specific headquarters.
-- Shipment creation decreases central stock immediately through ledger-linked
-  movement entries and creates a pending shipment for later reception.
-- Shipment reception updates regional stock by actual received quantity.
-- During shipment reception, each actual quantity must be an integer in the
+- Current stock is derived from an append-only movement ledger, not stored as a
+  directly editable balance.
+- One intake or shipment document may contain one or more lines.
+- Unit of measure is defined at the category level and stays immutable after
+  category creation.
+- Shipment creation immediately decreases central stock through ledger-linked
+  entries and creates a pending shipment for later reception.
+- Shipment reception increases regional stock by the actual received quantity.
+- During shipment reception, each `actual_quantity` must be an integer in the
   range from `0` to the shipped quantity for that line.
-- Shipment reception is one final action in MVP; partial reception remains out
-  of scope.
-- Distribution is recorded as a regional stock-decreasing operational document
-  tied to the acting regional headquarters and exact distribution lines.
-- Distribution must be rejected if any requested quantity would reduce the
-  derived regional stock below zero.
-- Low-stock state is derived from current stock versus configured threshold and
-  remains a visibility concern in the UI even when outbound VK delivery cannot
-  be completed.
-- Missing quantity during discrepancy does not return to any stock balance and
-  remains only as discrepancy outcome.
-- Admin accounts may have an optional `vk_peer_id` binding used for outbound VK
-  routing.
-- Discrepancy and low-stock notifications resolve recipients from in-scope
-  admin accounts with configured `vk_peer_id`; missing bindings do not roll
-  back already committed stock changes.
-- Replenishment requests are transient operational messages composed from one
-  or more category-and-quantity lines, do not change stock directly, and are
-  not stored as database entities.
-- The first `central_admin` account may be provisioned manually in the database
-  before UI-based account management exists.
-- Admin account lifecycle in MVP uses soft-disable through `is_active`; the UI
-  does not hard-delete `user_account` records.
-- A new `regional_admin` must be created with exactly one regional
-  headquarters assignment; a new `central_admin` must bind to the central
-  headquarters.
-- Existing admin role and headquarters assignment stay immutable in the MVP UI;
-  replacing either requires a new account plus optional deactivation of the old
-  one.
-- Central admin may manually set, replace, or clear `vk_peer_id` in the account
-  edit flow.
-- Account-management UI remains central-admin-only; regional admins do not
-  manage users, categories, or headquarters.
-- Inactive admin accounts cannot authenticate and are excluded from outbound VK
-  routing.
+- Shipment reception is a one-time final action in the MVP. Partial reception
+  is out of scope.
+- Missing quantity recorded during discrepancy does not return to any stock
+  balance and remains only as discrepancy outcome.
+- Distribution must be rejected if it would make the derived regional stock
+  negative.
+- Low-stock threshold is configured per `headquarters + category`.
+- Low-stock alerting and discrepancy notification resolve recipients from
+  active accounts with configured `vk_peer_id` bindings.
+- Missing bindings or VK delivery failure must not roll back already committed
+  stock changes.
+- Replenishment requests are transient operational messages. They do not change
+  stock and are not stored as inventory documents.
+- The first `central_admin` account may be provisioned manually in the
+  database before UI-based account management is used.
+- Administrator accounts use soft-disable through `is_active`; hard delete is
+  out of scope.
+- Existing account role and headquarters assignment are immutable in the MVP
+  UI. Replacing either requires a new account and optional deactivation of the
+  old one.
 - The system must prevent disabling the last active `central_admin`.
-- Donor and recipient data are excluded from MVP.
-- Expiration dates are fully excluded from MVP.
-- Shipment photos are optional and are only supported for shipments.
-- History-preserving behavior is preferred; edit/delete based correction is not
-  part of MVP.
+- Donor data, recipient data, and expiration dates are out of scope.
+- Shipment photos are optional and supported only for shipments.
 
-## Interface-Level Requirements
+## User-Facing Requirements
 
-- Central admin sees central-headquarters stock only.
+- Central admin sees only central-headquarters stock.
 - Regional admin sees and acts only within the assigned headquarters.
-- Inventory-affecting actions require explicit confirmation before finalization.
-- Regional stock visibility for `S4` must be available through the approved
-  regional route family and stay scoped to the assigned headquarters only.
-- The regional distribution flow must make the current stock context obvious,
-  omit recipient-identity collection, and show what will be written before the
-  final commit.
-- Threshold screens must show which headquarters and categories the thresholds
-  belong to and keep current threshold values readable in the UI.
-- Category-management and headquarters-management screens remain separate from
-  admin-account-management screens in the central route family.
-- Admin-account-management screens must clearly show login, role,
-  headquarters, optional `vk_peer_id`, and active/inactive state in Russian.
-- Existing account role and headquarters assignment must be visible as
-  immutable in the edit flow, while password replacement, `vk_peer_id`, and
-  activation state remain editable.
-- Authenticated workspaces must expose a visible logout action.
+- Inventory-affecting actions require explicit confirmation before final
+  commit.
+- The web UI must provide understandable success, validation-error,
+  system-error, and empty states in Russian.
+- Authenticated screens must expose a visible logout action.
 - Authenticated operational screens must provide a clear path back to the
-  corresponding headquarters workspace.
-- Authenticated navigation must place the workspace-home action and logout
-  control in a consistent and visually coherent location.
-- User-facing screens must provide understandable success, validation-error,
-  system-error, and empty states in Russian where those states are relevant.
-- Shipment photos are not shown by default and are opened only on explicit
-  request, such as discrepancy investigation.
-- Regional shipment reception does not expose shipment-photo viewing in MVP.
-- Replenishment request failure in VK must be visible to the user and must not
-  be treated as success.
-- The replenishment-request screen must explain before send that the action
-  creates only a VK message, does not reserve or change stock, and does not
-  create a stored inventory document.
-- A low-stock breach must remain visible in the relevant regional stock/work
-  context even if no reachable `vk_peer_id` binding exists or VK delivery
-  fails.
-- All user-facing web UI copy must be in Russian, including labels, buttons,
-  headings, navigation, validation text, confirmation text, and empty states.
+  relevant workspace.
+- Multi-row, multi-attribute operational entities should be presented as tables
+  across input, confirmation, list, and detail views where that structure
+  improves readability.
+- Shipment photos must be opened only through explicit authorized access and
+  are not shown as public assets.
+- The replenishment-request screen must explain that the action sends a VK
+  message only, does not reserve stock, and does not create a stored document.
+- Existing account role and headquarters assignment must be visible as
+  immutable in the account edit flow.
+- All user-facing web UI copy must be in Russian.
 
 ## Non-Functional Requirements
 
-- The MVP must favor delivery simplicity and reliability over architectural
-  flexibility.
-- Core logistics flows must be testable as small vertical slices.
-- The system must preserve a traceable movement history from central intake to
-  regional distribution.
-- Desktop-first operation is the target; mobile optimization is deferred.
+- The MVP favors delivery simplicity and operational reliability over
+  architectural flexibility.
+- Core logistics flows must remain testable as small vertical slices.
+- The system must preserve traceable movement history from intake through
+  distribution.
+- Desktop-first usage is the current target; mobile optimization is deferred.
 
-## Edge Cases
+## Key Edge Cases
 
-- Shipment cannot be created from insufficient central stock.
-- Regional admin cannot receive a shipment outside the assigned headquarters.
-- Distribution cannot reduce regional stock below valid levels.
-- Low-stock alert triggers when stock reaches or falls below the configured
-  threshold.
-- Replenishment request is not considered sent if VK is unavailable or if no
-  target central-admin `vk_peer_id` binding is configured.
-- Central admin cannot disable the last active `central_admin` account.
-- Regional admin account cannot be created without selecting exactly one
-  regional headquarters.
-- Central admin account cannot be created or edited against a non-central
+- Shipment creation with insufficient central stock must be rejected.
+- A regional admin must not receive shipments outside the assigned
   headquarters.
+- Over-receipt during shipment reception must be rejected with understandable
+  validation feedback.
+- Distribution must not reduce stock below zero.
+- Replenishment request submission must remain visibly unsuccessful when VK is
+  unavailable or no reachable recipient binding exists.
+- The last active `central_admin` must not be disabled.
+- A new `regional_admin` must be created with exactly one regional
+  headquarters assignment.
+- A `central_admin` must belong to the central headquarters only.
 
-## Deferred / Excluded From Current MVP Scope
+## Deferred And Excluded Scope
 
-- automatic `vk_peer_id` detection or bot-driven auto-binding after account creation
-- invite-link registration or any public self-service account claiming flow
-- self-service password reset or recovery
+- automatic `vk_peer_id` detection or bot-driven auto-binding
+- invite-link registration or self-service account claiming
+- self-service password recovery
 - mutable role reassignment for an existing account
 - mutable headquarters reassignment for an existing account
-- hard delete for admin accounts
+- hard delete for administrator accounts
+- partial shipment reception
+- donor and recipient data
+- expiration-date handling
 
-## Artifact Traceability
+## Related Artifacts
 
-- **Baseline source**: [docs/consolidated-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/consolidated-baseline.md)
-- **Detailed approved spec**: [specs/001-aid-logistics-mvp/spec.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/spec.md)
-- **Architecture source**: [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
-- **Delivery source**: [specs/001-aid-logistics-mvp/plan.md](/Users/dalependin/GolandProjects/aid-accounting-system/specs/001-aid-logistics-mvp/plan.md)
+- [README.md](/Users/dalependin/GolandProjects/aid-accounting-system/README.md)
+- [docs/architecture.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/architecture.md)
+- [docs/technical-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/technical-baseline.md)
+- [docs/ui-ux-baseline.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/ui-ux-baseline.md)
+- [docs/testing-strategy.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/testing-strategy.md)
+- [docs/acceptance-checklist.md](/Users/dalependin/GolandProjects/aid-accounting-system/docs/acceptance-checklist.md)
